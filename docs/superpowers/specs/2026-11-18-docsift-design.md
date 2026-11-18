@@ -132,8 +132,8 @@ queue length, and a notice in the UI that uploads are processed by a third-party
 - `deploy.sh` runs `docker compose -p docsift-demo ... up -d --build --wait`, layering `.env`, `deploy.env`, the override.
 - Services: `api`, `worker`, `ui` (Streamlit), `postgres` (pg16, no pgvector needed), `redis`, `minio`. Each with a
   `mem_limit`, a healthcheck, `restart: unless-stopped`, on a private `docsift` network.
-- Host ports loopback-only: API 8790, UI 8791 (checked free). The override joins `ingress_default` with aliases
-  `docsift-api` and `docsift-ui`; the existing Cloudflare tunnel gets a public hostname for the UI (the API need not be public).
+- Host ports loopback-only: API 8790, UI 8791 (checked free). The override joins only the `ui` service to `ingress_default`
+  (alias `docsift-ui`); the API is never attached to the shared network. The existing Cloudflare tunnel gets a public hostname for the UI.
   Registering the hostname is a manual step documented in `docs/deploy.md`, not done by the build.
 - `make dev-db` starts a separate `docsift-dev` project (postgres, redis, minio on high loopback ports); tests never touch
   the deployed database. Node is not needed (Streamlit UI).
