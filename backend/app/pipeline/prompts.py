@@ -21,7 +21,10 @@ EXTRACT_SYSTEM = (
     "- Amounts: plain numbers without currency symbols or thousands separators.\n"
     "- Currency: ISO 4217 code.\n"
     "- If a field is absent, return value null, evidence null, confidence 0. Never guess.\n"
-    "- confidence in [0,1]: your certainty that the value is correct."
+    "- confidence in [0,1]: your certainty that the value is correct.\n"
+    "- Return the field value in canonical short form as described for the field; put the full "
+    "surrounding wording in evidence, not in value.\n"
+    "- Every field must be an object with value, confidence and evidence; never flatten into separate keys."
 )
 
 ESCALATE_SYSTEM = EXTRACT_SYSTEM + "\nA faster model was unsure about this document: read it carefully."

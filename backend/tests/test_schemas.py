@@ -70,3 +70,21 @@ def test_parse_fields_line_items():
     out = parse_fields("invoice", {"line_items": [row]})
     assert out["line_items"].confidence == 0.8
     assert out["line_items"].value[0]["amount"].value == 2
+
+
+def test_agreement_fields_carry_canonical_descriptions():
+    props = tool_schema("agreement")["properties"]
+    for name in ("parties", "effective_date", "term", "auto_renew", "payment_terms",
+                 "termination_notice", "governing_law", "total_fees"):
+        assert props[name]["properties"]["value"].get("description"), name
+    assert "36 months" in props["term"]["properties"]["value"]["description"]
+    assert "90 days" in props["termination_notice"]["properties"]["value"]["description"]
+    assert "laws of" in props["governing_law"]["properties"]["value"]["description"]
+
+
+def test_extract_prompt_demands_canonical_short_form_and_nested_shape():
+    from app.pipeline.prompts import EXTRACT_SYSTEM
+
+    assert "canonical short form as described for the field" in EXTRACT_SYSTEM
+    assert "put the full surrounding wording in evidence, not in value" in EXTRACT_SYSTEM
+    assert "never flatten into separate keys" in EXTRACT_SYSTEM

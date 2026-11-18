@@ -77,11 +77,14 @@ _VALUE_SCHEMA: dict[Kind, dict[str, Any]] = {
 }
 
 
-def _wrapped(kind: Kind) -> dict[str, Any]:
+def _wrapped(kind: Kind, description: str | None = None) -> dict[str, Any]:
+    value = dict(_VALUE_SCHEMA[kind])
+    if description:
+        value["description"] = description  # field-specific definition replaces the generic kind hint
     return {
         "type": "object",
         "properties": {
-            "value": dict(_VALUE_SCHEMA[kind]),
+            "value": value,
             "confidence": {"type": "number", "minimum": 0, "maximum": 1},
             "evidence": {"type": ["string", "null"], "description": "Exact text from the document supporting the value."},
         },
@@ -97,7 +100,7 @@ def _row_schema() -> dict[str, Any]:
 def tool_schema(doc_type: DocType) -> dict[str, Any]:
     props: dict[str, Any] = {}
     for name, kind in FIELD_KINDS[doc_type].items():
-        props[name] = {"type": "array", "items": _row_schema()} if kind == "line_items" else _wrapped(kind)
+        props[name] = {"type": "array", "items": _row_schema()} if kind == "line_items" else _wrapped(kind, SCHEMAS[doc_type].model_fields[name].description)
     return {"type": "object", "properties": props, "required": list(props)}
 
 

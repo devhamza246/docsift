@@ -127,7 +127,7 @@ live run, so until then replay reports each document as failed with "no recordin
   (both paths), 0.6 when a validator names the field, 0.5 for an ambiguous date (on scans: whenever day and month are both 12 or less and differ and the quote does not spell out the month). Fields below 0.8 go to review.
   The thresholds and caps are constants in `backend/app/pipeline/confidence.py` and `REVIEW_THRESHOLD`.
 - **Haiku first, one Sonnet escalation.** Text documents are extracted by Haiku. If the result needs review or a
-  total or line-item validator fails, the document is extracted once more with Sonnet. If that escalation fails, the
+  total or line-item validator fails, the document is extracted once more with Sonnet. A schema-invalid Haiku result also triggers that escalation instead of failing the document. If that escalation fails, the
   first pass is kept but never auto-saved.
 - **Scans go straight to Sonnet vision.** A document with any scanned page skips Haiku extraction. The vision multiplier
   is a stricter penalty: a scan needs a model self-score of about 0.95 to clear 0.8. There is no document text to ground

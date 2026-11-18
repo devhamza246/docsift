@@ -649,3 +649,39 @@ def test_check_pricing_logs_error_for_unpriced_model(monkeypatch, caplog):
     with caplog.at_level(logging.ERROR, logger="t"):
         assert check_pricing(get_settings(), logging.getLogger("t")) is False
     assert "claude-unknown-9" in caplog.text
+
+
+# ---- invalid first-pass output ----------------------------------------------
+
+FLAT = {"vendor": "ACME Supplies Ltd", "vendor_confidence": 0.9}  # flat shape: schema-invalid
+
+
+def test_invalid_haiku_output_escalates_to_sonnet(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, FLAT, _invoice_fields()])
+    doc = _run(db_session, doc, llm)
+    assert doc.status in ("saved", "needs_review")
+    [ext] = _extractions(db_session, doc)
+    assert ext.escalated is True and ext.model == S.sonnet_model
+    assert [c["stage"] for c in _extract_calls(llm)] == ["extract", "escalate"]
+    rows = _usage(db_session, doc)
+    assert sorted(u.stage for u in rows) == ["classify", "escalate", "extract"]
+
+
+def test_invalid_haiku_and_invalid_escalation_fails(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, FLAT, FLAT])
+    doc = _run(db_session, doc, llm)
+    assert (doc.status, doc.status_reason) == ("failed", "The model could not process this document.")
+    assert _extractions(db_session, doc) == []
+    assert len(_extract_calls(llm)) == 2
+    assert len(_usage(db_session, doc)) == 3
+
+
+def test_invalid_vision_output_fails_without_second_pass(db_session, make_doc, image_pdf):
+    doc = make_doc(image_pdf)
+    llm = FakeClient([CLASSIFY_INVOICE, FLAT])
+    doc = _run(db_session, doc, llm)
+    assert (doc.status, doc.status_reason) == ("failed", "The model could not process this document.")
+    assert _extractions(db_session, doc) == []
+    assert len(_extract_calls(llm)) == 1

@@ -266,8 +266,19 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
         scored, issues, routing = extract(model, "extract", system)
     else:
         model = settings.haiku_model
-        scored, issues, routing = extract(model, "extract", system)
-        if _should_escalate(routing, issues):
+        first_invalid = False
+        try:
+            scored, issues, routing = extract(model, "extract", system)
+        except BadModelOutput:
+            # schema-invalid first pass: the single Sonnet pass gets a chance; no first result to fall back on
+            log.warning("document %s: first pass invalid; escalating", doc.id)
+            first_invalid = True
+        if first_invalid:
+            scored, issues, routing = extract(
+                settings.sonnet_model, "escalate", ESCALATE_SYSTEM.format(doc_type=doc_type)
+            )
+            model, escalated = settings.sonnet_model, True
+        elif _should_escalate(routing, issues):
             try:
                 scored, issues, routing = extract(
                     settings.sonnet_model, "escalate", ESCALATE_SYSTEM.format(doc_type=doc_type)
