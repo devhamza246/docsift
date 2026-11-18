@@ -1,0 +1,72 @@
+import pytest
+from pydantic import ValidationError
+
+from app.schemas.registry import FIELD_KINDS, REQUIRED, SCHEMAS, ExtractedField, parse_fields, tool_schema
+
+TYPES = ["invoice", "receipt", "agreement"]
+
+
+@pytest.mark.parametrize("t", TYPES)
+def test_required_subset_of_fields(t):
+    assert REQUIRED[t] <= set(SCHEMAS[t].model_fields)
+
+
+def test_required_values():
+    assert REQUIRED["invoice"] == {"vendor", "invoice_number", "issue_date", "currency", "total"}
+    assert REQUIRED["receipt"] == {"merchant", "date", "currency", "total"}
+    assert REQUIRED["agreement"] == {"parties", "effective_date", "governing_law"}
+
+
+def test_tool_schema_wraps_every_field():
+    s = tool_schema("invoice")
+    assert s["type"] == "object"
+    assert set(s["properties"]) == set(SCHEMAS["invoice"].model_fields)
+    assert "$ref" not in str(s) and "$defs" not in s
+    for name, prop in s["properties"].items():
+        if name == "line_items":
+            assert prop["type"] == "array"
+            item = prop["items"]
+            assert set(item["properties"]) == {"description", "quantity", "unit_price", "amount"}
+            for cell in item["properties"].values():
+                assert set(cell["required"]) == {"value", "confidence", "evidence"}
+            continue
+        assert set(prop["required"]) == {"value", "confidence", "evidence"}
+    assert "YYYY-MM-DD" in s["properties"]["issue_date"]["properties"]["value"]["description"]
+
+
+@pytest.mark.parametrize("t", TYPES)
+def test_field_kinds_cover_every_field(t):
+    assert set(FIELD_KINDS[t]) == set(SCHEMAS[t].model_fields)
+
+
+def test_field_kinds_values():
+    assert FIELD_KINDS["invoice"]["line_items"] == "line_items"
+    assert FIELD_KINDS["receipt"]["line_items"] == "line_items"
+    assert FIELD_KINDS["agreement"]["parties"] == "list_str"
+    assert FIELD_KINDS["agreement"]["auto_renew"] == "bool"
+    assert FIELD_KINDS["agreement"]["total_fees"] == "amount"
+    for f in ("subtotal", "tax", "total"):
+        assert FIELD_KINDS["invoice"][f] == "amount"
+    assert FIELD_KINDS["invoice"]["issue_date"] == "date"
+    assert FIELD_KINDS["invoice"]["currency"] == "currency"
+    assert FIELD_KINDS["receipt"]["date"] == "date"
+
+
+def test_parse_fields_rejects_confidence_out_of_range():
+    with pytest.raises(ValidationError):
+        parse_fields("invoice", {"vendor": {"value": "A", "confidence": 1.4, "evidence": "A"}})
+
+
+def test_parse_fields_missing_field_is_null():
+    out = parse_fields("invoice", {"vendor": {"value": "A", "confidence": 0.9, "evidence": "A"}})
+    assert out["due_date"] == ExtractedField(value=None, confidence=0, evidence=None)
+    assert out["vendor"].value == "A"
+    assert set(out) == set(SCHEMAS["invoice"].model_fields)
+
+
+def test_parse_fields_line_items():
+    row = {k: {"value": v, "confidence": 0.8, "evidence": "x"} for k, v in
+           {"description": "w", "quantity": 1, "unit_price": 2, "amount": 2}.items()}
+    out = parse_fields("invoice", {"line_items": [row]})
+    assert out["line_items"].confidence == 0.8
+    assert out["line_items"].value[0]["amount"].value == 2
