@@ -1,0 +1,64 @@
+import json
+import os
+from datetime import UTC, datetime
+from decimal import Decimal
+from typing import NamedTuple
+
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.models import SpendDay, Usage
+
+
+class Price(NamedTuple):
+    input: Decimal  # USD per million input tokens
+    output: Decimal  # USD per million output tokens
+
+
+# USD per million tokens, base (non-cached, global-routing) prices.
+# Retrieved 2026-11-18 from https://platform.claude.com/docs/en/about-claude/pricing
+#   Claude Sonnet 5.5: $2 in / $10 out
+#   Claude Haiku 5.5:  $0.10 in / $0.50 out for prompts up to 100k tokens
+#                      ($0.50 / $2.50 above 100k; docsift prompts are capped at
+#                      5 pages so the <=100k tier is used).
+PRICES_VERIFIED = True
+PRICES: dict[str, Price] = {
+    "claude-haiku-5-5": Price(Decimal("0.10"), Decimal("0.50")),
+    "claude-sonnet-5-5": Price(Decimal("2"), Decimal("10")),
+}
+
+
+def _apply_override(raw: str | None) -> None:
+    """PRICES_JSON='{"model": ["in", "out"]}' overrides/extends PRICES without a code change."""
+    if not raw:
+        return
+    for model, (inp, out) in json.loads(raw).items():
+        PRICES[model] = Price(Decimal(str(inp)), Decimal(str(out)))
+
+
+_apply_override(os.environ.get("PRICES_JSON"))
+
+_MILLION = Decimal(1_000_000)
+
+
+def cost_usd(model: str, input_tokens: int, output_tokens: int) -> Decimal:
+    price = PRICES[model]
+    return (price.input * input_tokens + price.output * output_tokens) / _MILLION
+
+
+def record_usage(session: Session, document_id, stage: str, model: str, result) -> Decimal:
+    """Write a Usage row and atomically add its cost to today's (UTC) SpendDay."""
+    cost = cost_usd(model, result.input_tokens, result.output_tokens)
+    session.add(
+        Usage(
+            document_id=document_id, stage=stage, model=model,
+            input_tokens=result.input_tokens, output_tokens=result.output_tokens,
+            cost_usd=cost, latency_ms=result.latency_ms,
+        )
+    )
+    stmt = insert(SpendDay).values(day=datetime.now(UTC).date(), usd=cost)
+    session.execute(
+        stmt.on_conflict_do_update(index_elements=[SpendDay.day], set_={"usd": SpendDay.usd + cost})
+    )
+    session.flush()
+    return cost
