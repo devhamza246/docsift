@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import boto3
 from botocore.client import Config
 from botocore.exceptions import ClientError
@@ -43,3 +45,20 @@ def delete_prefix(prefix: str) -> int:
             client.delete_objects(Bucket=bucket, Delete={"Objects": keys})
             removed += len(keys)
     return removed
+
+
+def list_objects(prefix: str) -> list[tuple[str, datetime]]:
+    """(key, last_modified) of every object whose key starts with `prefix`."""
+    client, bucket = _client(), get_settings().s3_bucket
+    out = []
+    for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
+        out.extend((o["Key"], o["LastModified"]) for o in page.get("Contents", []))
+    return out
+
+
+def delete_keys(keys: list[str]) -> int:
+    """Delete exactly these keys (batched); return the count requested."""
+    client, bucket = _client(), get_settings().s3_bucket
+    for i in range(0, len(keys), 1000):
+        client.delete_objects(Bucket=bucket, Delete={"Objects": [{"Key": k} for k in keys[i:i + 1000]]})
+    return len(keys)

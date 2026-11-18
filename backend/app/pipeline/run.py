@@ -272,6 +272,7 @@ def _user_reason(exc: Exception) -> str:
 def _set_status(session: Session, doc_id: UUID, info: dict, status: str, reason: str | None) -> None:
     doc = session.get(Document, doc_id)
     doc.status, doc.status_reason = status, reason
+    doc.status_changed_at = datetime.now(UTC)
     if "pages" in info:
         doc.pages = info["pages"]
     if "is_scanned" in info:
@@ -316,6 +317,7 @@ def process_document(
         session.commit()
         return
     doc.status, doc.status_reason = "processing", None
+    doc.status_changed_at = datetime.now(UTC)
     session.commit()  # visible to the API before any slow work starts
 
     info: dict = {}

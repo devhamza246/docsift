@@ -1,0 +1,154 @@
+"""Maintenance commands: `python -m app.cli reset-demo [--force]` and
+`python -m app.cli export-corrections [--out PATH] [--files-dir DIR]`.
+
+Neither command logs or prints document names or contents; only counts.
+"""
+
+import argparse
+import json
+import re
+import sys
+import uuid
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app import storage
+from app.db import session_scope
+from app.models import Correction, Document, Extraction
+
+UPLOAD_PREFIX = "uploads/"
+IN_FLIGHT = ("queued", "processing")
+# Orphan cleanup skips objects this young: an upload stores its object before committing the row.
+ORPHAN_GRACE_S = 300
+DEFAULT_EXPORT = Path(__file__).resolve().parents[2] / "evals" / "corrections.jsonl"
+
+
+@dataclass
+class ResetResult:
+    documents: int
+    objects: int
+    orphans: int
+
+    def summary(self) -> str:
+        return f"reset: {self.documents} documents, {self.objects} objects, {self.orphans} orphan objects removed"
+
+
+def _doc_id_of(key: str, prefix: str) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(key[len(prefix):].split("/", 1)[0])
+    except ValueError:
+        return None
+
+
+def reset_demo(
+    session: Session, *, force: bool = False, prefix: str = UPLOAD_PREFIX, orphan_grace_s: int | None = None
+) -> ResetResult:
+    """Delete documents (cascading to their rows) and their stored objects; keep spend_days.
+
+    Without `force`, queued/processing documents and their objects are left alone. Objects under
+    `prefix` that match no document row are removed as orphans.
+    """
+    if orphan_grace_s is None:
+        orphan_grace_s = 0 if force else ORPHAN_GRACE_S
+    stmt = select(Document.id)
+    if not force:
+        stmt = stmt.where(Document.status.not_in(IN_FLIGHT))
+    doomed = set(session.scalars(stmt))
+    if doomed:
+        session.execute(delete(Document).where(Document.id.in_(doomed)))
+    session.commit()
+    live = set(session.scalars(select(Document.id)))
+
+    cutoff = datetime.now(UTC) - timedelta(seconds=orphan_grace_s)
+    gone, orphans = [], []
+    for key, modified in storage.list_objects(prefix):
+        doc_id = _doc_id_of(key, prefix)
+        if doc_id in doomed:
+            gone.append(key)
+        elif doc_id not in live and modified <= cutoff:
+            orphans.append(key)
+    storage.delete_keys(gone + orphans)
+    return ResetResult(len(doomed), len(gone), len(orphans))
+
+
+# --- corrections export -------------------------------------------------------
+
+
+def _plain(cell):
+    return cell.get("value") if isinstance(cell, dict) else cell
+
+
+def _truth(fields: dict) -> dict:
+    out = {}
+    for name, cell in (fields or {}).items():
+        value = _plain(cell)
+        if isinstance(value, list):
+            value = [{c: _plain(v) for c, v in row.items()} if isinstance(row, dict) else row for row in value]
+        out[name] = value
+    return out
+
+
+def _safe_filename(name: str) -> str:
+    base = re.split(r"[\\/]", name or "")[-1]
+    base = re.sub(r"[^\w.\- ]", "_", base, flags=re.UNICODE).strip().lstrip(".")
+    return base[:120] or "upload"
+
+
+def export_corrections(session: Session, out: Path, *, files_dir: Path | None = None) -> int:
+    """Write one JSON line per document with corrections to `out` (overwritten); return the count."""
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    docs = session.scalars(
+        select(Document).where(Document.id.in_(select(Correction.document_id))).order_by(Document.created_at, Document.id)
+    ).all()
+    lines = []
+    for doc in docs:
+        ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
+        truth = _truth(ex.fields) if ex is not None else {}
+        corrections = session.scalars(
+            select(Correction).where(Correction.document_id == doc.id).order_by(Correction.at, Correction.id)
+        ).all()
+        for c in corrections:
+            if c.field not in truth and isinstance(c.corrected, dict):
+                truth[c.field] = c.corrected.get("value")
+        lines.append(json.dumps({
+            "document_id": str(doc.id), "type": doc.type, "original_name": doc.original_name,
+            "truth": truth, "corrected_fields": sorted({c.field for c in corrections}),
+        }, ensure_ascii=False))
+        if files_dir is not None:
+            dest = Path(files_dir) / str(doc.id) / _safe_filename(doc.original_name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(storage.get(doc.s3_key))
+    out.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+    return len(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m app.cli")
+    sub = parser.add_subparsers(dest="command", required=True)
+    reset = sub.add_parser("reset-demo", help="delete documents and uploads; keep spend history")
+    reset.add_argument("--force", action="store_true", help="also delete queued/processing documents")
+    exp = sub.add_parser("export-corrections", help="write corrected documents as JSON lines")
+    exp.add_argument("--out", type=Path, default=DEFAULT_EXPORT)
+    exp.add_argument("--files-dir", type=Path, default=None)
+    args = parser.parse_args(argv)
+
+    if args.command == "reset-demo":
+        if args.force:
+            print("WARNING: --force deletes in-flight documents; do not run while jobs are in flight.", file=sys.stderr)
+        with session_scope() as session:
+            res = reset_demo(session, force=args.force)
+        print(res.summary())
+        return 0
+    with session_scope() as session:
+        n = export_corrections(session, args.out, files_dir=args.files_dir)
+    print(f"exported {n} documents")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

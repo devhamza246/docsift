@@ -1,0 +1,211 @@
+import json
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
+
+import pytest
+from sqlalchemy import func, select, update
+
+from app import cli, storage, tasks
+from app.config import get_settings
+from app.models import Correction, Document, Extraction, ReviewItem, SpendDay, Usage
+
+
+@pytest.fixture
+def prefix():
+    try:
+        storage.ensure_bucket()
+    except Exception as exc:
+        pytest.skip(f"minio unavailable: {exc}")
+    p = f"test-{uuid.uuid4().hex}/uploads/"
+    yield p
+    storage.delete_prefix(p)
+
+
+def make_doc(session, prefix, *, status="saved", name="inv.pdf", put=True, **kw):
+    doc_id = uuid.uuid4()
+    doc = Document(
+        id=doc_id, status=status, sha256=uuid.uuid4().hex, original_name=name,
+        s3_key=f"{prefix}{doc_id}/{name}", type=kw.pop("type", "invoice"), **kw,
+    )
+    session.add(doc)
+    session.commit()
+    if put:
+        storage.put(doc.s3_key, b"%PDF-data-" + name.encode())
+    return doc
+
+
+def keys(prefix):
+    return [k for k, _ in storage.list_objects(prefix)]
+
+
+def count(session, model):
+    return session.scalar(select(func.count()).select_from(model))
+
+
+def test_reset_demo_clears_data_but_keeps_spend(db_session, prefix):
+    doc = make_doc(db_session, prefix)
+    db_session.add_all([
+        Extraction(document_id=doc.id, model="m", fields={}),
+        ReviewItem(document_id=doc.id, field="total", original=None),
+        Correction(document_id=doc.id, field="total", original=None, corrected={"value": "1"}),
+        Usage(document_id=doc.id, stage="extract"),
+        SpendDay(day=date(2026, 1, 1), usd=Decimal("1.5")),
+    ])
+    db_session.commit()
+    res = cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0)
+    db_session.expire_all()
+    assert res.documents == 1
+    for model in (Document, Extraction, ReviewItem, Correction, Usage):
+        assert count(db_session, model) == 0
+    assert db_session.get(SpendDay, date(2026, 1, 1)).usd == Decimal("1.5")
+
+
+def test_reset_removes_storage_objects(db_session, prefix):
+    make_doc(db_session, prefix), make_doc(db_session, prefix, name="b.pdf")
+    cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0)
+    assert keys(prefix) == []
+    assert count(db_session, Document) == 0
+
+
+def test_reset_leaves_inflight_unless_force(db_session, prefix):
+    make_doc(db_session, prefix)
+    queued = make_doc(db_session, prefix, status="queued", name="q.pdf")
+    proc = make_doc(db_session, prefix, status="processing", name="p.pdf")
+    kept = sorted([queued.s3_key, proc.s3_key])
+    res = cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0)
+    assert res.documents == 1
+    assert sorted(keys(prefix)) == kept
+    db_session.expire_all()
+    assert count(db_session, Document) == 2
+    res = cli.reset_demo(db_session, prefix=prefix, force=True)
+    assert res.documents == 2
+    assert keys(prefix) == [] and count(db_session, Document) == 0
+
+
+def test_orphan_objects_removed(db_session, prefix):
+    live = make_doc(db_session, prefix, status="queued")
+    storage.put(f"{prefix}{uuid.uuid4()}/orphan.pdf", b"x")
+    storage.put(f"{prefix}not-a-uuid/o.pdf", b"x")
+    res = cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0)
+    assert res.orphans == 2
+    assert keys(prefix) == [live.s3_key]
+
+
+def test_fresh_orphans_kept_within_grace(db_session, prefix):
+    key = f"{prefix}{uuid.uuid4()}/o.pdf"
+    storage.put(key, b"x")  # an upload whose row is not committed yet
+    cli.reset_demo(db_session, prefix=prefix)  # default grace
+    assert keys(prefix) == [key]
+
+
+def test_reset_command_prints_counts_only(db_session, prefix, capsys, monkeypatch):
+    make_doc(db_session, prefix, name="secret-name.pdf")
+    monkeypatch.setattr(cli, "UPLOAD_PREFIX", prefix)
+    assert cli.main(["reset-demo"]) == 0
+    out = capsys.readouterr()
+    assert "secret-name" not in out.out + out.err
+    assert len(out.out.strip().splitlines()) == 1
+    assert cli.main(["reset-demo", "--force"]) == 0
+    assert "in flight" in capsys.readouterr().err
+
+
+# ---- sweeper ----------------------------------------------------------------
+
+
+def test_sweeper_marks_only_stale_inflight_failed_and_is_idempotent(db_session, prefix):
+    now = datetime.now(UTC)
+    old, fresh = now - timedelta(minutes=30), now - timedelta(minutes=5)
+    q_old = make_doc(db_session, prefix, status="queued", put=False, created_at=old)
+    p_old = make_doc(db_session, prefix, status="processing", put=False, created_at=old, status_changed_at=old)
+    # long-queued doc that only just started processing is not stale
+    p_new = make_doc(db_session, prefix, status="processing", put=False, created_at=old, status_changed_at=fresh)
+    q_new = make_doc(db_session, prefix, status="queued", put=False, created_at=fresh)
+    others = [make_doc(db_session, prefix, status=s, put=False, created_at=old)
+              for s in ("saved", "needs_review", "reviewed", "unsupported", "failed")]
+    assert tasks.sweep_stuck(db_session, now=now) == 2
+    assert tasks.sweep_stuck(db_session, now=now) == 0
+    db_session.expire_all()
+    for d in (q_old, p_old):
+        got = db_session.get(Document, d.id)
+        assert (got.status, got.status_reason) == ("failed", "Processing timed out.")
+    assert db_session.get(Document, p_new.id).status == "processing"
+    assert db_session.get(Document, q_new.id).status == "queued"
+    assert [db_session.get(Document, d.id).status for d in others] == [
+        "saved", "needs_review", "reviewed", "unsupported", "failed"]
+    assert db_session.get(Document, others[0].id).status_reason is None
+
+
+def test_beat_schedule_has_both_tasks():
+    sched = tasks.celery_app.conf.beat_schedule
+    by_task = {v["task"]: v["schedule"] for v in sched.values()}
+    assert by_task["docsift.reset_demo"] == get_settings().demo_reset_interval_h * 3600
+    assert by_task["docsift.sweep_stuck"] == 300
+
+
+def test_processing_sets_status_changed_at(db_session, prefix):
+    from app.pipeline.run import _set_status
+
+    doc = make_doc(db_session, prefix, status="processing", put=False)
+    _set_status(db_session, doc.id, {}, "queued", None)
+    db_session.refresh(doc)
+    assert doc.status_changed_at is not None
+
+
+# ---- export -----------------------------------------------------------------
+
+
+def cell(v):
+    return {"value": v, "confidence": 0.9, "evidence": None, "flags": [], "review": False}
+
+
+def corrected_doc(session, prefix, name="a/b c.pdf"):
+    doc = make_doc(session, prefix, name="b c.pdf")
+    doc.original_name = name
+    session.add(Extraction(document_id=doc.id, model="m", fields={
+        "vendor": cell("Acme"),
+        "total": cell("120.50"),
+        "date": cell("2026-01-02"),
+        "line_items": cell([{"description": cell("Widget"), "amount": cell("120.50")}]),
+    }))
+    session.add(Correction(
+        document_id=doc.id, field="total", original=cell("12.50"), corrected={"value": "120.50"}))
+    session.add(Correction(
+        document_id=doc.id, field="total", original=cell("12.50"), corrected={"value": "120.50"}))
+    session.commit()
+    return doc
+
+
+def test_export_corrections_writes_jsonl_with_corrected_values(db_session, prefix, tmp_path):
+    doc = corrected_doc(db_session, prefix)
+    make_doc(db_session, prefix, name="clean.pdf")  # no corrections: not exported
+    out = tmp_path / "deep" / "c.jsonl"
+    assert cli.export_corrections(db_session, out) == 1
+    assert cli.export_corrections(db_session, out) == 1  # idempotent overwrite
+    lines = out.read_text().splitlines()
+    assert len(lines) == 1
+    row = json.loads(lines[0])
+    assert row["document_id"] == str(doc.id) and row["type"] == "invoice"
+    assert row["original_name"] == "a/b c.pdf"
+    assert row["corrected_fields"] == ["total"]
+    assert row["truth"] == {
+        "vendor": "Acme", "total": "120.50", "date": "2026-01-02",
+        "line_items": [{"description": "Widget", "amount": "120.50"}],
+    }
+
+
+def test_export_files_dir_copies_original(db_session, prefix, tmp_path):
+    doc = corrected_doc(db_session, prefix)
+    files = tmp_path / "files"
+    cli.export_corrections(db_session, tmp_path / "o.jsonl", files_dir=files)
+    copied = list((files / str(doc.id)).iterdir())
+    assert [p.name for p in copied] == ["b c.pdf"]
+    assert copied[0].read_bytes() == storage.get(doc.s3_key)
+
+
+def test_export_command_default_out_and_args(db_session, prefix, tmp_path, capsys):
+    corrected_doc(db_session, prefix)
+    out = tmp_path / "x.jsonl"
+    assert cli.main(["export-corrections", "--out", str(out), "--files-dir", str(tmp_path / "f")]) == 0
+    assert out.exists()
+    assert str(cli.DEFAULT_EXPORT).endswith("evals/corrections.jsonl")
