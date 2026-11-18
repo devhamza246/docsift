@@ -26,17 +26,17 @@ from app.schemas.types import DocType
 log = logging.getLogger(__name__)
 
 DOC_TYPES: tuple[DocType, ...] = ("invoice", "receipt", "agreement")
-FINAL_STATUSES = frozenset({"saved", "needs_review", "reviewed", "unsupported"})
+TERMINAL_STATUSES = frozenset({"saved", "needs_review", "reviewed", "unsupported", "failed"})
 ESCALATE_CODES = frozenset({"missing_required", "total_mismatch", "line_items_mismatch"})
 CLASSIFY_DPI = 80
 CLASSIFY_TEXT_CHARS = 4000  # page 1 is enough to tell the type; keeps classification cheap
-REASON_CHARS = 200
 
 MSG_TOO_MANY_PAGES = "Too many pages."
 MSG_MODEL = "The model could not process this document."
 MSG_UNAVAILABLE = "The model is temporarily unavailable."
 MSG_INTERNAL = "Processing failed unexpectedly."
-MSG_NOT_SUPPORTED = "Not an invoice, receipt or agreement."
+MSG_NOT_SUPPORTED = "This document type is not supported."
+ESCALATION_FAILED_MESSAGE = "The second, stronger extraction pass failed; showing the first pass for review."
 
 CLASSIFY_TOOL = ToolSpec(
     name="classify_document",
@@ -63,18 +63,21 @@ class BadModelOutput(Exception):
     """The model returned something that does not fit the tool schema."""
 
 
-class _Meter:
-    """Wraps an LLMClient and remembers every completed call, so usage is written in the final
-    transaction (success or failure) instead of holding the spend row lock across LLM calls."""
+def _call_llm(
+    llm: LLMClient, session: Session, doc_id: UUID, *, model: str, system: str, content: list[Block],
+    tool: ToolSpec, stage: str,
+) -> LLMResult:
+    """One LLM call, then its Usage + SpendDay row committed at once in a short transaction of its own.
 
-    def __init__(self, llm: LLMClient):
-        self._llm = llm
-        self.calls: list[tuple[str, str, LLMResult]] = []
-
-    def complete(self, *, model: str, system: str, content: list[Block], tool: ToolSpec, stage: str) -> LLMResult:
-        result = self._llm.complete(model=model, system=system, content=content, tool=tool, stage=stage)
-        self.calls.append((stage, model, result))
-        return result
+    The spend row lock is held only for that write, never across a call, and a paid call stays
+    counted even if the worker dies or the document later fails. Each call is recorded exactly once,
+    so a Celery retry that repeats a call records it again only because it was paid for again.
+    """
+    result = llm.complete(model=model, system=system, content=content, tool=tool, stage=stage)
+    with Session(session.get_bind()) as usage_session:
+        record_usage(usage_session, doc_id, stage, model, result)
+        usage_session.commit()
+    return result
 
 
 # --- stages ------------------------------------------------------------------
@@ -85,8 +88,8 @@ def classify(
 ) -> DocType | Literal["other"]:
     """Classify on page 1 with Haiku: its text, or its image at 80 dpi when page 1 is scanned.
 
-    For `other`, the model's reason is stored on the document as its status_reason. Usage is not
-    written here: process_document records every call in its final transaction.
+    The call's usage is committed immediately (see _call_llm). The model's reason is not stored:
+    it is model-written text derived from an untrusted document.
     """
     first = pages[0]
     if first.is_scanned:
@@ -95,18 +98,14 @@ def classify(
         content: list[Block] = [ImageBlock(render_page_png(data, first.index, dpi=CLASSIFY_DPI))]
     else:
         content = [TextBlock(first.text[:CLASSIFY_TEXT_CHARS])]
-    result = llm.complete(
-        model=get_settings().haiku_model, system=CLASSIFY_SYSTEM, content=content,
-        tool=CLASSIFY_TOOL, stage="classify",
+    result = _call_llm(
+        llm, session, doc_id, model=get_settings().haiku_model, system=CLASSIFY_SYSTEM,
+        content=content, tool=CLASSIFY_TOOL, stage="classify",
     )
     data_out = result.data if isinstance(result.data, dict) else {}
     doc_type = data_out.get("type")
     if doc_type not in (*DOC_TYPES, "other"):
         raise BadModelOutput("classification type outside the enum")
-    if doc_type == "other":
-        reason = data_out.get("reason")
-        reason = reason.strip() if isinstance(reason, str) else ""
-        session.get(Document, doc_id).status_reason = (reason or MSG_NOT_SUPPORTED)[:REASON_CHARS]
     return doc_type
 
 
@@ -200,7 +199,7 @@ def _issues_json(issues: list[Issue]) -> list[dict]:
 # --- orchestration -----------------------------------------------------------
 
 
-def _work(doc: Document, llm: _Meter, session: Session, store, info: dict) -> None:
+def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) -> None:
     settings = get_settings()
     data = store.get(doc.s3_key)
     n = page_count(data)
@@ -214,7 +213,7 @@ def _work(doc: Document, llm: _Meter, session: Session, store, info: dict) -> No
 
     doc_type = classify(llm, session, doc.id, pages, data=data)
     if doc_type == "other":
-        doc.status = "unsupported"
+        doc.status, doc.status_reason = "unsupported", MSG_NOT_SUPPORTED
         return
     doc.type = doc_type
 
@@ -224,7 +223,9 @@ def _work(doc: Document, llm: _Meter, session: Session, store, info: dict) -> No
     system = EXTRACT_SYSTEM.format(doc_type=doc_type)
 
     def extract(model: str, stage: str, prompt: str):
-        result = llm.complete(model=model, system=prompt, content=content, tool=tool, stage=stage)
+        result = _call_llm(
+            llm, session, doc.id, model=model, system=prompt, content=content, tool=tool, stage=stage
+        )
         return _evaluate(doc_type, result.data, source_text, is_vision)
 
     escalated = False
@@ -235,10 +236,18 @@ def _work(doc: Document, llm: _Meter, session: Session, store, info: dict) -> No
         model = settings.haiku_model
         scored, issues, routing = extract(model, "extract", system)
         if _should_escalate(routing, issues):
-            model, escalated = settings.sonnet_model, True
-            scored, issues, routing = extract(
-                model, "escalate", ESCALATE_SYSTEM.format(doc_type=doc_type)
-            )
+            try:
+                scored, issues, routing = extract(
+                    settings.sonnet_model, "escalate", ESCALATE_SYSTEM.format(doc_type=doc_type)
+                )
+                model, escalated = settings.sonnet_model, True
+            except (BadModelOutput, LLMError) as exc:
+                if isinstance(exc, LLMError) and exc.retryable:
+                    raise  # retry rules apply as for any other call
+                # keep the usable Haiku result, but never auto-save it
+                log.warning("document %s: escalation failed (%s); keeping first pass", doc.id, type(exc).__name__)
+                issues = [*issues, Issue("escalation_failed", [], ESCALATION_FAILED_MESSAGE)]
+                routing.status = "needs_review"
 
     review = set(routing.review_fields)
     fields = _fields_json(doc_type, scored, review, source_text, is_vision)
@@ -248,11 +257,6 @@ def _work(doc: Document, llm: _Meter, session: Session, store, info: dict) -> No
     for name in routing.review_fields:
         session.add(ReviewItem(document_id=doc.id, field=name, original=fields.get(name), status="open"))
     doc.status = routing.status
-
-
-def _record_usage(session: Session, doc_id: UUID, meter: _Meter) -> None:
-    for stage, model, result in meter.calls:
-        record_usage(session, doc_id, stage, model, result)
 
 
 def _user_reason(exc: Exception) -> str:
@@ -265,19 +269,32 @@ def _user_reason(exc: Exception) -> str:
     return MSG_INTERNAL
 
 
-def _finish_unsuccessfully(
-    session: Session, doc_id: UUID, meter: _Meter, info: dict, status: str, reason: str | None
-) -> None:
-    """Discard all pending work, then record only the status (and the usage already paid for)."""
-    session.rollback()
+def _set_status(session: Session, doc_id: UUID, info: dict, status: str, reason: str | None) -> None:
     doc = session.get(Document, doc_id)
     doc.status, doc.status_reason = status, reason
     if "pages" in info:
         doc.pages = info["pages"]
     if "is_scanned" in info:
         doc.is_scanned = info["is_scanned"]
-    _record_usage(session, doc_id, meter)
     session.commit()
+
+
+def _finish_unsuccessfully(session: Session, doc_id: UUID, info: dict, status: str, reason: str | None) -> None:
+    """Discard all pending work and commit a status-only update. Usage was already committed per call.
+
+    If even that fails on the working session, retry once on a fresh session so the document never
+    stays `processing`; only a database that refuses every write can leave it there.
+    """
+    try:
+        session.rollback()
+        _set_status(session, doc_id, info, status, reason)
+        return
+    except Exception as exc:
+        log.error("document %s: status write failed (%s); retrying on a new session", doc_id, type(exc).__name__)
+        session.rollback()
+    with Session(session.get_bind()) as fresh:
+        _set_status(fresh, doc_id, {}, status, reason)
+    session.expire_all()
 
 
 def process_document(
@@ -287,25 +304,24 @@ def process_document(
     if doc is None:
         log.warning("document %s not found", doc_id)
         return
-    if doc.status in FINAL_STATUSES:  # redelivered after it already finished (acks_late)
+    if doc.status in TERMINAL_STATUSES:
+        # Redelivered after it already finished (acks_late): never re-run and re-pay. A failed
+        # document is terminal too; the way to try again is to upload it again (a new document).
         log.info("document %s already %s; skipping", doc_id, doc.status)
         return
     doc.status, doc.status_reason = "processing", None
     session.commit()  # visible to the API before any slow work starts
 
-    meter, info = _Meter(llm), {}
+    info: dict = {}
     try:
-        _work(doc, meter, session, store, info)
-        _record_usage(session, doc.id, meter)
-        session.commit()
+        _work(doc, llm, session, store, info)
+        session.commit()  # Extraction + ReviewItems + final status, all or nothing
     except Exception as exc:
         if isinstance(exc, LLMError) and exc.retryable and not final_attempt:
-            log.warning("document %s: retryable LLM error, requeueing: %s", doc_id, exc)
-            _finish_unsuccessfully(session, doc_id, meter, info, "queued", None)
+            log.warning("document %s: retryable %s, requeueing", doc_id, type(exc).__name__)
+            _finish_unsuccessfully(session, doc_id, info, "queued", None)
             raise
         reason = _user_reason(exc)
-        if reason == MSG_INTERNAL:
-            log.exception("document %s failed", doc_id)
-        else:
-            log.warning("document %s failed: %s (%s)", doc_id, reason, type(exc).__name__)
-        _finish_unsuccessfully(session, doc_id, meter, info, "failed", reason)
+        # class name only: exception text may carry document content, prompts or paths
+        log.error("document %s failed: %s (%s)", doc_id, reason, type(exc).__name__)
+        _finish_unsuccessfully(session, doc_id, info, "failed", reason)
