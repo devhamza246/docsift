@@ -1,0 +1,98 @@
+# LIVE EVAL: THIS SPENDS REAL MONEY (Anthropic API calls billed to ANTHROPIC_API_KEY, capped by max_usd).
+# It must stay manual (workflow_dispatch only): never add push, pull_request or schedule triggers.
+# The key is passed through the env of the single step that needs it and is never echoed.
+name: Live eval (manual, costs money)
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_usd:
+        description: "Spend cap in USD; the run aborts once cumulative cost exceeds it"
+        required: true
+        default: "3.00"
+      limit:
+        description: "Optional: only run N documents (writes a .partial.json file)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-eval
+  cancel-in-progress: false
+
+jobs:
+  live-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: docsift
+          POSTGRES_PASSWORD: docsift
+          POSTGRES_DB: docsift
+        ports: ["25432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U docsift -d docsift"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["26379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Start MinIO
+        # Same image (pinned by digest) as docker-compose.dev.yml; creds match the defaults in backend/app/config.py.
+        run: |
+          docker run -d --name minio -p 127.0.0.1:29000:9000 \
+            -e MINIO_ROOT_USER=docsift -e MINIO_ROOT_PASSWORD=docsift-secret \
+            bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:29000/minio/health/live >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::MinIO did not become healthy"
+          docker logs minio
+          exit 1
+      - name: Install backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "backend[dev]"
+      - name: Run live eval
+        working-directory: backend
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MAX_USD: ${{ inputs.max_usd }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          args=(--mode live --max-usd "$MAX_USD")
+          if [ -n "$LIMIT" ]; then args+=(--limit "$LIMIT"); fi
+          PYTHONPATH=.. python -m evals.run "${args[@]}"
+      - name: Build report
+        if: ${{ !cancelled() }}
+        working-directory: backend
+        run: |
+          shopt -s nullglob
+          files=(../evals/results/*.json)
+          if [ ${#files[@]} -gt 0 ]; then
+            PYTHONPATH=.. python -m evals.report "${files[@]}" --md ../report.md
+          fi
+      - name: Upload results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-eval
+          if-no-files-found: warn
+          path: |
+            evals/results/*.json
+            report.md
+            evals/recordings

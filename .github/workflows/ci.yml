@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: docsift
+          POSTGRES_PASSWORD: docsift
+          POSTGRES_DB: docsift
+        ports: ["25432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U docsift -d docsift"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["26379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - name: Start MinIO
+        # Same image (pinned by digest) as docker-compose.dev.yml; creds match the defaults in backend/app/config.py.
+        run: |
+          docker run -d --name minio -p 127.0.0.1:29000:9000 \
+            -e MINIO_ROOT_USER=docsift -e MINIO_ROOT_PASSWORD=docsift-secret \
+            bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:29000/minio/health/live >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::MinIO did not become healthy"
+          docker logs minio
+          exit 1
+      - name: Install backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "backend[dev]"
+      - name: Test (backend and evals/tests)
+        working-directory: backend
+        run: pytest -v
+      - name: Replay eval regression gate
+        working-directory: backend
+        run: |
+          if [ ! -f ../evals/results/baseline.json ]; then
+            echo "::notice::replay eval gate skipped: evals/results/baseline.json is not committed yet"
+            exit 0
+          fi
+          if [ ! -d ../evals/recordings ]; then
+            echo "::notice::replay eval gate skipped: evals/recordings is not committed yet"
+            exit 0
+          fi
+          PYTHONPATH=.. python -m evals.run --mode replay
+          PYTHONPATH=.. python -m evals.ci_gate
+
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ui/requirements-dev.txt
+      - run: pip install -r ui/requirements-dev.txt
+      - run: pytest ui/tests -q
+
+  compose-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose.yml
+        run: docker compose -f docker-compose.yml config -q
+      - name: Validate the example override layered on docker-compose.yml
+        run: docker compose -f docker-compose.yml -f docker-compose.override.example.yml config -q
+      - name: Check deploy.sh syntax
+        run: bash -n deploy.sh
