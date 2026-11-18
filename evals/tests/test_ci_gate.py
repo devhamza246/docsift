@@ -78,8 +78,10 @@ def test_already_failed_document_is_not_new(tmp_path):
 
 
 def test_custom_tolerance(tmp_path):
-    base, res = [_doc("a", correct=100)], [_doc("a", correct=98, wrong=2)]
-    assert _run(tmp_path, base, res, "--tolerance", "0.05") == 0
+    # the two wrong fields went to review (not accepted): accuracy drops 2 points, precision stays 100%
+    wrong_in_review = {"id": "a", "source": "synthetic", "status": "done",
+                       "fields": [_field(True)] * 98 + [{**_field(False), "accepted": False, "review": True}] * 2}
+    assert _run(tmp_path, [_doc("a", correct=100)], [wrong_in_review], "--tolerance", "0.05") == 0
 
 
 def test_missing_baseline_passes_with_notice(tmp_path, capsys):
@@ -156,3 +158,61 @@ def test_malformed_documents_are_exit_2_not_traceback(tmp_path):
                 ["x"], [{"source": "real"}]):
         assert _run(tmp_path, good, bad) == 2
         assert _run(tmp_path, bad, good) == 2
+
+
+# ---- auto-accepted precision and coverage (M14) -----------------------------------
+
+
+def _acc_field(correct: bool, accepted: bool = True) -> dict:
+    f = _field(correct)
+    f["accepted"], f["review"] = accepted, not accepted
+    return f
+
+
+def _pc_doc(doc_id, *, right_accepted, wrong_accepted=0, not_accepted=0, source="synthetic"):
+    fields = ([_acc_field(True)] * right_accepted + [_acc_field(False)] * wrong_accepted
+              + [_acc_field(True, accepted=False)] * not_accepted)
+    return {"id": doc_id, "source": source, "status": "done", "fields": fields}
+
+
+def test_precision_drop_over_one_point_fails_even_when_accuracy_is_flat(tmp_path, capsys):
+    # accuracy stays 100% -> 99% (within tolerance) but precision 100% -> 97.8%: wrong values were accepted
+    base = [_pc_doc("a", right_accepted=100)]
+    now = [_pc_doc("a", right_accepted=89, wrong_accepted=1, not_accepted=0)]
+    assert _run(tmp_path, base, now, "--tolerance", "0.5") == 1
+    assert "auto-accepted precision" in capsys.readouterr().out
+
+
+def test_precision_drop_within_one_point_passes(tmp_path):
+    base = [_pc_doc("a", right_accepted=200)]
+    now = [_pc_doc("a", right_accepted=199, wrong_accepted=1)]
+    assert _run(tmp_path, base, now, "--tolerance", "0.5") == 0
+
+
+def test_coverage_drop_over_five_points_fails(tmp_path, capsys):
+    base = [_pc_doc("a", right_accepted=100)]
+    now = [_pc_doc("a", right_accepted=90, not_accepted=10)]  # coverage 100% -> 90%, accuracy and precision flat
+    assert _run(tmp_path, base, now) == 1
+    out = capsys.readouterr().out
+    assert "coverage" in out and "auto-accepted precision" not in out
+
+
+def test_coverage_drop_within_five_points_passes(tmp_path):
+    base = [_pc_doc("a", right_accepted=100)]
+    now = [_pc_doc("a", right_accepted=96, not_accepted=4)]
+    assert _run(tmp_path, base, now) == 0
+
+
+def test_precision_and_coverage_use_report_definitions():
+    from evals.metrics import summarize
+    from evals.report import _fields
+
+    docs = [_pc_doc("a", right_accepted=3, wrong_accepted=1, not_accepted=2)]
+    s = summarize(_fields(docs))
+    assert s["auto_accepted_precision"] == 0.75 and s["coverage"] == 4 / 6
+    assert ci_gate._precision_coverage("synthetic", docs, docs) == []
+
+
+def test_fields_missing_gate_keys_are_unusable_input(tmp_path, capsys):
+    bad = {"id": "a", "source": "synthetic", "status": "done", "fields": [{"correct": True}]}
+    assert _run(tmp_path, [bad], [bad]) == 2

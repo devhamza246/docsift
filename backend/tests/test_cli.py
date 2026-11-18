@@ -116,7 +116,7 @@ def test_reset_command_prints_counts_only(db_session, prefix, capsys, monkeypatc
 
 def test_sweeper_marks_only_stale_inflight_failed_and_is_idempotent(db_session, prefix):
     now = datetime.now(UTC)
-    old, fresh = now - timedelta(minutes=30), now - timedelta(minutes=5)
+    old, fresh = now - timedelta(minutes=31), now - timedelta(minutes=5)
     q_old = make_doc(db_session, prefix, status="queued", put=False, created_at=old)
     p_old = make_doc(db_session, prefix, status="processing", put=False, created_at=old, status_changed_at=old)
     # long-queued doc that only just started processing is not stale
@@ -140,8 +140,48 @@ def test_sweeper_marks_only_stale_inflight_failed_and_is_idempotent(db_session, 
 def test_beat_schedule_has_both_tasks():
     sched = tasks.celery_app.conf.beat_schedule
     by_task = {v["task"]: v["schedule"] for v in sched.values()}
-    assert by_task["docsift.reset_demo"] == get_settings().demo_reset_interval_h * 3600
+    assert by_task["docsift.reset_demo"] == tasks.reset_schedule(get_settings().demo_reset_interval_h)
     assert by_task["docsift.sweep_stuck"] == 300
+
+
+def test_reset_schedule_is_clock_aligned_when_it_divides_the_day():
+    from celery.schedules import crontab
+
+    sched = tasks.reset_schedule(6)
+    assert isinstance(sched, crontab)
+    assert sched.minute == {0} and sched.hour == {0, 6, 12, 18}
+    assert tasks.reset_schedule(24).hour == {0}
+    assert tasks.reset_schedule(5) == 5 * 3600.0  # does not divide 24: plain interval
+    assert tasks.reset_schedule(0) == 3600.0
+
+
+def test_beat_reset_is_a_crontab_by_default():
+    from celery.schedules import crontab
+
+    reset = tasks.celery_app.conf.beat_schedule["reset-demo"]["schedule"]
+    assert isinstance(reset, crontab)
+    assert isinstance(tasks.celery_app.conf.beat_schedule["sweep-stuck"]["schedule"], float)
+
+
+def test_sweeper_cutoff_is_configurable_and_covers_worst_case(db_session, prefix, monkeypatch):
+    assert get_settings().stale_after_min * 60 > tasks.WORST_CASE_PROCESSING_S
+    now = datetime.now(UTC)
+    doc = make_doc(db_session, prefix, status="processing", put=False, created_at=now, status_changed_at=now - timedelta(minutes=40))
+    monkeypatch.setattr(get_settings(), "stale_after_min", 60)
+    assert tasks.sweep_stuck(db_session, now=now) == 0
+    monkeypatch.setattr(get_settings(), "stale_after_min", 30)
+    assert tasks.sweep_stuck(db_session, now=now) == 1
+
+
+def test_sweeper_measures_requeued_documents_from_the_requeue(db_session, prefix):
+    now = datetime.now(UTC)
+    old = now - timedelta(hours=2)
+    requeued = make_doc(db_session, prefix, status="queued", put=False, created_at=old, status_changed_at=now - timedelta(minutes=2))
+    never_picked_up = make_doc(db_session, prefix, status="queued", put=False, created_at=old)
+    assert tasks.sweep_stuck(db_session, now=now) == 1
+    db_session.expire_all()
+    assert db_session.get(Document, requeued.id).status == "queued"
+    assert db_session.get(Document, never_picked_up.id).status == "failed"
 
 
 def test_processing_sets_status_changed_at(db_session, prefix):

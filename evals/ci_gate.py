@@ -3,8 +3,9 @@
 Compares a fresh replay run with the committed baseline. Exit codes:
   0  pass (also when there is no baseline yet: prints a ::notice:: and passes)
   1  regression: scalar-field accuracy for synthetic or real documents dropped by more than the
-     tolerance (default 0.01 = 1 percentage point), or a document that was not failed in the baseline
-     now failed; also when the results are not a complete replay run (aborted, narrowed selection, mode other
+     tolerance (default 0.01 = 1 percentage point), auto-accepted precision dropped by more than 1 point,
+     coverage dropped by more than 5 points (both as defined in evals/report.py), or a document that was
+     not failed in the baseline now failed; also when the results are not a complete replay run (aborted, narrowed selection, mode other
      than replay) or any baseline document is missing from them
   An aborted, narrowed or non-replay baseline is invalid input (exit 2)
   2  unusable input (missing results file, malformed JSON, unexpected shape)
@@ -16,9 +17,14 @@ import json
 import sys
 from pathlib import Path
 
+from evals.metrics import summarize
+from evals.report import _fields
 from evals.run import RESULTS_DIR
 
 SOURCES = ("synthetic", "real")
+PRECISION_TOLERANCE = 0.01  # absolute, as a fraction: 1 point
+COVERAGE_TOLERANCE = 0.05
+FIELD_KEYS = ("name", "kind", "expected", "actual", "correct", "accepted", "confidence", "flags", "review")
 
 
 class GateInputError(Exception):
@@ -32,6 +38,8 @@ def _check_docs(docs: list, where: str) -> None:
         if "status" in d and not isinstance(d["status"], str):
             raise GateInputError(f"{where}: document {d['id']} has a non-string 'status'")
         fields = d.get("fields", [])
+        if isinstance(fields, list) and any(isinstance(f, dict) and not set(FIELD_KEYS) <= set(f) for f in fields):
+            raise GateInputError(f"{where}: document {d['id']} has fields missing keys the gate needs ({', '.join(FIELD_KEYS)})")
         if not isinstance(fields, list) or not all(isinstance(f, dict) and isinstance(f.get("correct"), bool) for f in fields):
             raise GateInputError(f"{where}: document {d['id']} has malformed 'fields' (need a list of objects with boolean 'correct')")
 
@@ -70,6 +78,23 @@ def _accuracy(docs: list[dict], source: str) -> tuple[float | None, int, int]:
     return (correct / len(fields) if fields else None), correct, len(fields)
 
 
+def _precision_coverage(source: str, b_docs: list[dict], r_docs: list[dict]) -> list[str]:
+    """Same definitions as evals/report.py (via summarize): precision = correct accepted / accepted."""
+    b = summarize(_fields([d for d in b_docs if d.get("source") == source]))
+    r = summarize(_fields([d for d in r_docs if d.get("source") == source]))
+    out = []
+    for key, label, tol in (("auto_accepted_precision", "auto-accepted precision", PRECISION_TOLERANCE),
+                            ("coverage", "coverage", COVERAGE_TOLERANCE)):
+        if b[key] is None:
+            continue
+        if r[key] is None:
+            out.append(f"{source}: no {label} in the replay results (baseline {b[key]:.1%})")
+        elif b[key] - r[key] > tol + 1e-9:
+            out.append(f"{source}: {label} {r[key]:.1%} is {(b[key] - r[key]) * 100:.1f} points below baseline "
+                       f"{b[key]:.1%} (tolerance {tol * 100:.1f})")
+    return out
+
+
 def compare(baseline: dict, results: dict, tolerance: float) -> list[str]:
     """Human-readable regression messages; empty means the gate passes."""
     problems: list[str] = [f"results: {p}" for p in _run_problems(results)]
@@ -86,6 +111,7 @@ def compare(baseline: dict, results: dict, tolerance: float) -> list[str]:
                 f"{source}: scalar-field accuracy {r_acc:.1%} ({rc}/{rt}) is {(b_acc - r_acc) * 100:.1f} points "
                 f"below baseline {b_acc:.1%} (tolerance {tolerance * 100:.1f})"
             )
+        problems += _precision_coverage(source, b_docs, r_docs)
     now = {d["id"]: d for d in r_docs}
     for d in b_docs:
         cur = now.get(d["id"])

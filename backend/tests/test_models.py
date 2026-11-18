@@ -109,3 +109,28 @@ def test_migration_0002_downgrade_upgrade_round_trip():
         assert state() == (True, True)
     finally:
         drop_database(url)
+
+
+def test_models_match_migrations_no_drift():
+    """alembic autogenerate against a freshly migrated database must find nothing to change."""
+    from alembic.autogenerate import compare_metadata
+    from alembic.migration import MigrationContext
+
+    from app.db import Base
+
+    url = make_url(TEST_DATABASE_URL).set(database="docsift_migtest3").render_as_string(False)
+    try:
+        ensure_database(url)
+    except Exception as exc:
+        unavailable(f"database unavailable: {exc}")
+    try:
+        alembic_upgrade(url)
+        eng = create_engine(url)
+        try:
+            with eng.connect() as conn:
+                diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+        finally:
+            eng.dispose()
+        assert diff == []
+    finally:
+        drop_database(url)

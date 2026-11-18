@@ -65,6 +65,14 @@ Put real documents in `evals/dataset/real/` (git-ignored, never committed): `<id
 and `manifest.json` in the same format as the synthetic one (the runner sets `source: "real"`; `scanned` is optional).
 The runner and report pick them up automatically; the report's "Real" column reads `n/a` until they exist.
 
+## Corrections export
+
+`python -m app.cli export-corrections` (see the README for the demo-stack command) writes JSON lines, not manifest
+entries plus truth files: `{document_id, type, original_name, truth, unverified, corrected_fields}`. Only `truth`
+holds values a human corrected; `unverified` is model output nobody checked, so it must not be used as truth. A
+line must be hand-verified (every field checked against the document) before it is copied into `evals/dataset/real/`
+as a truth file; on the public demo the corrections come from anonymous visitors.
+
 ## Honesty rules
 
 1. Synthetic and real results are separate columns everywhere. They are never blended into one number, and the

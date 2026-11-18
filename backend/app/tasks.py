@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from celery import Celery
+from celery.schedules import crontab
 
 from app.config import get_settings
 from app.cli import reset_demo
@@ -18,11 +19,25 @@ from sqlalchemy.orm import Session
 
 log = logging.getLogger(__name__)
 
-STUCK_AFTER = timedelta(minutes=20)
 SWEEP_EVERY_S = 300
+# Worst case for one document: 3 attempts x (classify 45 s + extract 45 s + escalate 90 s) plus two retry
+# backoffs of at most 60 s. STALE_AFTER_MIN (default 30) must stay above this, plus time spent queued.
+WORST_CASE_PROCESSING_S = 3 * (45 + 45 + 90) + 2 * 60
 MSG_TIMED_OUT = "Processing timed out."
 
 settings = get_settings()
+
+
+def reset_schedule(interval_h: int):
+    """Wall-clock schedule (minute 0, every N hours) so a worker restart never postpones the reset.
+
+    Falls back to a plain interval when N does not divide 24 (a clock-aligned step would drift at midnight).
+    """
+    if 1 <= interval_h <= 24 and 24 % interval_h == 0:
+        return crontab(minute=0, hour=f"*/{interval_h}")
+    return float(max(1, interval_h) * 3600)
+
+
 check_pricing(settings, log)  # logged at worker start; process_document refuses unpriced models
 
 celery_app = Celery("docsift", broker=settings.redis_url)
@@ -38,7 +53,7 @@ celery_app.conf.update(
     beat_schedule={
         "reset-demo": {
             "task": "docsift.reset_demo",
-            "schedule": float(settings.demo_reset_interval_h * 3600),
+            "schedule": reset_schedule(settings.demo_reset_interval_h),
         },
         "sweep-stuck": {"task": "docsift.sweep_stuck", "schedule": float(SWEEP_EVERY_S)},
     },
@@ -69,16 +84,18 @@ def process_document_task(self, doc_id: str) -> None:
 
 
 def sweep_stuck(session: Session, *, now: datetime | None = None) -> int:
-    """Fail documents left queued/processing for more than STUCK_AFTER; return how many.
+    """Fail documents left queued/processing for more than STALE_AFTER_MIN; return how many.
 
-    Idempotent: failed documents are no longer matched. Age is measured from the last status
-    change, falling back to created_at for documents that never recorded one.
+    Idempotent: failed documents are no longer matched. Age is measured from the last status change
+    (a retry's re-queue and a worker pick-up both record one); created_at is used only for documents
+    that were never picked up and so never recorded a change.
     """
     now = now or datetime.now(UTC)
+    stuck_after = timedelta(minutes=get_settings().stale_after_min)
     since = func.coalesce(Document.status_changed_at, Document.created_at)
     result = session.execute(
         update(Document)
-        .where(Document.status.in_(("queued", "processing")), since < now - STUCK_AFTER)
+        .where(Document.status.in_(("queued", "processing")), since < now - stuck_after)
         .values(status="failed", status_reason=MSG_TIMED_OUT, status_changed_at=now)
     )
     session.commit()

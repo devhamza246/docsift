@@ -39,8 +39,6 @@ one browser session open on the UI):
 | minio | 210 MiB | 512 m |
 | **Total** | **about 685 MiB** | |
 
-
-
 These are idle measurements. A real 5-page scan extraction needs more worker memory, and the 768 m worker limit is an
 assumption still to be verified on the real host. Check that the host has about that much memory free. Limits: api 768 m, worker 768 m, ui 512 m, postgres 384 m,
 redis 192 m, minio 512 m.
@@ -178,6 +176,11 @@ together, `TRUST_PROXY_HEADERS` is not taking effect. Restore the real value aft
 **Manual reset warning.** It deletes every document, extraction and stored upload (spend history is kept).
 By default queued/processing documents are left alone; `--force` also deletes those, which makes a document that is
 mid-processing fail. Do not use `--force` unless `/status` shows `pending: 0` or you accept that.
+Corrections are deleted too: export them first (`export-corrections --out /tmp/corrections.jsonl`, then
+`docker compose -p docsift-demo cp worker:/tmp/corrections.jsonl .`), or set `CORRECTIONS_ARCHIVE_PATH` in
+`deploy.env` to a file on a mounted volume so every reset appends them there first. The scheduled reset runs on the
+clock (minute 0, every `DEMO_RESET_INTERVAL_H` hours when that divides 24), so restarts do not postpone it.
+`STALE_AFTER_MIN` (default 30) is how long a queued or processing document may sit before the sweeper fails it.
 
 **When the cap trips:** `/status` returns `"status":"demo_paused"`, the UI shows the paused banner, and new uploads
 get HTTP 503 `demo_paused` until the next UTC midnight (`resets_at`). Nothing needs doing. To resume sooner, raise

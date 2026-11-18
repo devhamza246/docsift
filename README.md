@@ -25,7 +25,7 @@ demo is not deployed yet (see [Deployment](#deployment)).
 | Score | Per-field confidence from the model score, evidence grounding, a value-in-quote check and the validators (see Design decisions). |
 | Route | Fields under the review threshold (0.8 by default) open review items. A required-field problem or a blocking validator issue makes the whole document `needs_review`; otherwise it is `saved`. |
 | Correct | A reviewer edits a field and clicks Save in the Review queue tab. The correction is stored. |
-| Export | `python -m app.cli export-corrections` writes corrected documents as JSON lines, in the same truth shape as the eval set. |
+| Export | `python -m app.cli export-corrections` writes one JSON line per corrected document: `truth` holds only the fields a human corrected, `unverified` holds every other (model) value. A line must be hand-verified before it joins the eval set. |
 
 Document types: invoice, receipt, service agreement. Language: English.
 
@@ -49,7 +49,7 @@ flowchart LR
   R -->|"all fields confident"| SAVE["saved"]
   R -->|"low confidence or<br/>blocking issue"| RQ["needs_review<br/>review queue"]
   RQ --> COR["Human correction"]
-  COR --> EXP["export-corrections<br/>(JSONL, eval-set shape)"]
+  COR --> EXP["export-corrections<br/>(JSONL: truth + unverified)"]
 ```
 
 Containers in the compose stack: `api`, `worker` (Celery with embedded beat), `ui` (Streamlit), `postgres`, `redis`,
@@ -122,9 +122,9 @@ live run, so until then replay reports each document as failed with "no recordin
 ## Design decisions
 
 - **Confidence is not just the model's own score.** For each field the score is the model's confidence (clamped to 0-1),
-  multiplied by 0.85 on the vision path, then capped by the lowest applicable check: 0.5 when the quote is missing or
-  cannot be found in the document text (text path only), 0.5 when the extracted value does not appear in its own quote
-  (both paths), 0.6 when a validator names the field, 0.5 for an ambiguous date. Fields below 0.8 go to review.
+  multiplied by 0.85 on the vision path, then capped by the lowest applicable check: 0.5 when the quote is missing
+  (both paths) or cannot be found in the document text (text path only), 0.5 when the extracted value does not appear in its own quote
+  (both paths), 0.6 when a validator names the field, 0.5 for an ambiguous date (on scans: whenever day and month are both 12 or less and differ and the quote does not spell out the month). Fields below 0.8 go to review.
   The thresholds and caps are constants in `backend/app/pipeline/confidence.py` and `REVIEW_THRESHOLD`.
 - **Haiku first, one Sonnet escalation.** Text documents are extracted by Haiku. If the result needs review or a
   total or line-item validator fails, the document is extracted once more with Sonnet. If that escalation fails, the
@@ -136,17 +136,18 @@ live run, so until then replay reports each document as failed with "no recordin
   issue exists; fail-closed handling means an unusable threshold sends everything to review.
 - **Cost controls.** Daily spend cap (default $2, UTC day, checked before upload and again before each document runs),
   a bound on queued plus processing documents (default 12), a per-IP rate limit (default 20 per minute), a 5 MB and
-  5 page limit, a sweeper that fails documents stuck for 20 minutes (runs every 5), and a scheduled data reset
-  (every 6 hours by default; spend history is kept).
+  5 page limit, a sweeper that fails documents stuck for 30 minutes (`STALE_AFTER_MIN`; runs every 5), and a scheduled data reset
+  (every 6 hours by default, on the clock, so a worker restart does not postpone it; spend history is kept; set `CORRECTIONS_ARCHIVE_PATH` to append the corrections of deleted documents to a file first).
 - **Document text is untrusted.** The prompts say the document is data, not instructions, and every model output is
-  schema-validated before use. Error messages shown to users are fixed strings, never model or document text.
+  schema-validated before use. Error messages shown to users are fixed strings; validator issue messages can embed model-extracted values, and the UI renders them inertly (as plain text, never as markup).
+- **Review is human sign-off.** A reviewer's correction is stored as final (confidence 1.0, the model's old quote dropped) and the validators are not re-run on it; reviewer dates must be unambiguous (`YYYY-MM-DD`).
 - **Per-call accounting.** Each model call writes its token usage and cost the moment it finishes, so a paid call stays
   counted even if the document later fails.
 
 ## Failure cases and limits
 
 - English only. Three document types; anything else is marked unsupported.
-- Ambiguous numeric dates (for example 03/04/2026) are not guessed: they are capped at 0.5 and go to review.
+- Ambiguous numeric dates (for example 03/04/2026) are not guessed: they are capped at 0.5 and go to review, on text documents when the quote shows the ambiguous form and on scans whenever the stored day and month are both 12 or less and differ without a spelled-out month (so an ISO date printed on a scan also goes to review).
 - Amount strings with a single separator and exactly three trailing digits are read as thousands (`1.234` is 1234,
   not 1.234). This is a heuristic in `parse_amount`; a genuine three-decimal amount would be misread.
 - The rate limiter is in memory inside the API process, so it assumes a single API worker.
@@ -156,14 +157,15 @@ live run, so until then replay reports each document as failed with "no recordin
 - Maximum 5 pages and 5 MB per document.
 - The Celery worker runs at concurrency 1 and hosts the scheduler; a restart can fail or sweep in-flight documents.
 - The synthetic set is generated from templates, so it is cleaner than real-world paperwork. Real accuracy will differ.
-- Corrections are exported, nothing retrains on them.
+- Corrections are exported, nothing retrains on them. The scheduled reset deletes them unless `CORRECTIONS_ARCHIVE_PATH` is set.
 
 ## Run it locally
 
 Requirements: Docker, Python with the backend virtualenv at `backend/.venv`.
 
 ```bash
-cp .env.example .env                  # set ANTHROPIC_API_KEY to process documents; without it, documents fail cleanly
+cp .env.example backend/.env          # backend commands read backend/.env (the path is relative to the working directory)
+                                      # set ANTHROPIC_API_KEY to process documents; without it, documents fail cleanly
 make dev-db                           # Postgres, Redis and MinIO on loopback ports (project docsift-dev)
 make test                             # backend tests against the dev database
 ```
@@ -171,14 +173,21 @@ make test                             # backend tests against the dev database
 To run the whole stack (API on 127.0.0.1:8790, UI on 127.0.0.1:8791):
 
 ```bash
-cp .env.example .env                  # then set POSTGRES_PASSWORD, S3_ACCESS_KEY, S3_SECRET_KEY, ANTHROPIC_API_KEY
+cp .env.example .env                  # for deploy.sh (read by compose from the repo root); set POSTGRES_PASSWORD, S3_ACCESS_KEY, S3_SECRET_KEY, ANTHROPIC_API_KEY
 ./deploy.sh                           # or: make up   (compose project docsift-demo)
 curl -s http://127.0.0.1:8790/health
 ```
 
 Open <http://127.0.0.1:8791>, upload a file from `evals/dataset/` (for example `inv-001.pdf`), and watch it appear in
-History or the Review queue. Export corrections after reviewing:
-`cd backend && PYTHONPATH=. .venv/bin/python -m app.cli export-corrections`. Stop with `make down` (dev services) or
+History or the Review queue. Export corrections after reviewing (inside the demo stack, where the data lives):
+
+```bash
+docker compose -p docsift-demo exec worker python -m app.cli export-corrections --out /tmp/corrections.jsonl
+docker compose -p docsift-demo cp worker:/tmp/corrections.jsonl .
+```
+
+Each line separates `truth` (human-corrected fields) from `unverified` (model output nobody checked); verify a line by
+hand before adding it to the eval set. Stop with `make down` (dev services) or
 `make down-demo` (the demo stack).
 
 ## Deployment
