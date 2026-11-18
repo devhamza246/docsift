@@ -1,4 +1,5 @@
 import copy
+import math
 
 import pytest
 
@@ -40,8 +41,9 @@ def test_ungrounded_evidence_caps_at_half():
 
 
 def test_vision_skips_grounding_and_applies_penalty():
-    out = score({"total": f(9999, "not in any text", 0.9)}, [], None, True)
-    assert out["total"].confidence == pytest.approx(0.81)
+    # quote is nowhere in any source text, but it does support the value: only the 0.85 multiplier applies
+    out = score({"total": f(9999, "Grand total EUR 9,999.00", 0.9)}, [], None, True)
+    assert out["total"].confidence == pytest.approx(0.765)
     assert "ungrounded" not in out["total"].flags
 
 
@@ -188,8 +190,9 @@ def test_line_items_flags_are_union_and_vision_applies():
     ]
     out = score({"line_items": F(value=rows, confidence=0.95, evidence=None)}, [], SOURCE, False)
     assert sorted(out["line_items"].flags) == ["no_evidence", "ungrounded"]
-    v = score({"line_items": F(value=rows, confidence=0.9, evidence=None)}, [], None, True)
-    assert v["line_items"].confidence == pytest.approx(0.81)
+    vrows = [{"description": f("Widget", None, 0.95), "amount": f(20, "nope 20.00", 0.95)}]
+    v = score({"line_items": F(value=vrows, confidence=0.9, evidence=None)}, [], None, True)
+    assert v["line_items"].confidence == pytest.approx(0.765)
     assert v["line_items"].flags == []
 
 
@@ -210,7 +213,7 @@ def test_empty_line_items_are_absent():
 def test_line_items_mismatch_caps_both_and_blocks():
     rows = [{"amount": f(20, "20.00", 0.95)}]
     fields = {
-        "subtotal": f(25, "20.00", 0.95),
+        "subtotal": f(20, "20.00", 0.95),
         "line_items": F(value=rows, confidence=0.95, evidence=None),
         "total": f(1234.5, "USD 1,234.50", 0.95),
     }
@@ -232,14 +235,14 @@ def test_multiple_caps_take_minimum():
     assert out["issue_date"].confidence == pytest.approx(0.5)
     assert sorted(out["issue_date"].flags) == ["bad_date", "date_ambiguous", "ungrounded"]
     # issue cap below the vision-scaled value
-    out = score({"total": f(1, "x", 0.9)}, [Issue("bad_amount", ["total"], "x")], None, True)
+    out = score({"total": f(1, "Total 1.00", 0.9)}, [Issue("bad_amount", ["total"], "x")], None, True)
     assert out["total"].confidence == pytest.approx(0.6)
     assert out["total"].flags == ["bad_amount"]
 
 
 def test_vision_below_cap_keeps_vision_value():
-    out = score({"total": f(1, "x", 0.5)}, [Issue("bad_amount", ["total"], "x")], None, True)
-    assert out["total"].confidence == pytest.approx(0.45)
+    out = score({"total": f(1, "Total 1.00", 0.5)}, [Issue("bad_amount", ["total"], "x")], None, True)
+    assert out["total"].confidence == pytest.approx(0.425)
 
 
 def test_issue_naming_unknown_field_is_ignored():
@@ -299,3 +302,201 @@ def test_score_is_deterministic():
 def test_route_unusable_threshold_fails_closed():
     r = route({"vendor": sf(0.99), "total": sf(0.99)}, REQ, float("nan"))
     assert r == Routing(status="needs_review", review_fields=["vendor", "total"])
+
+
+# --- fix round 1: digit-exact grounding ---------------------------------------
+
+
+def test_near_miss_numeric_evidence_is_ungrounded():
+    # partial_ratio ~92 for 1,234.50 vs 1,284.50: fuzzy alone would accept it
+    out = score({"total": f(1284.5, "usd 1,284.50", 0.95)}, [], SOURCE, False)
+    assert out["total"].confidence == pytest.approx(0.5)
+    assert out["total"].flags == ["ungrounded"]
+
+
+def test_fuzzy_words_still_tolerated_when_digits_exact():
+    out = score({"total": f(1234.5, "Totl due: USD 1,234.50", 0.95)}, [], SOURCE, False)
+    assert out["total"].flags == []
+
+
+def test_digit_token_needs_boundaries():
+    # "234.50" is inside "1,234.50" but as a different number
+    out = score({"total": f(234.5, "USD 234.50", 0.95)}, [], "Total due: USD 1234.50", False)
+    assert out["total"].flags == ["ungrounded"]
+
+
+# --- fix round 1: value in evidence -------------------------------------------
+
+KINDS = {
+    "vendor": "str",
+    "invoice_number": "str",
+    "issue_date": "date",
+    "currency": "currency",
+    "total": "amount",
+    "qty": "int",
+    "parties": "list_str",
+    "auto_renew": "bool",
+    "line_items": "line_items",
+}
+
+
+def test_value_contradicting_its_quote_is_capped():
+    out = score({"total": f(9999, "Total due:   USD 1,234.50", 0.95)}, [], SOURCE, False, KINDS)
+    assert out["total"].confidence == pytest.approx(0.5)
+    assert out["total"].flags == ["value_not_in_evidence"]
+    # inferred kind (no kinds passed) catches it too
+    assert score({"total": f(9999.0, "USD 1,234.50", 0.95)}, [], SOURCE, False)["total"].flags == [
+        "value_not_in_evidence"
+    ]
+
+
+@pytest.mark.parametrize(
+    "name,value,ev",
+    [
+        ("total", 1234.5, "USD 1,234.50"),
+        ("total", "1234.50", "Total due: USD 1,234.50"),
+        ("issue_date", "2026-04-03", "Issue date: 03/04/2026"),
+        ("issue_date", "2026-03-04", "Issue date: 03/04/2026"),
+        ("vendor", "ACME Corp", "ACME Corp      Invoice"),
+        ("vendor", "INV", "Invoice INV-001"),
+        ("invoice_number", "INV-001", "Invoice INV-001"),
+        ("currency", "USD", "USD 1,234.50"),
+        ("qty", 2, "Widget  2  x 10.00"),
+    ],
+)
+def test_matching_quote_is_not_penalised(name, value, ev):
+    out = score({name: f(value, ev, 0.95)}, [], SOURCE, False, KINDS)
+    assert out[name].flags == []
+    assert out[name].confidence == pytest.approx(0.95)
+
+
+@pytest.mark.parametrize(
+    "name,value,ev",
+    [
+        ("issue_date", "2026-05-03", "Issue date: 03/04/2026"),
+        ("issue_date", "not a date", "Issue date: 03/04/2026"),
+        ("vendor", "Globex Ltd", "ACME Corp      Invoice"),
+        ("vendor", "INX", "Invoice INV-001"),
+        ("invoice_number", "INV-007", "Invoice INV-001"),
+        ("currency", "EUR", "USD 1,234.50"),
+        ("qty", 3, "Widget  2  x 10.00"),
+    ],
+)
+def test_mismatching_quote_is_penalised(name, value, ev):
+    out = score({name: f(value, ev, 0.95)}, [], SOURCE, False, KINDS)
+    assert out[name].flags == ["value_not_in_evidence"]
+    assert out[name].confidence == pytest.approx(0.5)
+
+
+def test_european_amount_quote_passes():
+    src = "Gesamtbetrag 1.234,56 EUR"
+    out = score({"total": f(1234.56, "1.234,56 EUR", 0.95)}, [], src, False, KINDS)
+    assert out["total"].flags == []
+
+
+def test_space_grouped_and_negative_amounts():
+    src = "Total 1 234,50 EUR  Credit (12.50)"
+    assert score({"total": f(1234.5, "Total 1 234,50 EUR", 0.95)}, [], src, False, KINDS)["total"].flags == []
+    assert score({"total": f(-12.5, "Credit (12.50)", 0.95)}, [], src, False, KINDS)["total"].flags == []
+    assert score({"total": f(12.5, "Credit (12.50)", 0.95)}, [], src, False, KINDS)["total"].flags == [
+        "value_not_in_evidence"
+    ]
+
+
+def test_textual_date_quote_passes():
+    src = "Effective 31 March 2026"
+    out = score({"issue_date": f("2026-03-31", "31 March 2026", 0.95)}, [], src, False, KINDS)
+    assert out["issue_date"].flags == []
+
+
+def test_currency_symbol_must_fit_code():
+    src = "Total €120.00 and $5"
+    assert score({"currency": f("EUR", "€120.00", 0.95)}, [], src, False, KINDS)["currency"].flags == []
+    assert score({"currency": f("USD", "€120.00", 0.95)}, [], src, False, KINDS)["currency"].flags == [
+        "value_not_in_evidence"
+    ]
+
+
+def test_list_str_items_must_appear_and_bool_skipped():
+    src = "Agreement between ACME Corp and Globex Ltd. Auto-renews yearly."
+    ok = score({"parties": f(["ACME Corp", "Globex Ltd"], "between ACME Corp and Globex Ltd", 0.95)}, [], src, False, KINDS)
+    assert ok["parties"].flags == []
+    bad = score({"parties": f(["ACME Corp", "Initech"], "between ACME Corp and Globex Ltd", 0.95)}, [], src, False, KINDS)
+    assert bad["parties"].flags == ["value_not_in_evidence"]
+    assert score({"auto_renew": f(True, "Auto-renews yearly", 0.95)}, [], src, False, KINDS)["auto_renew"].flags == []
+
+
+def test_line_item_cell_value_checks():
+    good = [{"description": f("Widget", "Widget", 0.95), "quantity": f(2, "Widget  2", 0.95),
+             "amount": f(20, "20.00", 0.95)}]
+    out = score({"line_items": F(value=good, confidence=0.95, evidence=None)}, [], SOURCE, False, KINDS)
+    assert out["line_items"].flags == []
+    assert out["line_items"].confidence == pytest.approx(0.95)
+    bad = [{"description": f("Widget", "Widget", 0.95), "amount": f(25, "20.00", 0.95)}]
+    out = score({"line_items": F(value=bad, confidence=0.95, evidence=None)}, [], SOURCE, False, KINDS)
+    assert out["line_items"].flags == ["value_not_in_evidence"]
+    assert out["line_items"].confidence == pytest.approx(0.5)
+    # vision: same value check, no grounding
+    out = score({"line_items": F(value=bad, confidence=0.95, evidence=None)}, [], None, True, KINDS)
+    assert out["line_items"].flags == ["value_not_in_evidence"]
+
+
+def test_kinds_line_items_always_use_line_scorer():
+    raw_cells = [{"description": "Widget", "amount": None}]
+    out = score({"line_items": F.model_construct(value=raw_cells, confidence=0.95, evidence=None)}, [], SOURCE, False, KINDS)
+    assert out["line_items"].flags == ["malformed_row"]
+    assert out["line_items"].confidence == pytest.approx(0.5)
+    out = score({"line_items": F.model_construct(value="Widget 20.00", confidence=0.95, evidence="Widget")}, [], SOURCE, False, KINDS)
+    assert out["line_items"].flags == ["malformed_row"]
+
+
+def test_vision_value_check_applies():
+    out = score({"total": f(9999, "USD 1,234.50", 0.95)}, [], None, True, KINDS)
+    assert out["total"].flags == ["value_not_in_evidence"]
+    assert out["total"].confidence == pytest.approx(0.5)
+
+
+# --- fix round 1: vision strictness and routing --------------------------------
+
+
+def _vision_doc(c):
+    fields = {"vendor": f("ACME Corp", "ACME Corp", c), "total": f(1234.5, "USD 1,234.50", c)}
+    return route(score(fields, [], None, True, KINDS), REQ, 0.8)
+
+
+def test_vision_needs_095_self_score_to_save():
+    assert _vision_doc(0.95) == Routing(status="saved", review_fields=[])
+    r = _vision_doc(0.90)
+    assert r.status == "needs_review"
+    assert r.review_fields == ["vendor", "total"]
+
+
+def test_computed_boundary_is_accepted():
+    out = score({"vendor": f("ACME Corp", "ACME Corp", 0.9), "total": f(1234.5, "USD 1,234.50", 0.9)}, [], None, True)
+    t = out["vendor"].confidence
+    assert route(out, REQ, t).status == "saved"
+    assert route(out, REQ, math.nextafter(t, 1)).status == "needs_review"
+
+
+@pytest.mark.parametrize(
+    "code",
+    ["bad_amount", "bad_date", "bad_currency", "date_order", "date_ambiguous", "total_mismatch",
+     "line_items_mismatch", "missing_required"],
+)
+def test_required_field_with_issue_flag_blocks_even_at_low_threshold(code):
+    scored = {"vendor": sf(0.95), "total": sf(0.6, flags=[code])}
+    assert route(scored, REQ, 0.5).status == "needs_review"
+    # the same flag on an optional field, above a low threshold, does not block (unless a blocking code)
+    scored = {"vendor": sf(0.95), "total": sf(0.95), "due_date": sf(0.6, flags=[code])}
+    expected = "needs_review" if code in ("total_mismatch", "line_items_mismatch", "missing_required") else "saved"
+    assert route(scored, REQ, 0.5).status == expected
+
+
+def test_scoring_is_fast():
+    import time
+
+    rows = [{"description": f(f"Item {i}", f"Item {i}", 0.95), "amount": f(10.0, "10.00", 0.95)} for i in range(200)]
+    src = SOURCE + "\n".join(f"Item {i} 10.00" for i in range(200))
+    t0 = time.perf_counter()
+    score({"line_items": F(value=rows, confidence=0.95, evidence=None)}, [], src, False, KINDS)
+    assert time.perf_counter() - t0 < 1.0

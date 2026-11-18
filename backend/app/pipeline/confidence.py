@@ -1,7 +1,8 @@
 """Per-field confidence scoring and review routing. Pure, deterministic, never raises on odd input.
 
 score(): model self-score -> clamp to [0, 1] -> vision multiplier (vision only) -> minimum of all caps.
-Caps: ungrounded / no_evidence 0.5 (text mode only), any Issue naming the field 0.6, date_ambiguous 0.5.
+Caps (0.5): ungrounded / no_evidence (text mode only), value_not_in_evidence (both modes),
+malformed_row; any Issue naming the field 0.6, date_ambiguous 0.5.
 route(): below threshold (strictly less) goes to review; required-field problems or blocking issues
 make the document needs_review.
 """
@@ -10,20 +11,53 @@ import copy
 import math
 import re
 from dataclasses import dataclass, field
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
 from rapidfuzz import fuzz
 
-from app.pipeline.validators import Issue
-from app.schemas.registry import ExtractedField
+from app.pipeline.validators import Issue, parse_amount, parse_date
+from app.schemas.registry import _LINE_KINDS, ExtractedField
 
 GROUNDING_MIN_RATIO = 85  # rapidfuzz scores are 0-100; the brief's 0.85
+VALUE_MIN_RATIO = 90  # str value vs its own quote
 MIN_EVIDENCE_CHARS = 3
-VISION_MULTIPLIER = 0.9
+SHORT_STR_CHARS = 4  # str values shorter than this need an exact substring of the quote
+AMOUNT_TOLERANCE = Decimal("0.005")
+# Tunable: calibrate against the eval's auto-accepted precision. At 0.85 a scan needs a model
+# self-score >= 0.95 (0.95 * 0.85 = 0.8075) to clear the default 0.8 threshold.
+VISION_MULTIPLIER = 0.85
 UNGROUNDED_CAP = 0.5
 ISSUE_CAP = 0.6
 ISSUE_CAPS = {"date_ambiguous": 0.5}
 BLOCKING_CODES = frozenset({"total_mismatch", "missing_required", "line_items_mismatch"})
+# Any of these on a REQUIRED field blocks the document regardless of the threshold.
+REQUIRED_BLOCKING_FLAGS = BLOCKING_CODES | {"bad_amount", "bad_date", "bad_currency", "date_order", "date_ambiguous"}
+
+CURRENCY_SYMBOLS: dict[str, frozenset[str]] = {
+    "€": frozenset({"EUR"}),
+    "£": frozenset({"GBP"}),
+    "¥": frozenset({"JPY", "CNY"}),
+    "$": frozenset(
+        {"USD", "CAD", "AUD", "NZD", "SGD", "HKD", "TWD", "MXN", "ARS", "CLP", "COP", "UYU", "BSD", "BBD", "BMD",
+         "BND", "BZD", "FJD", "GYD", "JMD", "KYD", "LRD", "NAD", "SBD", "SRD", "TTD", "XCD", "BRL"}
+    ),
+}
+
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_DIGIT_TOKEN = re.compile(r"(?<!\d)\d+(?!\d)")
+# numbers with optional sign/parentheses; a "-" glued to a word ("INV-100") is not a sign
+_AMOUNT_TOKEN = re.compile(
+    r"\(?(?:(?<![\w])-)?(?:\d{1,3}(?:[   ]\d{3})+(?:[.,]\d+)?|\d[\d.,']*\d|\d)\)?"
+)
+_DATE_TOKENS = [
+    re.compile(r"\d{4}-\d{1,2}-\d{1,2}"),
+    re.compile(r"(?<!\d)\d{1,2}[./-]\d{1,2}[./-]\d{2,4}(?!\d)"),
+    re.compile(r"\d{1,2}\s+[a-z]{3,9}\.?\s+\d{4}", re.I),
+    re.compile(r"[a-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}", re.I),
+]
+_STRIP = ",:;.!?()[]{}\"'"
 
 
 @dataclass
@@ -44,6 +78,10 @@ def _get(obj: Any, name: str) -> Any:
     if isinstance(obj, dict):
         return obj.get(name)
     return getattr(obj, name, None)
+
+
+def _field_like(obj: Any) -> bool:
+    return ("value" in obj) if isinstance(obj, dict) else hasattr(obj, "value")
 
 
 def _clamp(c: Any) -> float:
@@ -70,6 +108,34 @@ def _evidence(e: Any) -> str | None:
     return e if isinstance(e, str) else None
 
 
+def _infer_kind(value: Any) -> str:
+    if isinstance(value, bool):
+        return "bool"
+    if isinstance(value, int):
+        return "int"
+    if isinstance(value, (float, Decimal)):
+        return "amount"
+    if isinstance(value, date):
+        return "date"
+    if isinstance(value, str):
+        return "date" if _ISO_DATE.fullmatch(value.strip()) else "str"
+    if isinstance(value, list):
+        return "line_items" if any(isinstance(r, dict) for r in value) else "list_str"
+    return "other"
+
+
+# --- grounding (evidence vs source) -----------------------------------------
+
+
+def _digit_tokens_in_source(ev: str, source_norm: str) -> bool:
+    for tok in ev.split(" "):
+        tok = tok.strip(_STRIP)
+        if any(ch.isdigit() for ch in tok):
+            if not re.search(r"(?<!\d)" + re.escape(tok) + r"(?!\d)", source_norm):
+                return False
+    return True
+
+
 def _grounding_flag(evidence: str | None, source_norm: str) -> str | None:
     """None when grounded, else the flag to raise. Text mode only."""
     ev = _norm(evidence) if evidence else ""
@@ -80,36 +146,156 @@ def _grounding_flag(evidence: str | None, source_norm: str) -> str | None:
     # partial_ratio aligns the shorter string inside the longer one; a quote longer than the
     # source would be "found" by aligning the source inside the quote, so compare whole strings.
     ratio = fuzz.partial_ratio(ev, source_norm) if len(ev) <= len(source_norm) else fuzz.ratio(ev, source_norm)
-    return None if ratio >= GROUNDING_MIN_RATIO else "ungrounded"
+    if ratio < GROUNDING_MIN_RATIO:
+        return "ungrounded"
+    # words may be fuzzy (OCR, hyphenation) but numbers must be quoted exactly
+    return None if _digit_tokens_in_source(ev, source_norm) else "ungrounded"
 
 
-def _cell_score(cell: Any, source_norm: str | None, is_vision: bool) -> tuple[float | None, set[str]]:
+# --- value vs its own quote --------------------------------------------------
+
+
+def _amount_ok(value: Any, evidence: str) -> bool:
+    if isinstance(value, bool):
+        return False
+    try:
+        want = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return False
+    if not want.is_finite():
+        return False
+    for tok in _AMOUNT_TOKEN.findall(evidence):
+        try:
+            if abs(parse_amount(tok) - want) <= AMOUNT_TOLERANCE:
+                return True
+        except (ValueError, TypeError, InvalidOperation):
+            continue
+    return False
+
+
+def _int_ok(value: Any, evidence: str) -> bool:
+    if isinstance(value, bool):
+        return False
+    try:
+        want = int(value)
+        if isinstance(value, float) and value != want:
+            return False
+    except (TypeError, ValueError, OverflowError):
+        return False
+    if any(int(t) == want for t in _DIGIT_TOKEN.findall(evidence)):
+        return True
+    return _amount_ok(want, evidence)  # "1,000" for 1000
+
+
+def _date_ok(value: Any, evidence: str) -> bool:
+    if isinstance(value, date):
+        want = value
+    else:
+        try:
+            want = date.fromisoformat(str(value).strip())
+        except ValueError:
+            return False
+    for rx in _DATE_TOKENS:
+        for tok in rx.findall(evidence):
+            for day_first in (None, True, False):
+                try:
+                    if parse_date(tok, day_first=day_first)[0] == want:
+                        return True
+                except (ValueError, TypeError, OverflowError):
+                    continue
+    return False
+
+
+def _str_ok(value: Any, evidence: str) -> bool:
+    if not isinstance(value, str):
+        value = str(value)
+    v, ev = _norm(value), _norm(evidence)
+    if not v:
+        return True
+    if len(v) < SHORT_STR_CHARS:
+        return v in ev
+    # numbers inside a string value (invoice numbers, IDs) must appear exactly in the quote
+    for tok in _DIGIT_TOKEN.findall(v):
+        if not re.search(r"(?<!\d)" + tok + r"(?!\d)", ev):
+            return False
+    ratio = fuzz.partial_ratio(v, ev) if len(v) <= len(ev) else fuzz.ratio(v, ev)
+    return ratio >= VALUE_MIN_RATIO
+
+
+def _currency_ok(value: Any, evidence: str) -> bool:
+    if not isinstance(value, str):
+        return False
+    code = value.strip().upper()
+    if code and code.casefold() in evidence.casefold():
+        return True
+    return any(sym in evidence and code in codes for sym, codes in CURRENCY_SYMBOLS.items())
+
+
+def _value_in_evidence(kind: str, value: Any, evidence: str) -> bool:
+    if kind == "amount":
+        return _amount_ok(value, evidence)
+    if kind == "int":
+        return _int_ok(value, evidence)
+    if kind == "date":
+        return _date_ok(value, evidence)
+    if kind == "str":
+        return _str_ok(value, evidence)
+    if kind == "currency":
+        return _currency_ok(value, evidence)
+    if kind == "list_str" and isinstance(value, list):
+        return all(_str_ok(i, evidence) for i in value if isinstance(i, str) and i.strip())
+    return True  # bool and unknown kinds: nothing to compare
+
+
+# --- scoring -----------------------------------------------------------------
+
+
+def _cell_score(
+    cell: Any, kind: str | None, source_norm: str | None, is_vision: bool
+) -> tuple[float | None, set[str]]:
     """Score one value; None confidence means the cell is absent and does not contribute."""
-    if _absent(_get(cell, "value")):
+    value = _get(cell, "value")
+    if _absent(value):
         return None, set()
     c = _clamp(_get(cell, "confidence"))
+    evidence = _evidence(_get(cell, "evidence"))
+    kind = kind or _infer_kind(value)
     if is_vision:
-        return c * VISION_MULTIPLIER, set()
+        c *= VISION_MULTIPLIER
+        # no source to ground against, but the value must still agree with its own quote
+        if evidence and evidence.strip() and not _value_in_evidence(kind, value, evidence):
+            return min(c, UNGROUNDED_CAP), {"value_not_in_evidence"}
+        return c, set()
     if source_norm is None:
         # text mode without text: nothing to check against, treat as ungrounded
         return min(c, UNGROUNDED_CAP), {"ungrounded"}
-    flag = _grounding_flag(_evidence(_get(cell, "evidence")), source_norm)
+    flag = _grounding_flag(evidence, source_norm)
     if flag:
         return min(c, UNGROUNDED_CAP), {flag}
+    if not _value_in_evidence(kind, value, evidence or ""):
+        return min(c, UNGROUNDED_CAP), {"value_not_in_evidence"}
     return c, set()
 
 
-def _line_items_score(fld: Any, rows: list, source_norm: str | None, is_vision: bool) -> tuple[float, set[str]]:
+def _line_items_score(fld: Any, rows: Any, source_norm: str | None, is_vision: bool) -> tuple[float, set[str]]:
     own = _clamp(_get(fld, "confidence"))
     scores = [own * VISION_MULTIPLIER if is_vision else own]
+    if not isinstance(rows, list):
+        return min(scores[0], UNGROUNDED_CAP), {"malformed_row"}
     flags: set[str] = set()
     for row in rows:
         if not isinstance(row, dict):
             scores.append(UNGROUNDED_CAP)
             flags.add("malformed_row")
             continue
-        for cell in row.values():
-            c, fl = _cell_score(cell, source_norm, is_vision)
+        for col, cell in row.items():
+            if cell is None:
+                continue
+            if not _field_like(cell):
+                scores.append(UNGROUNDED_CAP)
+                flags.add("malformed_row")
+                continue
+            c, fl = _cell_score(cell, _LINE_KINDS.get(col), source_norm, is_vision)
             if c is not None:
                 scores.append(c)
                 flags |= fl
@@ -121,8 +307,10 @@ def score(
     issues: list[Issue],
     source_text: str | None,
     is_vision: bool,
+    kinds: dict[str, str] | None = None,
 ) -> dict[str, ScoredField]:
     source_norm = _norm(source_text) if isinstance(source_text, str) else None
+    kinds = kinds if isinstance(kinds, dict) else {}
 
     caps: dict[str, list[tuple[float, str]]] = {}
     for issue in issues or []:
@@ -136,13 +324,14 @@ def score(
     out: dict[str, ScoredField] = {}
     for name, fld in (fields or {}).items():
         value = _get(fld, "value")
+        kind = kinds.get(name)
         flags: set[str] = set()
         if _absent(value):
             conf = _clamp(_get(fld, "confidence"))
-        elif isinstance(value, list) and value and any(isinstance(r, dict) for r in value):
+        elif kind == "line_items" or (kind is None and _infer_kind(value) == "line_items"):
             conf, flags = _line_items_score(fld, value, source_norm, is_vision)
         else:
-            conf, flags = _cell_score(fld, source_norm, is_vision)
+            conf, flags = _cell_score(fld, kind, source_norm, is_vision)
         for cap, code in caps.get(name, []):
             conf = min(conf, cap)
             flags.add(code)
@@ -171,7 +360,10 @@ def route(
     review: list[str] = []
     blocking = any(_get(i, "code") in BLOCKING_CODES for i in issues or [])
     for name, sfld in (scored or {}).items():
-        if BLOCKING_CODES.intersection(_get(sfld, "flags") or []):
+        flags = _get(sfld, "flags") or []
+        if BLOCKING_CODES.intersection(flags):
+            blocking = True
+        if name in required and REQUIRED_BLOCKING_FLAGS.intersection(flags):
             blocking = True
         if _absent(_get(sfld, "value")):
             if name in required:
