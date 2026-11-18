@@ -190,7 +190,7 @@ def test_line_items_flags_are_union_and_vision_applies():
     ]
     out = score({"line_items": F(value=rows, confidence=0.95, evidence=None)}, [], SOURCE, False)
     assert sorted(out["line_items"].flags) == ["no_evidence", "ungrounded"]
-    vrows = [{"description": f("Widget", None, 0.95), "amount": f(20, "nope 20.00", 0.95)}]
+    vrows = [{"description": f("Widget", "Widget", 0.95), "amount": f(20, "nope 20.00", 0.95)}]
     v = score({"line_items": F(value=vrows, confidence=0.9, evidence=None)}, [], None, True)
     assert v["line_items"].confidence == pytest.approx(0.765)
     assert v["line_items"].flags == []
@@ -246,7 +246,7 @@ def test_vision_below_cap_keeps_vision_value():
 
 
 def test_issue_naming_unknown_field_is_ignored():
-    out = score({"total": f(1, "USD 1,234.50", 0.95)}, [Issue("x", ["ghost"], "x")], SOURCE, False)
+    out = score({"total": f(1234.5, "USD 1,234.50", 0.95)}, [Issue("x", ["ghost"], "x")], SOURCE, False)
     assert set(out) == {"total"}
     assert out["total"].confidence == pytest.approx(0.95)
 
@@ -500,3 +500,124 @@ def test_scoring_is_fast():
     t0 = time.perf_counter()
     score({"line_items": F(value=rows, confidence=0.95, evidence=None)}, [], src, False, KINDS)
     assert time.perf_counter() - t0 < 1.0
+
+
+# --- fix round 2: separator-aware digit boundaries -----------------------------
+
+
+def test_fragment_of_larger_number_is_ungrounded():
+    src = "Total due: USD 1,234.50"
+    out = score({"total": f(234.5, "234.50", 0.95)}, [], src, False, KINDS)
+    assert out["total"].flags == ["ungrounded"]
+    assert out["total"].confidence == pytest.approx(0.5)
+    assert score({"total": f(1234.5, "1,234.50", 0.95)}, [], src, False, KINDS)["total"].flags == []
+
+
+@pytest.mark.parametrize(
+    "src,quote",
+    [
+        ("Total 1.234,50 EUR", "234,50"),  # European thousands
+        ("Total 1 234,50 EUR", "234,50"),  # space-grouped thousands
+        ("Total 1 234,50 EUR", "234,50"),  # NBSP thousands
+        ("Total 1'234.50 CHF", "234.50"),  # Swiss apostrophe
+        ("Total 1,234.50", "1,234"),  # truncated decimals
+    ],
+)
+def test_fragment_variants_are_ungrounded(src, quote):
+    out = score({"total": f(234.5, quote, 0.95)}, [], src, False)
+    assert "ungrounded" in out["total"].flags
+
+
+def test_table_row_numbers_still_ground():
+    src = "Widget 2 10.00 20.00\nGadget 1 5.00 5.00"
+    rows = [{"description": f("Widget", "Widget", 0.95), "quantity": f(2, "Widget 2", 0.95),
+             "unit_price": f(10, "10.00", 0.95), "amount": f(20, "20.00", 0.95)}]
+    out = score({"line_items": F(value=rows, confidence=0.95, evidence=None)}, [], src, False, KINDS)
+    assert out["line_items"].flags == []
+
+
+@pytest.mark.parametrize(
+    "value,quote,ok",
+    [
+        (50, "USD 1,234.50", False),
+        (3, "3.5", False),
+        (5, "3.5", False),
+        (14, "Qty: 14", True),
+        (1000, "Qty 1,000", True),
+    ],
+)
+def test_int_value_needs_whole_number(value, quote, ok):
+    out = score({"qty": f(value, quote, 0.95)}, [], None, True, KINDS)
+    assert (out["qty"].flags == []) is ok
+    if not ok:
+        assert out["qty"].flags == ["value_not_in_evidence"]
+
+
+# --- fix round 2: vision needs a quote ----------------------------------------
+
+
+@pytest.mark.parametrize("ev", [None, "", "   ", "12"])
+def test_vision_present_value_without_quote_is_no_evidence(ev):
+    out = score({"total": f(9999, ev, 0.99)}, [], None, True, KINDS)
+    assert out["total"].flags == ["no_evidence"]
+    assert out["total"].confidence == pytest.approx(0.5)
+    assert route(out, frozenset({"total"}), 0.8).status == "needs_review"
+
+
+def test_vision_line_item_cell_without_quote_is_no_evidence():
+    rows = [{"description": f("Widget", "Widget", 0.99), "amount": f(20, "  ", 0.99)}]
+    out = score({"line_items": F(value=rows, confidence=0.99, evidence=None)}, [], None, True, KINDS)
+    assert out["line_items"].flags == ["no_evidence"]
+    assert out["line_items"].confidence == pytest.approx(0.5)
+
+
+def test_vision_null_value_without_quote_is_still_absent():
+    out = score({"total": f(None, None, 0.0)}, [], None, True, KINDS)
+    assert out["total"].flags == []
+
+
+# --- fix round 2: currency and dates ------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "code,quote,ok",
+    [
+        ("EUR", "Europe Ltd", False),
+        ("USD", "paid in usdc", False),
+        ("USD", "USD1,234.50", True),
+        ("USD", "Total (USD)", True),
+        ("INR", "₹ 5,000", True),
+        ("USD", "₹ 5,000", False),
+        ("GBP", "£12", True),
+        ("EUR", "$12", False),
+    ],
+)
+def test_currency_word_boundaries_and_symbols(code, quote, ok):
+    out = score({"currency": f(code, quote, 0.95)}, [], None, True, KINDS)
+    assert (out["currency"].flags == []) is ok
+
+
+@pytest.mark.parametrize(
+    "quote,iso",
+    [
+        ("Mar. 3, 2026", "2026-03-03"),
+        ("3rd March 2026", "2026-03-03"),
+        ("2026/03/03", "2026-03-03"),
+        ("3-Mar-2026", "2026-03-03"),
+        ("03-Mar-2026", "2026-03-03"),
+        ("Sept 3, 2026", "2026-09-03"),
+        ("Sep 3 2026", "2026-09-03"),
+        ("Date: Sep 3 2026", "2026-09-03"),
+    ],
+)
+def test_more_date_quotes_pass(quote, iso):
+    out = score({"issue_date": f(iso, quote, 0.95)}, [], quote, False, KINDS)
+    assert out["issue_date"].flags == []
+    wrong = score({"issue_date": f(iso[:-1] + "4", quote, 0.95)}, [], quote, False, KINDS)
+    assert wrong["issue_date"].flags == ["value_not_in_evidence"]
+
+
+def test_public_line_kinds_alias():
+    from app.schemas import registry
+
+    assert registry.LINE_KINDS is registry._LINE_KINDS

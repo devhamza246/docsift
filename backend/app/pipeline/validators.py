@@ -76,6 +76,26 @@ def parse_amount(x: "str | int | float | Decimal") -> Decimal:
 
 _NUM = re.compile(r"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?!\d)")
 _YMD = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
+_YMD_ANY = re.compile(r"(?<!\d)(\d{4})([-/.])(\d{1,2})\2(\d{1,2})(?!\d)")
+_ORD = r"(?:st|nd|rd|th)?"
+# "3 March 2026", "3rd March 2026", "3-Mar-2026", "03-Mar-2026"
+_DMY_TEXT = re.compile(r"(?<!\d)(\d{1,2})" + _ORD + r"[\s-]+([a-z]{3,9})\.?,?[\s-]+(\d{4})(?!\d)", re.I)
+# "March 3, 2026", "Mar. 3, 2026", "Sept 3, 2026", "Sep 3 2026"
+_MDY_TEXT = re.compile(r"(?<![a-z])([a-z]{3,9})\.?\s+(\d{1,2})" + _ORD + r",?\s+(\d{4})(?!\d)", re.I)
+DATE_PATTERNS = (_YMD_ANY, _NUM, _DMY_TEXT, _MDY_TEXT)
+
+_MONTHS = {
+    name: i
+    for i, names in enumerate(
+        [
+            ("january", "jan"), ("february", "feb"), ("march", "mar"), ("april", "apr"), ("may",),
+            ("june", "jun"), ("july", "jul"), ("august", "aug"), ("september", "sep", "sept"),
+            ("october", "oct"), ("november", "nov"), ("december", "dec"),
+        ],
+        start=1,
+    )
+    for name in names
+}
 
 
 def _mk(y: int, m: int, d: int) -> date:
@@ -87,9 +107,9 @@ def _mk(y: int, m: int, d: int) -> date:
 def parse_date(text: str, *, day_first: bool | None = None) -> tuple[date, bool]:
     """Return (date, ambiguous). Numeric d/m/y is ambiguous when both parts <= 12 and differ."""
     s = str(text).strip()
-    m = _YMD.search(s)
+    m = _YMD_ANY.search(s)
     if m:
-        return _mk(int(m[1]), int(m[2]), int(m[3])), False
+        return _mk(int(m[1]), int(m[3]), int(m[4])), False
     m = _NUM.search(s)
     if m:
         a, b, y = int(m[1]), int(m[2]), int(m[3])
@@ -101,13 +121,14 @@ def parse_date(text: str, *, day_first: bool | None = None) -> tuple[date, bool]
         if day_first is False:
             return _mk(y, a, b), False
         return _mk(y, b, a), ambiguous
-    from datetime import datetime
-
-    for fmt in ("%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y"):
-        try:
-            return datetime.strptime(re.sub(r"\s+", " ", s), fmt).date(), False
-        except ValueError:
-            pass
+    for m in _DMY_TEXT.finditer(s):
+        month = _MONTHS.get(m[2].casefold())
+        if month:
+            return _mk(int(m[3]), month, int(m[1])), False
+    for m in _MDY_TEXT.finditer(s):
+        month = _MONTHS.get(m[1].casefold())
+        if month:
+            return _mk(int(m[3]), month, int(m[2])), False
     raise ValueError(f"no date found in {text!r}")
 
 

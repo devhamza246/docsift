@@ -17,8 +17,8 @@ from typing import Any, Literal
 
 from rapidfuzz import fuzz
 
-from app.pipeline.validators import Issue, parse_amount, parse_date
-from app.schemas.registry import _LINE_KINDS, ExtractedField
+from app.pipeline.validators import DATE_PATTERNS, Issue, parse_amount, parse_date
+from app.schemas.registry import LINE_KINDS, ExtractedField
 
 GROUNDING_MIN_RATIO = 85  # rapidfuzz scores are 0-100; the brief's 0.85
 VALUE_MIN_RATIO = 90  # str value vs its own quote
@@ -38,6 +38,7 @@ REQUIRED_BLOCKING_FLAGS = BLOCKING_CODES | {"bad_amount", "bad_date", "bad_curre
 CURRENCY_SYMBOLS: dict[str, frozenset[str]] = {
     "€": frozenset({"EUR"}),
     "£": frozenset({"GBP"}),
+    "₹": frozenset({"INR"}),
     "¥": frozenset({"JPY", "CNY"}),
     "$": frozenset(
         {"USD", "CAD", "AUD", "NZD", "SGD", "HKD", "TWD", "MXN", "ARS", "CLP", "COP", "UYU", "BSD", "BBD", "BMD",
@@ -51,13 +52,11 @@ _DIGIT_TOKEN = re.compile(r"(?<!\d)\d+(?!\d)")
 _AMOUNT_TOKEN = re.compile(
     r"\(?(?:(?<![\w])-)?(?:\d{1,3}(?:[   ]\d{3})+(?:[.,]\d+)?|\d[\d.,']*\d|\d)\)?"
 )
-_DATE_TOKENS = [
-    re.compile(r"\d{4}-\d{1,2}-\d{1,2}"),
-    re.compile(r"(?<!\d)\d{1,2}[./-]\d{1,2}[./-]\d{2,4}(?!\d)"),
-    re.compile(r"\d{1,2}\s+[a-z]{3,9}\.?\s+\d{4}", re.I),
-    re.compile(r"[a-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}", re.I),
-]
 _STRIP = ",:;.!?()[]{}\"'"
+_SEP = ".,'\u00a0\u202f"  # thousands/decimal separators; a regular space is handled separately
+_SPACES = " \u00a0\u202f"
+_LEAD_GROUP = re.compile(r"(?:^|[^\d.,'])\d{1,3}$")  # a 1-3 digit group that could lead "1 234"
+_TAIL_GROUP = re.compile(r"^\d{3}(?:[.,]\d|[^\d]|$)")  # a 3-digit group that could continue one
 
 
 @dataclass
@@ -124,16 +123,54 @@ def _infer_kind(value: Any) -> str:
     return "other"
 
 
+# --- number boundaries --------------------------------------------------------
+
+
+def _whole_number_at(text: str, start: int, end: int) -> bool:
+    """True when text[start:end] is not a fragment of a larger number.
+
+    "234.50" inside "1,234.50", "1'234.50", "1 234,50" or "1,234" inside "1,234.50" are fragments.
+    A regular space only separates thousands when both sides look like digit groups ("1 234,50");
+    otherwise it is a column gap ("Widget 2 10.00").
+    """
+    before, after = text[:start], text[end:]
+    tok = text[start:end]
+    if len(before) >= 2 and before[-1] in _SEP and before[-2].isdigit():
+        return False
+    if len(after) >= 2 and after[0] in _SEP and after[1].isdigit():
+        return False
+    if before[-1:] and before[-1] in _SPACES and _LEAD_GROUP.search(before[:-1]) and _TAIL_GROUP.match(tok):
+        return False
+    if after[:1] and after[0] in _SPACES and re.fullmatch(r"\d{1,3}", tok) and _TAIL_GROUP.match(after[1:]):
+        return False
+    return True
+
+
+def _number_in(tok: str, text: str) -> bool:
+    """tok occurs in text with digit boundaries that are aware of thousands/decimal separators."""
+    for m in re.finditer(r"(?<!\d)" + re.escape(tok) + r"(?!\d)", text):
+        if _whole_number_at(text, m.start(), m.end()):
+            return True
+    return False
+
+
+def _whole_digit_runs(text: str) -> list[str]:
+    return [m[0] for m in _DIGIT_TOKEN.finditer(text) if _whole_number_at(text, m.start(), m.end())]
+
+
 # --- grounding (evidence vs source) -----------------------------------------
 
 
 def _digit_tokens_in_source(ev: str, source_norm: str) -> bool:
-    for tok in ev.split(" "):
-        tok = tok.strip(_STRIP)
-        if any(ch.isdigit() for ch in tok):
-            if not re.search(r"(?<!\d)" + re.escape(tok) + r"(?!\d)", source_norm):
-                return False
-    return True
+    tokens: list[str] = []
+    for raw in ev.split(" "):
+        tok = raw.strip(_STRIP)
+        # re-join space-grouped thousands inside the quote itself ("1 234,50")
+        if tokens and _LEAD_GROUP.search(tokens[-1]) and _TAIL_GROUP.match(tok) and raw == tok:
+            tokens[-1] += " " + tok
+        else:
+            tokens.append(tok)
+    return all(_number_in(t, source_norm) for t in tokens if any(ch.isdigit() for ch in t))
 
 
 def _grounding_flag(evidence: str | None, source_norm: str) -> str | None:
@@ -182,7 +219,7 @@ def _int_ok(value: Any, evidence: str) -> bool:
             return False
     except (TypeError, ValueError, OverflowError):
         return False
-    if any(int(t) == want for t in _DIGIT_TOKEN.findall(evidence)):
+    if any(int(t) == want for t in _whole_digit_runs(_norm(evidence))):
         return True
     return _amount_ok(want, evidence)  # "1,000" for 1000
 
@@ -195,8 +232,9 @@ def _date_ok(value: Any, evidence: str) -> bool:
             want = date.fromisoformat(str(value).strip())
         except ValueError:
             return False
-    for rx in _DATE_TOKENS:
-        for tok in rx.findall(evidence):
+    for rx in DATE_PATTERNS:
+        for m in rx.finditer(evidence):
+            tok = m[0]
             for day_first in (None, True, False):
                 try:
                     if parse_date(tok, day_first=day_first)[0] == want:
@@ -216,7 +254,7 @@ def _str_ok(value: Any, evidence: str) -> bool:
         return v in ev
     # numbers inside a string value (invoice numbers, IDs) must appear exactly in the quote
     for tok in _DIGIT_TOKEN.findall(v):
-        if not re.search(r"(?<!\d)" + tok + r"(?!\d)", ev):
+        if not _number_in(tok, ev):
             return False
     ratio = fuzz.partial_ratio(v, ev) if len(v) <= len(ev) else fuzz.ratio(v, ev)
     return ratio >= VALUE_MIN_RATIO
@@ -226,7 +264,7 @@ def _currency_ok(value: Any, evidence: str) -> bool:
     if not isinstance(value, str):
         return False
     code = value.strip().upper()
-    if code and code.casefold() in evidence.casefold():
+    if re.fullmatch(r"[A-Z]{3}", code) and re.search(r"(?<![a-z])" + code.casefold() + r"(?![a-z])", evidence.casefold()):
         return True
     return any(sym in evidence and code in codes for sym, codes in CURRENCY_SYMBOLS.items())
 
@@ -262,8 +300,10 @@ def _cell_score(
     kind = kind or _infer_kind(value)
     if is_vision:
         c *= VISION_MULTIPLIER
-        # no source to ground against, but the value must still agree with its own quote
-        if evidence and evidence.strip() and not _value_in_evidence(kind, value, evidence):
+        # no source to ground against, but a present value still needs a quote that supports it
+        if len(_norm(evidence or "")) < MIN_EVIDENCE_CHARS:
+            return min(c, UNGROUNDED_CAP), {"no_evidence"}
+        if not _value_in_evidence(kind, value, evidence):
             return min(c, UNGROUNDED_CAP), {"value_not_in_evidence"}
         return c, set()
     if source_norm is None:
@@ -295,7 +335,7 @@ def _line_items_score(fld: Any, rows: Any, source_norm: str | None, is_vision: b
                 scores.append(UNGROUNDED_CAP)
                 flags.add("malformed_row")
                 continue
-            c, fl = _cell_score(cell, _LINE_KINDS.get(col), source_norm, is_vision)
+            c, fl = _cell_score(cell, LINE_KINDS.get(col), source_norm, is_vision)
             if c is not None:
                 scores.append(c)
                 flags |= fl

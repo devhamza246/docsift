@@ -163,3 +163,38 @@ def test_wrong_typed_values_do_not_raise():
         total=f({"a": 1}), subtotal=f(True), issue_date=f({"d": 1}), currency=f(True)))
     c = codes(iss)
     assert "bad_amount" in c and "bad_date" in c and "bad_currency" in c
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mar. 3, 2026",
+        "3rd March 2026",
+        "2026/03/03",
+        "3-Mar-2026",
+        "03-Mar-2026",
+        "Issued on Mar. 3, 2026.",
+        "3 March 2026",
+        "March 3, 2026",
+    ],
+)
+def test_parse_date_textual_and_slash_ymd_formats(text):
+    assert parse_date(text) == (date(2026, 3, 3), False)
+
+
+@pytest.mark.parametrize("text", ["Sept 3, 2026", "Sep 3 2026", "3 Sept 2026", "September 3rd, 2026"])
+def test_parse_date_september_spellings(text):
+    assert parse_date(text) == (date(2026, 9, 3), False)
+
+
+def test_parse_date_textual_rejects_non_months_and_bad_days():
+    with pytest.raises(ValueError):
+        parse_date("Invoice 3 2026")
+    with pytest.raises(ValueError):
+        parse_date("31 Feb 2026")
+
+
+def test_parse_date_numeric_ambiguity_unchanged():
+    assert parse_date("03/04/2026") == (date(2026, 4, 3), True)
+    assert parse_date("03/04/2026", day_first=True) == (date(2026, 4, 3), False)
+    assert parse_date("2026/03/04") == (date(2026, 3, 4), False)

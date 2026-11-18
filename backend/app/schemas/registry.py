@@ -61,6 +61,7 @@ FIELD_KINDS: dict[DocType, dict[str, Kind]] = {
 }
 
 _LINE_KINDS: dict[str, Kind] = {n: _kind(n, f.annotation) for n, f in LineItem.model_fields.items()}
+LINE_KINDS = _LINE_KINDS  # public alias: kind of each line-item column
 
 _VALUE_SCHEMA: dict[Kind, dict[str, Any]] = {
     "str": {"type": ["string", "null"]},
