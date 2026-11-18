@@ -1,0 +1,377 @@
+import uuid
+from decimal import Decimal
+from datetime import UTC, datetime
+from unittest.mock import MagicMock
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+
+from app import storage
+from app.api import main as api_main
+from app.api.guards import RateLimiter
+from app.config import get_settings
+from app.models import Correction, Document, Extraction, ReviewItem, SpendDay, Usage
+
+
+@pytest.fixture
+def delay(monkeypatch):
+    m = MagicMock()
+    monkeypatch.setattr(api_main.process_document_task, "delay", m)
+    return m
+
+
+@pytest.fixture
+def store(monkeypatch):
+    objs: dict[str, bytes] = {}
+    monkeypatch.setattr(storage, "put", lambda k, d: objs.__setitem__(k, d))
+    monkeypatch.setattr(storage, "get", lambda k: objs[k])
+    return objs
+
+
+@pytest.fixture
+def client(db_session, delay, store):
+    app = api_main.create_app()
+    app.dependency_overrides[api_main.get_session] = lambda: db_session
+    app.state.limiter = RateLimiter(1000)
+    return TestClient(app)
+
+
+def _upload(client, data, name="a.pdf", ctype="application/pdf", **kw):
+    return client.post("/documents", files={"file": (name, data, ctype)}, **kw)
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.json() == {"status": "ok"}
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_upload_returns_202_and_creates_queued_document(client, db_session, delay, store, text_pdf):
+    r = _upload(client, text_pdf, "../..\\evil name.pdf")
+    assert r.status_code == 202
+    doc = db_session.get(Document, uuid.UUID(r.json()["id"]))
+    assert doc.status == "queued" and doc.pages == 2 and doc.original_name == "evil name.pdf"
+    assert doc.s3_key == f"uploads/{doc.id}/evil name.pdf"
+    assert store[doc.s3_key] == text_pdf
+    delay.assert_called_once_with(str(doc.id))
+
+
+def test_safe_name():
+    assert api_main.safe_name("a/b\\c\x00\x1f.pdf") == "c.pdf"
+    assert api_main.safe_name("..") == "upload" and api_main.safe_name(None) == "upload"
+    assert len(api_main.safe_name("x" * 500)) == 120
+
+
+def test_upload_over_5mb_413(client, delay):
+    r = _upload(client, b"%PDF-1.4" + b"0" * (5 * 1024 * 1024 + 10))
+    assert r.status_code == 413
+    delay.assert_not_called()
+
+
+def test_upload_over_5_pages_422(client):
+    import pymupdf
+    d = pymupdf.open()
+    for _ in range(6):
+        d.new_page().insert_text((72, 72), "x" * 50)
+    r = _upload(client, d.tobytes())
+    assert r.status_code == 422 and r.json()["detail"] == "Too many pages."
+
+
+def test_upload_unreadable_422(client, encrypted_pdf):
+    r = _upload(client, encrypted_pdf)
+    assert r.status_code == 422 and "password" in r.json()["detail"]
+
+
+def test_upload_text_file_renamed_pdf_415(client, delay):
+    r = _upload(client, b"just some text", "fake.pdf", "application/pdf")
+    assert r.status_code == 415
+    delay.assert_not_called()
+
+
+def test_upload_png_with_wrong_client_type_ok(client, png_bytes):
+    assert _upload(client, png_bytes, "x.txt", "text/plain").status_code == 202
+
+
+def test_identical_upload_returns_existing_document_id(client, db_session, delay, text_pdf):
+    a = _upload(client, text_pdf)
+    b = _upload(client, text_pdf, "other.pdf")
+    assert b.status_code == 200
+    assert b.json() == {"id": a.json()["id"], "duplicate": True}
+    assert delay.call_count == 1
+    assert db_session.query(Document).count() == 1
+
+
+def test_failed_document_can_be_reuploaded(client, db_session, text_pdf):
+    a = _upload(client, text_pdf).json()["id"]
+    db_session.get(Document, uuid.UUID(a)).status = "failed"
+    db_session.commit()
+    b = _upload(client, text_pdf)
+    assert b.status_code == 202 and b.json()["id"] != a
+
+
+def test_dedupe_race_returns_existing(client, db_session, monkeypatch, text_pdf):
+    a = _upload(client, text_pdf).json()["id"]
+    real = api_main.find_existing
+    calls = []
+
+    def fake(session, sha):
+        calls.append(1)
+        return None if len(calls) == 1 else real(session, sha)
+
+    monkeypatch.setattr(api_main, "find_existing", fake)
+    r = _upload(client, text_pdf)
+    assert r.status_code == 200 and r.json() == {"id": a, "duplicate": True}
+
+
+def test_enqueue_failure_marks_failed_503(client, db_session, delay, text_pdf):
+    delay.side_effect = RuntimeError("redis down: secret-host")
+    r = _upload(client, text_pdf)
+    assert r.status_code == 503 and "secret-host" not in r.text
+    doc = db_session.scalars(select(Document)).one()
+    assert doc.status == "failed" and doc.status_reason == "Could not queue the document."
+
+
+def test_spend_cap_returns_503_demo_paused(client, db_session, delay, text_pdf):
+    db_session.add(SpendDay(day=datetime.now(UTC).date(), usd=Decimal("99")))
+    db_session.commit()
+    r = _upload(client, text_pdf)
+    assert r.status_code == 503 and r.json() == {"detail": "demo_paused"}
+    delay.assert_not_called()
+    s = client.get("/status").json()
+    assert s["status"] == "demo_paused" and s["cap_usd"] == get_settings().daily_spend_cap_usd
+
+
+def test_status_ok_and_pending(client, db_session, text_pdf):
+    _upload(client, text_pdf)
+    s = client.get("/status").json()
+    assert s["status"] == "ok" and s["pending"] == 1 and s["spend_today_usd"] == 0
+    assert s["resets_at"].endswith("00:00:00+00:00")
+
+
+def test_rate_limit_429_after_limit(client, text_pdf):
+    client.app.state.limiter = RateLimiter(2)
+    assert [_upload(client, b"x").status_code for _ in range(2)] == [415, 415]
+    r = _upload(client, text_pdf)
+    assert r.status_code == 429 and int(r.headers["retry-after"]) >= 1
+
+
+def test_forwarded_header_ignored_unless_trusted(client, monkeypatch):
+    client.app.state.limiter = RateLimiter(1)
+    monkeypatch.setattr(get_settings(), "trust_proxy_headers", False)
+    assert _upload(client, b"x", headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 415
+    assert _upload(client, b"x", headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 429
+
+
+def test_cf_connecting_ip_used_when_trusted(client, monkeypatch):
+    client.app.state.limiter = RateLimiter(1)
+    monkeypatch.setattr(get_settings(), "trust_proxy_headers", True)
+    assert _upload(client, b"x", headers={"CF-Connecting-IP": "1.1.1.1"}).status_code == 415
+    assert _upload(client, b"x", headers={"CF-Connecting-IP": "2.2.2.2"}).status_code == 415
+    assert _upload(client, b"x", headers={"CF-Connecting-IP": "1.1.1.1"}).status_code == 429
+
+
+def test_x_forwarded_for_first_entry_when_trusted(client, monkeypatch):
+    client.app.state.limiter = RateLimiter(1)
+    monkeypatch.setattr(get_settings(), "trust_proxy_headers", True)
+    assert _upload(client, b"x", headers={"X-Forwarded-For": "1.1.1.1, 8.8.8.8"}).status_code == 415
+    assert _upload(client, b"x", headers={"X-Forwarded-For": "1.1.1.1, 7.7.7.7"}).status_code == 429
+
+
+def test_rate_limit_keys_are_hashed(client):
+    lim = RateLimiter(5)
+    client.app.state.limiter = lim
+    _upload(client, b"x")
+    assert all("testclient" not in k for k in lim._hits)
+
+
+# ---- documents -------------------------------------------------------------
+
+def _doc(db, **kw):
+    d = Document(s3_key="uploads/x/a.pdf", sha256=uuid.uuid4().hex * 2, original_name="a.pdf", **kw)
+    db.add(d)
+    db.flush()
+    return d
+
+
+def test_get_document_includes_cost_total(client, db_session):
+    d = _doc(db_session, type="invoice", status="saved", pages=1)
+    db_session.add_all([
+        Usage(document_id=d.id, stage="classify", model="m", cost_usd=Decimal("0.001"), latency_ms=100),
+        Usage(document_id=d.id, stage="extract", model="m", cost_usd=Decimal("0.0025"), latency_ms=250),
+    ])
+    db_session.add(Extraction(document_id=d.id, model="m", fields={"vendor": {"value": "A"}}, issues=[]))
+    db_session.commit()
+    j = client.get(f"/documents/{d.id}").json()
+    assert j["total_cost_usd"] == "0.003500" and j["total_latency_ms"] == 350
+    assert len(j["usage"]) == 2 and j["extraction"]["fields"]["vendor"]["value"] == "A"
+    assert j["extraction"]["escalated"] is False and j["type"] == "invoice"
+    lst = client.get("/documents").json()
+    assert lst[0]["id"] == str(d.id) and lst[0]["total_cost_usd"] == "0.003500"
+
+
+def test_get_document_without_extraction(client, db_session):
+    d = _doc(db_session)
+    db_session.commit()
+    j = client.get(f"/documents/{d.id}").json()
+    assert j["extraction"] is None and j["total_cost_usd"] == "0.000000" and j["usage"] == []
+
+
+def test_invalid_or_unknown_uuid_404(client):
+    for p in ("nope", str(uuid.uuid4())):
+        assert client.get(f"/documents/{p}").status_code == 404
+        assert client.get(f"/documents/{p}/file").status_code == 404
+
+
+def test_file_endpoint_headers(client, text_pdf, png_bytes):
+    i = _upload(client, text_pdf, 'we"ird\r\nname é.pdf').json()["id"]
+    r = client.get(f"/documents/{i}/file")
+    assert r.status_code == 200 and r.content == text_pdf
+    assert r.headers["content-type"] == "application/pdf"
+    assert r.headers["x-content-type-options"] == "nosniff"
+    cd = r.headers["content-disposition"]
+    assert cd.startswith("inline; filename*=UTF-8''") and '"' not in cd and "\n" not in cd
+    j = _upload(client, png_bytes, "p.png").json()["id"]
+    assert client.get(f"/documents/{j}/file").headers["content-type"] == "image/png"
+
+
+# ---- review ----------------------------------------------------------------
+
+def _review_setup(db, doc_type="invoice", fields=None, items=("total",)):
+    d = _doc(db, type=doc_type, status="needs_review")
+    fields = fields or {
+        "total": {"value": "10", "confidence": 0.4, "evidence": "Total 10", "flags": [], "review": True},
+        "vendor": {"value": "A", "confidence": 0.9, "evidence": "A", "flags": [], "review": False},
+        "issue_date": {"value": "2026-01-01", "confidence": 0.3, "evidence": "e", "flags": [], "review": True},
+        "currency": {"value": "USD", "confidence": 0.3, "evidence": "e", "flags": [], "review": True},
+        "line_items": {"value": [], "confidence": 0.3, "evidence": None, "flags": [], "review": True},
+    }
+    db.add(Extraction(document_id=d.id, model="m", fields=fields, issues=[]))
+    its = []
+    for f in items:
+        it = ReviewItem(document_id=d.id, field=f, original=fields[f])
+        db.add(it)
+        its.append(it)
+    db.commit()
+    return d, its
+
+
+def test_review_lists_open_items(client, db_session):
+    d, (it,) = _review_setup(db_session)
+    j = client.get("/review").json()
+    assert len(j) == 1
+    assert j[0]["id"] == str(it.id) and j[0]["document_id"] == str(d.id)
+    assert j[0]["field"] == "total" and j[0]["doc_type"] == "invoice"
+    assert j[0]["original_name"] == "a.pdf" and j[0]["value"] == "10"
+    assert j[0]["confidence"] == 0.4 and j[0]["evidence"] == "Total 10"
+
+
+def test_review_correction_flow(client, db_session):
+    d, (it,) = _review_setup(db_session)
+    r = client.post(f"/review/{it.id}", json={"value": "1,234.50"}, headers={"X-Reviewer": "ann"})
+    assert r.status_code == 200
+    db_session.expire_all()
+    c = db_session.scalars(select(Correction)).one()
+    assert c.field == "total" and c.corrected == {"value": "1234.50"} and c.reviewer == "ann"
+    assert c.original["value"] == "10"
+    ex = db_session.scalars(select(Extraction)).one()
+    t = ex.fields["total"]
+    assert t["value"] == "1234.50" and t["confidence"] == 1.0 and "reviewed" in t["flags"] and t["review"] is False
+    assert db_session.get(ReviewItem, it.id).status == "done"
+    assert db_session.get(Document, d.id).status == "reviewed"
+    assert client.get("/review").json() == []
+
+
+def test_review_document_stays_until_last_item(client, db_session):
+    d, (a, b) = _review_setup(db_session, items=("total", "currency"))
+    client.post(f"/review/{a.id}", json={"value": "5"})
+    db_session.expire_all()
+    assert db_session.get(Document, d.id).status == "needs_review"
+    client.post(f"/review/{b.id}", json={"value": " eur "})
+    db_session.expire_all()
+    assert db_session.get(Document, d.id).status == "reviewed"
+    assert db_session.scalars(select(Extraction)).one().fields["currency"]["value"] == "EUR"
+    assert db_session.scalars(select(Correction)).first().reviewer is None
+
+
+def test_review_reviewer_truncated(client, db_session):
+    _, (it,) = _review_setup(db_session)
+    client.post(f"/review/{it.id}", json={"value": "5"}, headers={"X-Reviewer": "r" * 300})
+    assert len(db_session.scalars(select(Correction)).one().reviewer) == 128
+
+
+def test_review_twice_409(client, db_session):
+    _, (it,) = _review_setup(db_session)
+    assert client.post(f"/review/{it.id}", json={"value": "5"}).status_code == 200
+    assert client.post(f"/review/{it.id}", json={"value": "6"}).status_code == 409
+
+
+def test_review_unknown_404(client):
+    assert client.post(f"/review/{uuid.uuid4()}", json={"value": "5"}).status_code == 404
+    assert client.post("/review/nope", json={"value": "5"}).status_code == 404
+
+
+@pytest.mark.parametrize("field,value,stored", [
+    ("total", 12.5, "12.5"),
+    ("issue_date", "March 3, 2026", "2026-03-03"),
+    ("currency", "usd", "USD"),
+    ("line_items", [{"description": "Widget", "quantity": "2", "unit_price": "1.5", "amount": "3"}], None),
+])
+def test_review_coercion_ok(client, db_session, field, value, stored):
+    _, (it,) = _review_setup(db_session, items=(field,))
+    r = client.post(f"/review/{it.id}", json={"value": value})
+    assert r.status_code == 200, r.text
+    db_session.expire_all()
+    got = db_session.scalars(select(Extraction)).one().fields[field]
+    if field == "line_items":
+        row = got["value"][0]
+        assert row["amount"] == {"value": "3", "confidence": 1.0, "evidence": None, "flags": ["reviewed"], "review": False}
+        assert row["description"]["value"] == "Widget" and row["quantity"]["value"] == "2"
+    else:
+        assert got["value"] == stored
+
+
+@pytest.mark.parametrize("field,value", [
+    ("total", "abc"), ("total", ""), ("total", True), ("issue_date", "garbage"), ("issue_date", 5),
+    ("currency", "US"), ("currency", "12$"), ("line_items", "x"), ("line_items", [{"bogus": 1}]),
+    ("line_items", [{"description": "x"}]), ("line_items", [1]),
+])
+def test_review_coercion_invalid_422(client, db_session, field, value):
+    d, (it,) = _review_setup(db_session, items=(field,))
+    r = client.post(f"/review/{it.id}", json={"value": value})
+    assert r.status_code == 422 and isinstance(r.json()["detail"], str)
+    assert db_session.get(ReviewItem, it.id).status == "open"
+    assert db_session.query(Correction).count() == 0
+
+
+def test_review_agreement_kinds(client, db_session):
+    fields = {
+        "parties": {"value": ["A"], "confidence": 0.2, "evidence": None, "flags": [], "review": True},
+        "auto_renew": {"value": None, "confidence": 0.2, "evidence": None, "flags": [], "review": True},
+        "term": {"value": None, "confidence": 0.2, "evidence": None, "flags": [], "review": True},
+    }
+    d, items = _review_setup(db_session, "agreement", fields, ("parties", "auto_renew", "term"))
+    a, b, c = items
+    assert client.post(f"/review/{a.id}", json={"value": "A"}).status_code == 422
+    assert client.post(f"/review/{a.id}", json={"value": []}).status_code == 422  # required
+    assert client.post(f"/review/{a.id}", json={"value": ["A", "B"]}).status_code == 200
+    assert client.post(f"/review/{b.id}", json={"value": "yes"}).status_code == 422
+    assert client.post(f"/review/{b.id}", json={"value": False}).status_code == 200
+    assert client.post(f"/review/{c.id}", json={"value": "  12 months "}).status_code == 200
+    db_session.expire_all()
+    f = db_session.scalars(select(Extraction)).one().fields
+    assert f["parties"]["value"] == ["A", "B"] and f["auto_renew"]["value"] is False and f["term"]["value"] == "12 months"
+
+
+def test_review_rate_limited(client, db_session):
+    _, (it,) = _review_setup(db_session)
+    client.app.state.limiter = RateLimiter(1)
+    assert client.post(f"/review/{it.id}", json={"value": "abc"}).status_code == 422
+    assert client.post(f"/review/{it.id}", json={"value": "5"}).status_code == 429
+
+
+def test_validation_error_does_not_echo(client):
+    r = client.post("/documents")
+    assert r.status_code == 422 and isinstance(r.json()["detail"], str)

@@ -2,6 +2,7 @@ import os
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -9,9 +10,14 @@ from dbutil import alembic_upgrade, ensure_database
 
 # Tests never touch the app database: point every Settings consumer at the
 # dedicated test database before any app module reads settings.
+APP_DATABASE_URL = Settings().database_url  # captured before the override below
 TEST_DATABASE_URL = Settings().test_database_url
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 get_settings.cache_clear()
+
+
+def engine_db_name(engine) -> str:
+    return engine.url.database
 
 
 @pytest.fixture(scope="session")
@@ -32,6 +38,9 @@ def db_session(_migrated_engine):
     """Session on the migrated test database; ORM tables truncated before each test."""
     from app.db import Base
 
+    name = engine_db_name(_migrated_engine)
+    assert name.endswith("_test"), f"refusing to truncate non-test database {name!r}"
+    assert name != make_url(APP_DATABASE_URL).database, "test database equals the app database"
     tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
     with Session(_migrated_engine) as session:
         session.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))

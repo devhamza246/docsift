@@ -9,11 +9,13 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -47,6 +49,11 @@ class Document(Base):
         CheckConstraint(_in("status", DOCUMENT_STATUSES), name="ck_documents_status"),
         CheckConstraint(
             "type IS NULL OR " + _in("type", DOCUMENT_TYPES), name="ck_documents_type"
+        ),
+        # One live document per content hash; failed documents may be re-uploaded.
+        Index(
+            "uq_documents_sha256_active", "sha256", unique=True,
+            postgresql_where=text("status <> 'failed'"),
         ),
     )
 
@@ -98,6 +105,7 @@ class Correction(Base):
     field: Mapped[str] = mapped_column(String(128))
     original: Mapped[dict | list | str | int | float | bool | None] = mapped_column(JSONB)
     corrected: Mapped[dict | list | str | int | float | bool | None] = mapped_column(JSONB)
+    reviewer: Mapped[str | None] = mapped_column(String(128))
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

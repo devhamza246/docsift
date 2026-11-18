@@ -1,0 +1,301 @@
+"""Public-demo HTTP API. Never published directly: only the Streamlit UI calls it."""
+
+import hashlib
+import logging
+import re
+import uuid
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from typing import Any
+from urllib.parse import quote
+
+from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import flag_modified
+
+from app import storage
+from app.api import guards
+from app.api.guards import RateLimiter
+from app.api.review import Invalid, coerce
+from app.config import get_settings
+from app.db import SessionLocal
+from app.models import Correction, Document, Extraction, ReviewItem, Usage
+from app.schemas.registry import FIELD_KINDS
+from app.tasks import process_document_task
+
+log = logging.getLogger(__name__)
+
+_CTRL = re.compile(r"[\x00-\x1f\x7f]")
+_COST = Decimal("0.000001")
+
+
+def get_session() -> Iterator[Session]:
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+def get_limiter(request: Request) -> RateLimiter:
+    return request.app.state.limiter
+
+
+def rate_limit(request: Request, limiter: RateLimiter = Depends(get_limiter)) -> None:
+    ip = guards.client_ip(request, get_settings().trust_proxy_headers)
+    retry = limiter.hit(guards.ip_key(ip))
+    if retry is not None:
+        raise HTTPException(429, "Too many requests.", headers={"Retry-After": str(retry)})
+
+
+def safe_name(name: str | None) -> str:
+    base = re.split(r"[\\/]", name or "")[-1]
+    base = _CTRL.sub("", base).strip()
+    base = base[:120].strip()
+    return "upload" if base in ("", ".", "..") else base
+
+
+def find_existing(session: Session, sha: str) -> Document | None:
+    return session.scalars(
+        select(Document).where(Document.sha256 == sha, Document.status != "failed").limit(1)
+    ).first()
+
+
+def _money(d: Any) -> str:
+    return format(Decimal(d or 0).quantize(_COST), "f")
+
+
+def _parse_uuid(raw: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(raw)
+    except ValueError:
+        raise HTTPException(404, "Not found.") from None
+
+
+class ReviewBody(BaseModel):
+    value: Any = None
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="Docsift", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.limiter = RateLimiter(get_settings().rate_limit_per_min)
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        if response.headers.get("content-type", "").startswith("application/json"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation(request: Request, exc: RequestValidationError):
+        return JSONResponse({"detail": "Invalid request."}, status_code=422)
+
+    @app.exception_handler(Exception)
+    async def _unhandled(request: Request, exc: Exception):
+        log.exception("unhandled error on %s", request.url.path)
+        return JSONResponse({"detail": "Internal error."}, status_code=500)
+
+    @app.get("/health")
+    def health():
+        return {"status": "ok"}
+
+    @app.get("/status")
+    def status(session: Session = Depends(get_session)):
+        s = get_settings()
+        spent = float(guards.spend_today(session))
+        pending = session.scalar(
+            select(func.count()).select_from(Document).where(Document.status.in_(("queued", "processing")))
+        )
+        now = datetime.now(UTC)
+        reset = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+        return {
+            "status": "ok" if spent < s.daily_spend_cap_usd else "demo_paused",
+            "spend_today_usd": round(spent, 6),
+            "cap_usd": s.daily_spend_cap_usd,
+            "resets_at": reset.isoformat(),
+            "pending": pending,
+        }
+
+    @app.post("/documents", status_code=202, dependencies=[Depends(rate_limit)])
+    def upload(response: Response, file: UploadFile = File(...), session: Session = Depends(get_session)):
+        s = get_settings()
+        if not guards.spend_ok(session):
+            raise HTTPException(503, "demo_paused")
+        data = file.file.read(s.max_upload_mb * 1024 * 1024 + 1)
+        _, pages = guards.inspect_upload(data)
+        sha = hashlib.sha256(data).hexdigest()
+
+        existing = find_existing(session, sha)
+        if existing is not None:
+            response.status_code = 200
+            return {"id": str(existing.id), "duplicate": True}
+
+        doc_id = uuid.uuid4()
+        name = safe_name(file.filename)
+        doc = Document(
+            id=doc_id, status="queued", sha256=sha, pages=pages,
+            s3_key=f"uploads/{doc_id}/{name}", original_name=name,
+        )
+        try:
+            session.add(doc)
+            session.flush()
+        except IntegrityError:
+            session.rollback()
+            existing = find_existing(session, sha)
+            if existing is None:
+                raise HTTPException(503, "Please try again.") from None
+            response.status_code = 200
+            return {"id": str(existing.id), "duplicate": True}
+        try:
+            storage.put(doc.s3_key, data)
+            session.commit()
+        except Exception:
+            session.rollback()
+            log.exception("storing upload failed")
+            raise HTTPException(503, "Storage is unavailable; please try again.") from None
+        try:
+            process_document_task.delay(str(doc_id))
+        except Exception:
+            log.exception("enqueue failed")
+            session.rollback()
+            failed = session.get(Document, doc_id)
+            failed.status = "failed"
+            failed.status_reason = "Could not queue the document."
+            session.commit()
+            raise HTTPException(503, "Could not queue the document.") from None
+        return {"id": str(doc_id)}
+
+    def _totals(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
+        if not ids:
+            return {}
+        rows = session.execute(
+            select(Usage.document_id, func.sum(Usage.cost_usd)).where(Usage.document_id.in_(ids)).group_by(Usage.document_id)
+        )
+        return {i: c for i, c in rows}
+
+    @app.get("/documents")
+    def list_documents(session: Session = Depends(get_session)):
+        docs = session.scalars(select(Document).order_by(Document.created_at.desc()).limit(50)).all()
+        totals = _totals(session, [d.id for d in docs])
+        return [
+            {
+                "id": str(d.id), "original_name": d.original_name, "type": d.type, "status": d.status,
+                "created_at": d.created_at.isoformat(), "total_cost_usd": _money(totals.get(d.id)),
+            }
+            for d in docs
+        ]
+
+    def _get_doc(session: Session, raw: str) -> Document:
+        doc = session.get(Document, _parse_uuid(raw))
+        if doc is None:
+            raise HTTPException(404, "Not found.")
+        return doc
+
+    @app.get("/documents/{doc_id}")
+    def get_document(doc_id: str, session: Session = Depends(get_session)):
+        doc = _get_doc(session, doc_id)
+        ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
+        usage = session.scalars(select(Usage).where(Usage.document_id == doc.id).order_by(Usage.id)).all()
+        return {
+            "id": str(doc.id), "status": doc.status, "status_reason": doc.status_reason, "type": doc.type,
+            "pages": doc.pages, "is_scanned": doc.is_scanned, "original_name": doc.original_name,
+            "created_at": doc.created_at.isoformat(),
+            "extraction": None if ex is None else {
+                "fields": ex.fields, "issues": ex.issues, "model": ex.model, "escalated": ex.escalated,
+            },
+            "usage": [
+                {
+                    "stage": u.stage, "model": u.model, "input_tokens": u.input_tokens,
+                    "output_tokens": u.output_tokens, "cost_usd": _money(u.cost_usd), "latency_ms": u.latency_ms,
+                }
+                for u in usage
+            ],
+            "total_cost_usd": _money(sum((u.cost_usd for u in usage), Decimal(0))),
+            "total_latency_ms": sum(u.latency_ms for u in usage),
+        }
+
+    @app.get("/documents/{doc_id}/file")
+    def get_file(doc_id: str, session: Session = Depends(get_session)):
+        doc = _get_doc(session, doc_id)
+        try:
+            data = storage.get(doc.s3_key)
+        except Exception:
+            raise HTTPException(404, "Not found.") from None
+        mime = guards.detect_mime(data) or "application/octet-stream"
+        disp = "inline; filename*=UTF-8''" + quote(doc.original_name, safe="")
+        return Response(data, media_type=mime, headers={"Content-Disposition": disp})
+
+    @app.get("/review")
+    def list_review(session: Session = Depends(get_session)):
+        rows = session.execute(
+            select(ReviewItem, Document)
+            .join(Document, Document.id == ReviewItem.document_id)
+            .where(ReviewItem.status == "open")
+            .order_by(Document.created_at.desc(), ReviewItem.id)
+        ).all()
+        out = []
+        for item, doc in rows:
+            o = item.original if isinstance(item.original, dict) else {}
+            out.append({
+                "id": str(item.id), "document_id": str(doc.id), "original_name": doc.original_name,
+                "doc_type": doc.type, "field": item.field, "value": o.get("value"),
+                "confidence": o.get("confidence"), "evidence": o.get("evidence"),
+            })
+        return out
+
+    @app.post("/review/{item_id}", dependencies=[Depends(rate_limit)])
+    def submit_review(item_id: str, body: ReviewBody, request: Request, session: Session = Depends(get_session)):
+        item = session.scalars(
+            select(ReviewItem).where(ReviewItem.id == _parse_uuid(item_id)).with_for_update()
+        ).first()
+        if item is None:
+            raise HTTPException(404, "Not found.")
+        if item.status != "open":
+            raise HTTPException(409, "Already reviewed.")
+        doc = session.get(Document, item.document_id)
+        kind = FIELD_KINDS.get(doc.type or "", {}).get(item.field)
+        if kind is None:
+            raise HTTPException(409, "This item cannot be reviewed.")
+        try:
+            value = coerce(doc.type, item.field, kind, body.value)
+        except Invalid as e:
+            raise HTTPException(422, str(e)) from None
+        ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
+        if ex is None:
+            raise HTTPException(409, "This item cannot be reviewed.")
+        fields = dict(ex.fields)
+        prev = fields.get(item.field) if isinstance(fields.get(item.field), dict) else {}
+        flags = list(prev.get("flags") or [])
+        if "reviewed" not in flags:
+            flags.append("reviewed")
+        fields[item.field] = {**prev, "value": value, "confidence": 1.0, "flags": flags, "review": False}
+        ex.fields = fields
+        flag_modified(ex, "fields")
+        reviewer = (request.headers.get("x-reviewer") or "").strip()[:128] or None
+        session.add(Correction(
+            document_id=doc.id, field=item.field, original=item.original,
+            corrected={"value": value}, reviewer=reviewer,
+        ))
+        item.status = "done"
+        session.flush()
+        open_left = session.scalar(
+            select(func.count()).select_from(ReviewItem)
+            .where(ReviewItem.document_id == doc.id, ReviewItem.status == "open")
+        )
+        if open_left == 0 and doc.status == "needs_review":
+            doc.status = "reviewed"
+        session.commit()
+        return {"id": str(item.id), "status": "done", "document_status": doc.status}
+
+    return app
+
+
+app = create_app()
