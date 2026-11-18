@@ -1,0 +1,143 @@
+# Public demo stack. deploy.sh runs it as the compose project "docsift-demo"; the name below is the default
+# for a plain `docker compose up`. Dev/test services live in docker-compose.dev.yml (project docsift-dev).
+name: docsift
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg://docsift:${POSTGRES_PASSWORD:-docsift}@postgres:5432/docsift
+  REDIS_URL: redis://redis:6379/0
+  S3_ENDPOINT: http://minio:9000
+  S3_BUCKET: ${S3_BUCKET:-docsift}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:-docsift}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:-docsift-secret}
+  # Without a key, documents fail cleanly with a user-safe reason (the UI and the API still work).
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  HAIKU_MODEL: ${HAIKU_MODEL:-claude-haiku-5-5}
+  SONNET_MODEL: ${SONNET_MODEL:-claude-sonnet-5-5}
+  REVIEW_THRESHOLD: ${REVIEW_THRESHOLD:-0.8}
+  DAILY_SPEND_CAP_USD: ${DAILY_SPEND_CAP_USD:-2.0}
+  RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-20}
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+  MAX_PAGES: ${MAX_PAGES:-5}
+  MAX_PENDING_RUNS: ${MAX_PENDING_RUNS:-12}
+  TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+  DEMO_RESET_INTERVAL_H: ${DEMO_RESET_INTERVAL_H:-6}
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    # Migrations run before the server starts; the worker waits for this service to be healthy.
+    command: ["sh", "-c", "alembic -c alembic.ini upgrade head && exec uvicorn app.api.main:app --host 0.0.0.0 --port 8000"]
+    environment: *backend-env
+    # Loopback only by default. To expose it deliberately set DOCSIFT_BIND=0.0.0.0 (or a LAN address) in .env.
+    ports:
+      - "${DOCSIFT_BIND:-127.0.0.1}:${DOCSIFT_API_PORT:-8790}:8000"
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      minio: {condition: service_healthy}
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [docsift]
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    # -B embeds celery beat (stuck-document sweep and scheduled demo reset). Keep exactly one worker.
+    # The beat schedule file goes to /tmp: the working directory (/srv) is not writable by the unprivileged user.
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "-B", "--schedule=/tmp/celerybeat-schedule", "--loglevel=INFO", "--concurrency=1"]
+    environment: *backend-env
+    depends_on:
+      api: {condition: service_healthy}
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.tasks.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks: [docsift]
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    command: ["streamlit", "run", "app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "${DOCSIFT_BIND:-127.0.0.1}:${DOCSIFT_UI_PORT:-8791}:8501"
+    depends_on:
+      api: {condition: service_healthy}
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks: [docsift]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: docsift
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docsift}
+      POSTGRES_DB: docsift
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U docsift -d docsift"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [docsift]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    mem_limit: 192m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [docsift]
+    restart: unless-stopped
+
+  minio:
+    image: bitnamilegacy/minio@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c  # upstream minio/minio images are no longer published on public registries
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-docsift}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-docsift-secret}
+    volumes:
+      - miniodata:/bitnami/minio/data
+    # Not published on the host: only api and worker reach it, over the private network.
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [docsift]
+    restart: unless-stopped
+
+networks:
+  docsift:
+    driver: bridge
+
+volumes:
+  pgdata:
+  miniodata:

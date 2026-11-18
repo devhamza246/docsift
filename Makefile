@@ -1,6 +1,6 @@
 COMPOSE_DEV = docker compose -p docsift-dev -f docker-compose.dev.yml
 
-.PHONY: dev-db down test eval eval-replay eval-live eval-report
+.PHONY: dev-db down up down-demo test eval eval-replay eval-live eval-report
 dev-db:
 	$(COMPOSE_DEV) up -d --wait
 down:
@@ -17,3 +17,9 @@ eval-live: dev-db
 eval-report:
 	$(EVAL) evals.report --md ../evals/results/report.md
 eval: eval-replay
+
+# Public demo stack (project docsift-demo, see docs/deploy.md). `down` above only stops the dev services.
+up:
+	./deploy.sh
+down-demo:
+	docker compose -p docsift-demo -f docker-compose.yml down

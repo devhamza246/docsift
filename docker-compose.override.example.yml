@@ -1,0 +1,16 @@
+# Copy to docker-compose.override.yml (git-ignored). Lets the shared nginx ingress reach the UI as
+# http://docsift-ui:8501. The API is deliberately NOT routed by nginx; the alias is only for debugging.
+services:
+  ui:
+    networks:
+      docsift: {}
+      ingress_default:
+        aliases: [docsift-ui]
+  api:
+    networks:
+      docsift: {}
+      ingress_default:
+        aliases: [docsift-api]
+networks:
+  ingress_default:
+    external: true

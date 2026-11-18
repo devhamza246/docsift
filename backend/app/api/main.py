@@ -4,7 +4,8 @@ import hashlib
 import logging
 import re
 import uuid
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
@@ -13,6 +14,7 @@ from urllib.parse import quote
 from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -88,8 +90,19 @@ class ReviewBody(BaseModel):
     value: Any = None
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # A fresh MinIO has no bucket. Do not refuse to start if storage is briefly down:
+    # uploads then fail with a clear 503 and the next start retries.
+    try:
+        await run_in_threadpool(storage.ensure_bucket)
+    except Exception:
+        log.exception("could not ensure the storage bucket")
+    yield
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="Docsift", docs_url=None, redoc_url=None, openapi_url=None)
+    app = FastAPI(title="Docsift", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.limiter = RateLimiter(get_settings().rate_limit_per_min)
 
     @app.middleware("http")

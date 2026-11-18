@@ -1,0 +1,162 @@
+"""Static checks on the deployment files (no Docker needed)."""
+
+import re
+from pathlib import Path
+
+import yaml
+from fastapi.testclient import TestClient
+
+from app import storage
+from app.api import main as api_main
+
+ROOT = Path(__file__).resolve().parents[2]
+SERVICES = {"api", "worker", "ui", "postgres", "redis", "minio"}
+
+
+def compose() -> dict:
+    return yaml.safe_load((ROOT / "docker-compose.yml").read_text())
+
+
+def env_example_keys() -> set[str]:
+    keys = set()
+    for line in (ROOT / ".env.example").read_text().splitlines():
+        if line.strip() and not line.startswith("#"):
+            keys.add(line.split("=", 1)[0])
+    return keys
+
+
+def test_compose_has_expected_services_and_project_name():
+    c = compose()
+    assert c["name"] == "docsift"
+    assert set(c["services"]) == SERVICES
+    assert set(c["volumes"]) == {"pgdata", "miniodata"}
+
+
+def test_compose_every_service_has_healthcheck_and_mem_limit():
+    for name, svc in compose()["services"].items():
+        assert svc.get("healthcheck", {}).get("test"), f"{name}: no healthcheck"
+        assert svc.get("mem_limit"), f"{name}: no mem_limit"
+
+
+def test_compose_every_service_restarts_and_is_on_private_network():
+    for name, svc in compose()["services"].items():
+        assert svc.get("restart") == "unless-stopped", name
+        assert svc.get("networks") == ["docsift"], name
+
+
+def test_compose_ports_are_loopback_by_default():
+    services = compose()["services"]
+    for name in ("api", "ui"):
+        ports = services[name]["ports"]
+        assert ports, name
+        for p in ports:
+            assert str(p).startswith("${DOCSIFT_BIND:-127.0.0.1}:"), f"{name}: {p}"
+    # Only api and ui publish anything; postgres, redis and minio stay private.
+    for name in ("postgres", "redis", "minio", "worker"):
+        assert "ports" not in services[name], name
+    assert services["api"]["ports"] == ["${DOCSIFT_BIND:-127.0.0.1}:${DOCSIFT_API_PORT:-8790}:8000"]
+    assert services["ui"]["ports"] == ["${DOCSIFT_BIND:-127.0.0.1}:${DOCSIFT_UI_PORT:-8791}:8501"]
+
+
+def test_compose_env_keys_match_env_example():
+    c = compose()
+    api_env = set(c["services"]["api"]["environment"])
+    assert api_env == set(c["services"]["worker"]["environment"])
+    expected = env_example_keys() - {"TEST_DATABASE_URL"}  # tests only
+    assert api_env == expected
+
+
+def test_compose_ui_points_at_api_service():
+    assert compose()["services"]["ui"]["environment"]["API_URL"] == "http://api:8000"
+
+
+def test_compose_worker_runs_beat_single_concurrency_after_api():
+    w = compose()["services"]["worker"]
+    cmd = " ".join(w["command"])
+    assert "app.tasks.celery_app" in cmd and " -B" in f" {cmd}" and "--concurrency=1" in cmd
+    assert w["depends_on"]["api"]["condition"] == "service_healthy"
+    assert "--schedule=/tmp/celerybeat-schedule" in cmd  # cwd is not writable by the unprivileged user
+
+
+def test_compose_api_migrates_then_serves():
+    cmd = " ".join(compose()["services"]["api"]["command"])
+    assert cmd.index("alembic -c alembic.ini upgrade head") < cmd.index("uvicorn app.api.main:app")
+
+
+def test_compose_minio_image_pinned_by_digest():
+    assert re.fullmatch(r"bitnamilegacy/minio@sha256:[0-9a-f]{64}", compose()["services"]["minio"]["image"])
+
+
+def test_compose_postgres_and_redis_images():
+    s = compose()["services"]
+    assert s["postgres"]["image"] == "postgres:16-alpine"
+    assert s["redis"]["image"] == "redis:7-alpine"
+    assert "allkeys-lru" in s["redis"]["command"]
+
+
+def test_deploy_script_uses_project_docsift_demo():
+    text = (ROOT / "deploy.sh").read_text()
+    assert "-p docsift-demo" in text
+    assert "deploy.env" in text and "docker-compose.override.yml" in text
+    assert "up -d --build --wait" in text
+    assert (ROOT / "deploy.sh").stat().st_mode & 0o111
+
+
+def test_gitignore_lists_deploy_env_and_override():
+    lines = {line.strip() for line in (ROOT / ".gitignore").read_text().splitlines()}
+    assert {".env", "deploy.env", "docker-compose.override.yml"} <= lines
+
+
+def test_example_files_are_committed_and_match_spec():
+    env = (ROOT / "deploy.env.example").read_text()
+    for line in ("DOCSIFT_API_PORT=8790", "DOCSIFT_UI_PORT=8791", "DAILY_SPEND_CAP_USD=2",
+                 "RATE_LIMIT_PER_MIN=20", "TRUST_PROXY_HEADERS=true"):
+        assert line in env.splitlines()
+    ov = yaml.safe_load((ROOT / "docker-compose.override.example.yml").read_text())
+    assert ov["services"]["ui"]["networks"]["ingress_default"]["aliases"] == ["docsift-ui"]
+    assert ov["networks"]["ingress_default"]["external"] is True
+
+
+def test_dockerfiles_run_unprivileged_and_dockerignore_present():
+    for path in ("backend/Dockerfile", "ui/Dockerfile"):
+        text = (ROOT / path).read_text()
+        assert "FROM python:3.12-slim" in text
+        assert re.search(r"^USER ", text, re.M), path
+    ignore = (ROOT / ".dockerignore").read_text()
+    # "docs" covers docs/private.
+    for entry in (".git", ".superpowers", "**/.venv", "**/node_modules", "evals/dataset/real", "docs", ".env*"):
+        assert entry in ignore.splitlines()
+
+
+def test_docsift_conf_nginx_server_block():
+    conf = (ROOT / "docs/ingress/docsift.conf").read_text()
+    assert "server_name docsift.hamzacodes.dev;" in conf
+    assert "client_max_body_size 6m;" in conf
+    assert "proxy_set_header Upgrade $http_upgrade;" in conf
+    assert "proxy_set_header Connection $docsift_connection_upgrade;" in conf
+    assert "proxy_http_version 1.1;" in conf and "proxy_read_timeout 300s;" in conf
+    assert "docsift-ui:8501" in conf
+    assert "/etc/letsencrypt/live/hamzacodes.dev/fullchain.pem" in conf
+    # Overwrite client-supplied IP headers with the trusted value.
+    assert "proxy_set_header CF-Connecting-IP $docsift_client_ip;" in conf
+    assert "proxy_set_header X-Forwarded-For $docsift_client_ip;" in conf
+    maps = re.findall(r"^map\s+\S+\s+(\$\w+)", conf, re.M)
+    assert maps and all(m.startswith("$docsift_") for m in maps)
+
+
+def test_api_startup_ensures_bucket(monkeypatch, db_session):
+    calls = []
+    monkeypatch.setattr(storage, "ensure_bucket", lambda: calls.append(1))
+    app = api_main.create_app()
+    with TestClient(app) as c:
+        assert c.get("/health").status_code == 200
+    assert calls == [1]
+
+
+def test_api_startup_survives_storage_outage(monkeypatch):
+    def boom():
+        raise RuntimeError("minio down")
+
+    monkeypatch.setattr(storage, "ensure_bucket", boom)
+    with TestClient(api_main.create_app()) as c:
+        assert c.get("/health").status_code == 200
