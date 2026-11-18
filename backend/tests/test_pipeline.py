@@ -1,0 +1,394 @@
+import json
+import uuid
+
+import pymupdf
+import pytest
+from sqlalchemy import select
+
+from app import storage
+from app.config import get_settings
+from app.llm.client import FakeClient, ImageBlock, LLMError, LLMRefusal, TextBlock
+from app.models import Document, Extraction, ReviewItem, Usage
+from app.pipeline.run import process_document
+from conftest import _image_page
+
+S = get_settings()
+
+INVOICE_LINES = [
+    "ACME Supplies Ltd",
+    "Invoice INV-1001",
+    "Date: 2026-03-03",
+    "Currency: USD",
+    "Widget 2 50.00 100.00",
+    "Subtotal 100.00",
+    "Tax 10.00",
+    "Total 110.00",
+]
+ROW = "Widget 2 50.00 100.00"
+
+
+def _f(value, evidence, confidence=0.95):
+    return {"value": value, "confidence": confidence, "evidence": evidence}
+
+
+def _invoice_fields(**over):
+    fields = {
+        "vendor": _f("ACME Supplies Ltd", "ACME Supplies Ltd"),
+        "customer": _f(None, None, 0),
+        "invoice_number": _f("INV-1001", "Invoice INV-1001"),
+        "issue_date": _f("2026-03-03", "Date: 2026-03-03"),
+        "due_date": _f(None, None, 0),
+        "currency": _f("USD", "Currency: USD"),
+        "line_items": [{
+            "description": _f("Widget", ROW),
+            "quantity": _f(2, ROW),
+            "unit_price": _f(50.0, ROW),
+            "amount": _f(100.0, ROW),
+        }],
+        "subtotal": _f(100.0, "Subtotal 100.00"),
+        "tax": _f(10.0, "Tax 10.00"),
+        "total": _f(110.0, "Total 110.00"),
+    }
+    fields.update(over)
+    return fields
+
+
+CLASSIFY_INVOICE = {"type": "invoice", "reason": "It is a bill with an invoice number."}
+
+
+def _invoice_pdf() -> bytes:
+    doc = pymupdf.open()
+    doc.new_page().insert_text((72, 72), "\n".join(INVOICE_LINES))
+    return doc.tobytes()
+
+
+@pytest.fixture
+def make_doc(db_session):
+    try:
+        storage.ensure_bucket()
+    except Exception as exc:
+        pytest.skip(f"minio unavailable: {exc}")
+    prefix = f"test-{uuid.uuid4().hex}/"
+
+    def make(data: bytes, name: str = "doc.pdf") -> Document:
+        key = prefix + name
+        storage.put(key, data)
+        doc = Document(s3_key=key, sha256="0" * 64, original_name=name, status="queued")
+        db_session.add(doc)
+        db_session.commit()
+        return doc
+
+    yield make
+    storage.delete_prefix(prefix)
+
+
+def _run(db_session, doc, llm, **kw):
+    process_document(doc.id, llm=llm, session=db_session, **kw)
+    db_session.expire_all()
+    return db_session.get(Document, doc.id)
+
+
+def _extractions(db_session, doc):
+    return db_session.scalars(select(Extraction).where(Extraction.document_id == doc.id)).all()
+
+
+def _reviews(db_session, doc):
+    return db_session.scalars(select(ReviewItem).where(ReviewItem.document_id == doc.id)).all()
+
+
+def _usage(db_session, doc):
+    return db_session.scalars(select(Usage).where(Usage.document_id == doc.id)).all()
+
+
+def _extract_calls(llm):
+    return [c for c in llm.calls if c["stage"] in ("extract", "escalate")]
+
+
+# ---- happy paths ------------------------------------------------------------
+
+
+def test_clean_invoice_is_saved(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, _invoice_fields()])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "saved", _extractions(db_session, doc)[0].fields
+    assert doc.status_reason is None
+    assert (doc.type, doc.pages, doc.is_scanned) == ("invoice", 1, False)
+    [ext] = _extractions(db_session, doc)
+    assert ext.model == S.haiku_model and ext.escalated is False
+    assert ext.fields["total"]["value"] == 110.0
+    assert ext.fields["total"]["review"] is False
+    assert ext.issues == []
+    assert _reviews(db_session, doc) == []
+    assert [c["model"] for c in llm.calls] == [S.haiku_model, S.haiku_model]
+    assert [c["stage"] for c in llm.calls] == ["classify", "extract"]
+
+
+def test_extraction_json_round_trips(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    mismatched = _invoice_fields(tax=_f(15.0, "Tax 10.00"))  # issues + flags to serialise
+    llm = FakeClient([CLASSIFY_INVOICE, mismatched, mismatched])
+    doc = _run(db_session, doc, llm)
+    [ext] = _extractions(db_session, doc)
+    assert ext.issues, "expected a total_mismatch issue"
+    # JSONB came back from Postgres, so it is JSON already; dumping must still work
+    json.dumps(ext.fields)
+    json.dumps(ext.issues)
+    assert set(ext.fields["vendor"]) == {"value", "confidence", "evidence", "flags", "review"}
+    [row] = ext.fields["line_items"]["value"]
+    assert set(row["amount"]) == {"value", "confidence", "evidence", "flags", "review"}
+    assert row["amount"]["value"] == 100.0 and row["amount"]["evidence"] == ROW
+    assert ext.fields["issue_date"]["value"] == "2026-03-03"
+    for issue in ext.issues:
+        assert set(issue) == {"code", "fields", "message"}
+
+
+def test_low_confidence_required_field_creates_review_item_and_status_needs_review(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    unsure = _invoice_fields(vendor=_f("ACME Supplies Ltd", "ACME Supplies Ltd", 0.4))
+    llm = FakeClient([CLASSIFY_INVOICE, unsure, unsure])  # escalation is just as unsure
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "needs_review"
+    [item] = _reviews(db_session, doc)
+    assert item.field == "vendor" and item.status == "open"
+    [ext] = _extractions(db_session, doc)
+    assert item.original == ext.fields["vendor"]
+    assert ext.fields["vendor"]["review"] is True
+    assert ext.fields["total"]["review"] is False
+
+
+def test_escalates_to_sonnet_once_when_haiku_unsure(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    haiku = _invoice_fields(total=_f(None, None, 0))  # missing_required
+    llm = FakeClient([CLASSIFY_INVOICE, haiku, _invoice_fields()])
+    doc = _run(db_session, doc, llm)
+    calls = _extract_calls(llm)
+    assert len(calls) == 2
+    assert [c["model"] for c in calls] == [S.haiku_model, S.sonnet_model]
+    assert [c["stage"] for c in calls] == ["extract", "escalate"]
+    assert calls[0]["content"] == calls[1]["content"]
+    [ext] = _extractions(db_session, doc)
+    assert ext.escalated is True and ext.model == S.sonnet_model
+    assert doc.status == "saved"
+
+
+def test_escalate_path_replaces_fields(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    haiku = _invoice_fields(total=_f(999.0, "Total 110.00", 0.9))  # total_mismatch
+    llm = FakeClient([CLASSIFY_INVOICE, haiku, _invoice_fields()])
+    doc = _run(db_session, doc, llm)
+    [ext] = _extractions(db_session, doc)
+    assert ext.escalated is True
+    assert ext.fields["total"]["value"] == 110.0
+    assert ext.issues == []
+    assert doc.status == "saved"
+
+
+def test_other_type_is_unsupported_without_extraction_call(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    reason = "A menu. " + "x" * 300
+    llm = FakeClient([{"type": "other", "reason": reason}])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "unsupported"
+    assert doc.status_reason == reason[:200]
+    assert doc.type is None
+    assert _extract_calls(llm) == []
+    assert len(llm.calls) == 1
+    assert _extractions(db_session, doc) == []
+    assert [u.stage for u in _usage(db_session, doc)] == ["classify"]
+
+
+def test_scanned_page_uses_image_block_and_sonnet(db_session, make_doc, image_pdf):
+    doc = make_doc(image_pdf)
+    vision = {"vendor": _f("Red Square", "Red Square", 0.5)}  # low, but no second pass for scans
+    llm = FakeClient([CLASSIFY_INVOICE, vision])
+    doc = _run(db_session, doc, llm)
+    classify, extract = llm.calls
+    assert classify["model"] == S.haiku_model
+    assert any(isinstance(b, ImageBlock) for b in classify["content"])
+    assert extract["model"] == S.sonnet_model and extract["stage"] == "extract"
+    assert sum(isinstance(b, ImageBlock) for b in extract["content"]) == 1
+    assert doc.is_scanned is True and doc.status == "needs_review"
+    [ext] = _extractions(db_session, doc)
+    assert ext.model == S.sonnet_model and ext.escalated is False
+
+
+def test_mixed_pdf_sends_text_and_only_scanned_images(db_session, make_doc, mixed_pdf):
+    doc = make_doc(mixed_pdf)
+    llm = FakeClient([CLASSIFY_INVOICE, {"vendor": _f("Acme Corporation", "Acme Corporation")}])
+    doc = _run(db_session, doc, llm)
+    classify, extract = llm.calls
+    # page 1 is text, so classification uses text only
+    assert not any(isinstance(b, ImageBlock) for b in classify["content"])
+    assert "Acme Corporation" in " ".join(b.text for b in classify["content"])
+    assert extract["model"] == S.sonnet_model
+    images = [b for b in extract["content"] if isinstance(b, ImageBlock)]
+    texts = " ".join(b.text for b in extract["content"] if isinstance(b, TextBlock))
+    assert len(images) == 1
+    assert "Page 1:" in texts and "Invoice number 12345" in texts
+    assert "Page 2:" in texts
+    assert doc.is_scanned is True and doc.pages == 2
+    assert len(_extract_calls(llm)) == 1
+
+
+def test_usage_rows_written_per_stage(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, _invoice_fields(total=_f(None, None, 0)), _invoice_fields()])
+    doc = _run(db_session, doc, llm)
+    rows = _usage(db_session, doc)
+    assert sorted(u.stage for u in rows) == ["classify", "escalate", "extract"]
+    by_stage = {u.stage: u for u in rows}
+    assert by_stage["classify"].model == S.haiku_model
+    assert by_stage["extract"].model == S.haiku_model
+    assert by_stage["escalate"].model == S.sonnet_model
+    assert all(u.input_tokens == 100 and u.output_tokens == 50 and u.cost_usd > 0 for u in rows)
+
+
+# ---- failures ---------------------------------------------------------------
+
+
+def test_unreadable_pdf_marks_failed(db_session, make_doc):
+    doc = make_doc(b"this is not a pdf", name="junk.pdf")
+    llm = FakeClient([])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "failed"
+    assert doc.status_reason == "Unsupported or unreadable file; upload a PDF, PNG or JPEG."
+    assert llm.calls == []
+
+
+def test_too_many_pages_marks_failed(db_session, make_doc):
+    pdf = pymupdf.open()
+    for i in range(S.max_pages + 1):
+        pdf.new_page().insert_text((72, 72), f"Page {i} of a long invoice document text.")
+    doc = make_doc(pdf.tobytes())
+    llm = FakeClient([])
+    doc = _run(db_session, doc, llm)
+    assert (doc.status, doc.status_reason) == ("failed", "Too many pages.")
+    assert llm.calls == []
+
+
+def test_invalid_schema_output_marks_failed_not_processing(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    bad = _invoice_fields(vendor={"value": "ACME", "confidence": 7, "evidence": "ACME"})
+    llm = FakeClient([CLASSIFY_INVOICE, bad])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "failed"
+    assert doc.status_reason == "The model could not process this document."
+    assert _extractions(db_session, doc) == []
+
+
+def test_invalid_classification_marks_failed(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([{"type": "poem", "reason": "?"}])
+    doc = _run(db_session, doc, llm)
+    assert (doc.status, doc.status_reason) == ("failed", "The model could not process this document.")
+
+
+def test_refusal_marks_failed_and_no_extraction_row(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, LLMRefusal()])
+    doc = _run(db_session, doc, llm)
+    assert (doc.status, doc.status_reason) == ("failed", "The model could not process this document.")
+    assert _extractions(db_session, doc) == []
+    assert _reviews(db_session, doc) == []
+    # the classification call was paid for, so its usage is still recorded
+    assert [u.stage for u in _usage(db_session, doc)] == ["classify"]
+
+
+def test_failure_during_escalation_leaves_no_extraction_row(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, _invoice_fields(total=_f(None, None, 0)), LLMError("boom")])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "failed"
+    assert _extractions(db_session, doc) == []
+    assert _reviews(db_session, doc) == []
+    assert doc.type is None
+
+
+def test_retryable_error_not_final_resets_to_queued_and_raises(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([LLMError("HTTP 529 during classify", retryable=True)])
+    with pytest.raises(LLMError):
+        process_document(doc.id, llm=llm, session=db_session)
+    db_session.expire_all()
+    doc = db_session.get(Document, doc.id)
+    assert doc.status == "queued"
+    assert _extractions(db_session, doc) == []
+
+
+def test_final_attempt_retryable_error_marks_failed(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, LLMError("HTTP 529 during extract", retryable=True)])
+    doc = _run(db_session, doc, llm, final_attempt=True)
+    assert (doc.status, doc.status_reason) == ("failed", "The model is temporarily unavailable.")
+    assert _extractions(db_session, doc) == []
+
+
+def test_status_reason_never_leaks_internal_text(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, RuntimeError("/secret/path prompt text Traceback")])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "failed"
+    assert "/secret" not in doc.status_reason and "Traceback" not in doc.status_reason
+
+
+def test_processing_status_is_committed_before_work(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    seen = []
+
+    class Spy(FakeClient):
+        def complete(self, **kw):
+            from app.db import SessionLocal
+
+            with SessionLocal() as other:  # a separate connection sees only committed state
+                seen.append(other.get(Document, doc.id).status)
+            return super().complete(**kw)
+
+    _run(db_session, doc, Spy([CLASSIFY_INVOICE, _invoice_fields()]))
+    assert seen == ["processing", "processing"]
+
+
+# ---- celery task ------------------------------------------------------------
+
+
+@pytest.fixture
+def eager():
+    # Eager tasks run inline, retries included (countdown ignored). Propagation stays off so
+    # Celery's Retry signal re-runs the task inline instead of escaping to the test.
+    from app import tasks
+
+    conf = tasks.celery_app.conf
+    old = conf.task_always_eager
+    conf.task_always_eager = True
+    yield tasks
+    conf.task_always_eager = old
+
+
+def test_task_processes_document(db_session, make_doc, eager, monkeypatch):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, _invoice_fields()])
+    monkeypatch.setattr(eager, "_build_llm", lambda: llm)
+    eager.process_document_task.delay(str(doc.id))
+    db_session.expire_all()
+    assert db_session.get(Document, doc.id).status == "saved"
+
+
+def test_llm_error_exhausted_marks_failed_with_reason(db_session, make_doc, eager, monkeypatch):
+    doc = make_doc(_invoice_pdf())
+    errors = [LLMError("HTTP 529 during classify", retryable=True) for _ in range(3)]
+    llm = FakeClient(errors + [CLASSIFY_INVOICE, _invoice_fields()])
+    monkeypatch.setattr(eager, "_build_llm", lambda: llm)
+    eager.process_document_task.delay(str(doc.id))
+    db_session.expire_all()
+    doc = db_session.get(Document, doc.id)
+    assert len(llm.calls) == 3  # first try + max_retries=2
+    assert (doc.status, doc.status_reason) == ("failed", "The model is temporarily unavailable.")
+    assert _extractions(db_session, doc) == []
+
+
+def test_task_config():
+    from app import tasks
+
+    t = tasks.process_document_task
+    assert t.max_retries == 2 and t.acks_late is True
+    assert tasks.celery_app.main == "docsift"
