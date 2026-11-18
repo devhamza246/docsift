@@ -28,3 +28,12 @@ def test_defaults():
     assert s.max_upload_mb == 5
     assert s.max_pages == 5
     assert s.trust_proxy_headers is False
+
+
+def test_model_and_port_defaults():
+    s = get_settings()
+    assert s.haiku_model == "claude-haiku-5-5"
+    assert s.sonnet_model == "claude-sonnet-5-5"
+    assert ":25432/" in s.database_url
+    assert ":26379/" in s.redis_url
+    assert s.s3_endpoint.endswith(":29000")
