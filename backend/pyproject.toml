@@ -15,12 +15,13 @@ dependencies = [
   "pydantic-settings==2.16.3",
   "pymupdf==2.1",
   "anthropic==2.10.0",
+  "httpx==0.28.1",  # imported directly by app/llm/client.py (timeouts); do not leave it dev-only
   "rapidfuzz==3.14.6",
   "python-multipart==0.0.34",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "httpx==0.28.1", "reportlab==5.1.0", "Pillow==13.0.0", "PyYAML==6.0.3"]
+dev = ["pytest==9.2.0", "reportlab==5.1.0", "Pillow==13.0.0", "PyYAML==6.0.3"]
 
 [build-system]
 requires = ["setuptools>=68"]
