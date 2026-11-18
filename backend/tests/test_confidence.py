@@ -621,3 +621,58 @@ def test_public_line_kinds_alias():
     from app.schemas import registry
 
     assert registry.LINE_KINDS is registry._LINE_KINDS
+
+
+# ---- vision ambiguous dates (I5) ----------------------------------------------
+
+
+def _vision_date(value, evidence, c=0.99):
+    return score({"issue_date": f(value, evidence, c)}, [], None, True, kinds={"issue_date": "date"})["issue_date"]
+
+
+def test_vision_iso_evidence_for_ambiguous_date_is_capped_and_not_saved():
+    # printed "03/04/2026", but the model quotes its own ISO normalisation
+    out = score({"issue_date": f("2026-04-03", "2026-04-03", 0.99)}, [], None, True, kinds={"issue_date": "date"})
+    sfld = out["issue_date"]
+    assert sfld.confidence == pytest.approx(0.5) and "date_ambiguous" in sfld.flags
+    r = route(out, frozenset({"issue_date"}), 0.8)
+    assert r.status == "needs_review" and r.review_fields == ["issue_date"]
+
+
+def test_vision_numeric_ambiguous_evidence_is_capped():
+    assert _vision_date("2026-04-03", "Date 03/04/2026").confidence == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize("value,evidence", [
+    ("2026-04-03", "3 April 2026"),
+    ("2026-04-03", "April 3, 2026"),
+    ("2026-04-13", "13/04/2026"),
+    ("2026-04-13", "2026-04-13"),
+    ("2026-04-04", "04/04/2026"),
+])
+def test_vision_unambiguous_dates_are_not_capped(value, evidence):
+    out = _vision_date(value, evidence)
+    assert "date_ambiguous" not in out.flags and out.confidence == pytest.approx(0.99 * 0.85)
+
+
+def test_text_mode_date_behaviour_unchanged():
+    src = "Date: 2026-04-03"
+    out = score({"issue_date": f("2026-04-03", "2026-04-03", 0.99)}, [], src, False, kinds={"issue_date": "date"})
+    assert "date_ambiguous" not in out["issue_date"].flags
+
+
+# ---- blocking issue fields always reach review (M1) ----------------------------
+
+
+def test_blocking_issue_fields_are_added_to_review_even_at_low_threshold():
+    scored = {"total": sf(0.9, "10"), "subtotal": sf(0.9, "5"), "tax": sf(0.9, "1"), "vendor": sf(0.9, "A")}
+    issue = Issue("total_mismatch", ["subtotal", "tax", "total"], "x")
+    r = route(scored, frozenset({"vendor", "total"}), 0.1, [issue])
+    assert r.status == "needs_review"
+    assert {"subtotal", "tax", "total"} <= set(r.review_fields) and "vendor" not in r.review_fields
+    assert len(r.review_fields) == len(set(r.review_fields))
+
+
+def test_non_blocking_issue_does_not_force_review_fields():
+    r = route({"total": sf(0.9, "10")}, frozenset({"total"}), 0.1, [Issue("date_order", ["total"], "x")])
+    assert r.review_fields == [] and r.status == "saved"

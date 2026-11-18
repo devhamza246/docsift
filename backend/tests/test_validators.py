@@ -198,3 +198,64 @@ def test_parse_date_numeric_ambiguity_unchanged():
     assert parse_date("03/04/2026") == (date(2026, 4, 3), True)
     assert parse_date("03/04/2026", day_first=True) == (date(2026, 4, 3), False)
     assert parse_date("2026/03/04") == (date(2026, 3, 4), False)
+
+
+# ---- line_item_math (M2) -------------------------------------------------------
+
+
+def _row(q, u, a):
+    return {"description": f("Widget"), "quantity": f(q), "unit_price": f(u), "amount": f(a)}
+
+
+def _math(rows):
+    iss = run_validators("invoice", invoice(line_items=f(rows), subtotal=f(None), tax=f(None), total=f(None)))
+    return [i for i in iss if i.code == "line_item_math"]
+
+
+def test_line_item_math_clean_row_passes():
+    assert _math([_row(2, "50.00", "100.00"), _row("3", "1.25", "3.75")]) == []
+
+
+def test_line_item_math_misread_quantity_flags_the_document_field():
+    [issue] = _math([_row(2, "50.00", "100.00"), _row(3, "10.00", "45.00")])
+    assert issue.fields == ["line_items"] and "2" in issue.message  # row 2, 1-based
+
+
+def test_line_item_math_swapped_columns_with_wrong_amount_flagged():
+    # unit price read as the quantity column and vice versa leaves the product unchanged,
+    # so the check catches the common variant where one of them is read from the wrong cell
+    assert len(_math([_row(25, "4.00", "110.00")])) == 1
+
+
+def test_line_item_math_skips_rows_with_unparseable_or_missing_cells():
+    assert _math([{"description": f("x"), "quantity": f(None), "unit_price": f("5"), "amount": f("9")}]) == []
+    assert _math([_row("abc", "5", "9")]) == []
+
+
+def test_line_item_math_tolerates_rounding():
+    assert _math([_row(3, "0.333", "1.00"), _row(7, "14.29", "100.00")]) == []
+
+
+def test_line_item_math_is_not_blocking_and_caps_line_items():
+    from app.pipeline.confidence import BLOCKING_CODES, score
+
+    assert "line_item_math" not in BLOCKING_CODES
+    fields = invoice(line_items=f([_row(3, "10.00", "45.00")], c=0.99), subtotal=f(None), tax=f(None), total=f(None))
+    issues = run_validators("invoice", fields)
+    out = score(fields, issues, None, True)
+    assert out["line_items"].confidence <= 0.6 and "line_item_math" in out["line_items"].flags
+
+
+def test_line_item_math_never_trips_on_synthetic_truth():
+    import json
+    from pathlib import Path
+
+    rows = 0
+    for p in sorted((Path(__file__).resolve().parents[2] / "evals" / "dataset").glob("*.json")):
+        truth = json.loads(p.read_text())
+        if not isinstance(truth, dict):
+            continue
+        items = [{k: f(v) for k, v in r.items()} for r in truth.get("line_items") or []]
+        rows += len(items)
+        assert _math(items) == [], p.name
+    assert rows > 0

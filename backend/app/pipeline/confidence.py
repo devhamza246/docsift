@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 from rapidfuzz import fuzz
 
-from app.pipeline.validators import DATE_PATTERNS, Issue, parse_amount, parse_date
+from app.pipeline.validators import _DMY_TEXT, _MDY_TEXT, _MONTHS, DATE_PATTERNS, Issue, parse_amount, parse_date
 from app.schemas.registry import LINE_KINDS, ExtractedField
 
 GROUNDING_MIN_RATIO = 85  # rapidfuzz scores are 0-100; the brief's 0.85
@@ -244,6 +244,27 @@ def _date_ok(value: Any, evidence: str) -> bool:
     return False
 
 
+def _ambiguous_without_month_name(value: Any, evidence: str) -> bool:
+    """Vision only: the stored day and month are both <= 12 and differ, and the quote has no month name.
+
+    The printed form cannot be checked in vision mode, and a model may quote its own ISO
+    normalisation of "03/04/2026", so an ISO quote is no proof. Fail closed unless a month is spelled out.
+    """
+    try:
+        d = value if isinstance(value, date) else date.fromisoformat(str(value).strip())
+    except ValueError:
+        return False
+    if d.day > 12 or d.day == d.month:
+        return False
+    return not any(any(_month_named(rx, evidence)) for rx in (_DMY_TEXT, _MDY_TEXT))
+
+
+def _month_named(rx: re.Pattern, evidence: str):
+    group = 2 if rx is _DMY_TEXT else 1
+    for m in rx.finditer(evidence):
+        yield m[group].casefold() in _MONTHS  # "3 abc 2026" matches the pattern but names no month
+
+
 def _str_ok(value: Any, evidence: str) -> bool:
     if not isinstance(value, str):
         value = str(value)
@@ -305,6 +326,8 @@ def _cell_score(
             return min(c, UNGROUNDED_CAP), {"no_evidence"}
         if not _value_in_evidence(kind, value, evidence):
             return min(c, UNGROUNDED_CAP), {"value_not_in_evidence"}
+        if kind == "date" and _ambiguous_without_month_name(value, evidence):
+            return min(c, ISSUE_CAPS["date_ambiguous"]), {"date_ambiguous"}
         return c, set()
     if source_norm is None:
         # text mode without text: nothing to check against, treat as ungrounded
@@ -411,5 +434,10 @@ def route(
         elif _clamp(_get(sfld, "confidence")) < threshold:
             review.append(name)
     review += sorted(required - set(scored or {}))
+    for issue in issues or []:
+        if _get(issue, "code") in BLOCKING_CODES:
+            for name in _get(issue, "fields") or []:
+                if name not in review:  # a blocking document must never have zero review items
+                    review.append(name)
     needs = blocking or any(n in required for n in review)
     return Routing(status="needs_review" if needs else "saved", review_fields=review)

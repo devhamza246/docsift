@@ -34,9 +34,14 @@ def coerce_scalar(kind: str, v: Any) -> Any:
         if not isinstance(v, str):
             raise Invalid("Enter a date.")
         try:
-            return parse_date(v)[0].isoformat()
+            d, ambiguous = parse_date(v)
         except (ValueError, OverflowError):
             raise Invalid("Not a valid date.") from None
+        if ambiguous:
+            raise Invalid("Ambiguous date; use YYYY-MM-DD.")
+        if not 1990 <= d.year <= 2100:
+            raise Invalid("Not a valid date.")
+        return d.isoformat()
     if kind == "bool":
         if isinstance(v, bool):
             return v

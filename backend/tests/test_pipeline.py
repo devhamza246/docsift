@@ -341,10 +341,13 @@ def test_retryable_error_during_escalation_follows_retry_rules(db_session, make_
 
 
 def test_usage_write_failure_marks_failed_not_stuck(db_session, make_doc, monkeypatch):
-    # failure-path scenario: a model missing from PRICES makes record_usage raise KeyError
-    from app.llm import pricing
+    # failure-path scenario: the usage write itself fails after a paid call
+    from app.pipeline import run as run_mod
 
-    monkeypatch.delitem(pricing.PRICES, S.haiku_model)
+    def boom(*a, **k):
+        raise RuntimeError("usage write failed")
+
+    monkeypatch.setattr(run_mod, "record_usage", boom)
     doc = make_doc(_invoice_pdf())
     doc = _run(db_session, doc, FakeClient([CLASSIFY_INVOICE, _invoice_fields()]))
     assert (doc.status, doc.status_reason) == ("failed", "Processing failed unexpectedly.")

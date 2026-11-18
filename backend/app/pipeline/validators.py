@@ -220,4 +220,26 @@ def run_validators(doc_type: str, fields: dict[str, ExtractedField]) -> list[Iss
             issues.append(
                 Issue("line_items_mismatch", ["line_items", "subtotal"], f"line items sum {sum(vals)} != subtotal {sub}")
             )
+    math_issue = _line_item_math(li)
+    if math_issue:
+        issues.append(math_issue)
     return issues
+
+
+def _line_item_math(li) -> Issue | None:
+    """quantity x unit_price should equal amount (within rounding) on rows where all three parse."""
+    if li is None or not isinstance(li.value, list):
+        return None
+    bad = []
+    for n, row in enumerate(li.value, start=1):
+        if not isinstance(row, dict):
+            continue
+        try:
+            q, u, a = (parse_amount(getattr(row.get(k), "value", row.get(k))) for k in ("quantity", "unit_price", "amount"))
+        except (ValueError, TypeError):
+            continue
+        if abs(q * u - a) > max(Decimal("0.02"), Decimal("0.005") * abs(a)):
+            bad.append(n)
+    if not bad:
+        return None
+    return Issue("line_item_math", ["line_items"], f"quantity x unit price != amount on line item(s) {', '.join(map(str, bad))}")

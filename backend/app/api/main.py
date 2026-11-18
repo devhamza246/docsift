@@ -312,7 +312,8 @@ def create_app() -> FastAPI:
         flags = list(prev.get("flags") or [])
         if "reviewed" not in flags:
             flags.append("reviewed")
-        fields[item.field] = {**prev, "value": value, "confidence": 1.0, "flags": flags, "review": False}
+        # the model's old quote would contradict the corrected value, so it is dropped
+        fields[item.field] = {**prev, "value": value, "confidence": 1.0, "evidence": None, "flags": flags, "review": False}
         ex.fields = fields
         flag_modified(ex, "fields")
         reviewer = (request.headers.get("x-reviewer") or "").strip()[:128] or None

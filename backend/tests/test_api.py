@@ -485,3 +485,38 @@ def test_lifespan_logs_error_for_unpriced_model(monkeypatch, caplog):
         with TestClient(api_main.create_app()):
             pass
     assert "claude-unknown-9" in caplog.text
+
+
+@pytest.mark.parametrize("value,status,stored", [
+    ("03/04/2026", 422, None),
+    ("2026-04-03", 200, "2026-04-03"),
+    ("31.12.2026", 200, "2026-12-31"),
+    ("2026-04-13", 200, "2026-04-13"),
+    ("1850-01-01", 422, None),
+    ("2300-01-01", 422, None),
+])
+def test_review_date_ambiguity_and_plausibility(client, db_session, value, status, stored):
+    _, (it,) = _review_setup(db_session, items=("issue_date",))
+    r = client.post(f"/review/{it.id}", json={"value": value})
+    assert r.status_code == status, r.text
+    if status == 422:
+        assert r.json()["detail"] in ("Ambiguous date; use YYYY-MM-DD.", "Not a valid date.")
+        assert db_session.query(Correction).count() == 0
+        assert db_session.get(ReviewItem, it.id).status == "open"
+    else:
+        db_session.expire_all()
+        assert db_session.scalars(select(Extraction)).one().fields["issue_date"]["value"] == stored
+
+
+def test_ambiguous_review_date_message(client, db_session):
+    _, (it,) = _review_setup(db_session, items=("issue_date",))
+    r = client.post(f"/review/{it.id}", json={"value": "03/04/2026"})
+    assert r.json()["detail"] == "Ambiguous date; use YYYY-MM-DD."
+
+
+def test_review_clears_stale_evidence_and_keeps_reviewed_flag(client, db_session):
+    _, (it,) = _review_setup(db_session)
+    assert client.post(f"/review/{it.id}", json={"value": "99"}).status_code == 200
+    db_session.expire_all()
+    t = db_session.scalars(select(Extraction)).one().fields["total"]
+    assert t["evidence"] is None and t["flags"] == ["reviewed"] and t["value"] == "99"
