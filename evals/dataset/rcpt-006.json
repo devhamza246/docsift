@@ -1,0 +1,47 @@
+{
+  "merchant": "Windlass Outdoor Supply",
+  "date": "2026-03-07",
+  "currency": "CHF",
+  "line_items": [
+    {
+      "description": "Vitamin C tablets",
+      "quantity": 4,
+      "unit_price": "30.88",
+      "amount": "123.52"
+    },
+    {
+      "description": "Batteries AA, 12 pack",
+      "quantity": 2,
+      "unit_price": "110.68",
+      "amount": "221.36"
+    },
+    {
+      "description": "Tomato seedlings, tray of six",
+      "quantity": 3,
+      "unit_price": "25.75",
+      "amount": "77.25"
+    },
+    {
+      "description": "Oat flat white",
+      "quantity": 2,
+      "unit_price": "21.03",
+      "amount": "42.06"
+    },
+    {
+      "description": "Almond croissant",
+      "quantity": 3,
+      "unit_price": "45.12",
+      "amount": "135.36"
+    },
+    {
+      "description": "Phone charging cable, braided 2m",
+      "quantity": 2,
+      "unit_price": "43.93",
+      "amount": "87.86"
+    }
+  ],
+  "subtotal": "687.41",
+  "tax": "68.74",
+  "total": "756.15",
+  "payment_method": "Mastercard"
+}

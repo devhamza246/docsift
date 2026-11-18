@@ -1,0 +1,25 @@
+{
+  "vendor": "Wrenfield Medical Devices Ltd",
+  "customer": "Mistral Ridge Hotels",
+  "invoice_number": "RE793285",
+  "issue_date": "2026-12-01",
+  "due_date": "2026-12-31",
+  "currency": "CHF",
+  "line_items": [
+    {
+      "description": "Cloud hosting, production cluster",
+      "quantity": "3.5",
+      "unit_price": "1687.66",
+      "amount": "5906.81"
+    },
+    {
+      "description": "Consulting services, workflow audit",
+      "quantity": "19.5",
+      "unit_price": "679.74",
+      "amount": "13254.93"
+    }
+  ],
+  "subtotal": "19161.74",
+  "tax": "0.00",
+  "total": "19161.74"
+}

@@ -1,0 +1,37 @@
+{
+  "vendor": "Larkspur Data Systems Ltd",
+  "customer": "Bluebell Dental Practice",
+  "invoice_number": "A-11703",
+  "issue_date": "2026-09-13",
+  "due_date": "2026-11-12",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Consulting services, workflow audit",
+      "quantity": 3,
+      "unit_price": "401.82",
+      "amount": "1205.46"
+    },
+    {
+      "description": "Cloud hosting, production cluster",
+      "quantity": 4,
+      "unit_price": "2090.02",
+      "amount": "8360.08"
+    },
+    {
+      "description": "Technical support retainer",
+      "quantity": 7,
+      "unit_price": "1042.69",
+      "amount": "7298.83"
+    },
+    {
+      "description": "Quarterly on-site calibration of laboratory scales (Building B)",
+      "quantity": "15.5",
+      "unit_price": "2402.58",
+      "amount": "37239.99"
+    }
+  ],
+  "subtotal": "54104.36",
+  "tax": "5410.44",
+  "total": "59514.80"
+}

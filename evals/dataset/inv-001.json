@@ -1,0 +1,37 @@
+{
+  "vendor": "Velvetmoss Print Works",
+  "customer": "Fernhollow Veterinary Clinic",
+  "invoice_number": "INV-2026-7628",
+  "issue_date": "2026-02-06",
+  "due_date": "2026-03-08",
+  "currency": "CHF",
+  "line_items": [
+    {
+      "description": "Data migration and verification",
+      "quantity": "2.5",
+      "unit_price": "925.64",
+      "amount": "2314.10"
+    },
+    {
+      "description": "Cloud hosting, production cluster",
+      "quantity": "13.5",
+      "unit_price": "521.26",
+      "amount": "7037.01"
+    },
+    {
+      "description": "Custom report design and layout",
+      "quantity": 12,
+      "unit_price": "611.51",
+      "amount": "7338.12"
+    },
+    {
+      "description": "Technical support retainer",
+      "quantity": 12,
+      "unit_price": "1533.36",
+      "amount": "18400.32"
+    }
+  ],
+  "subtotal": "35089.55",
+  "tax": "6667.01",
+  "total": "41756.56"
+}

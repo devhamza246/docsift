@@ -1,0 +1,43 @@
+{
+  "vendor": "Wrenfield Medical Devices Ltd",
+  "customer": "Ptarmigan Outfitters Inc.",
+  "invoice_number": "A-43115",
+  "issue_date": "2026-05-07",
+  "due_date": "2026-06-21",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Staff training workshop",
+      "quantity": "13.5",
+      "unit_price": "2300.79",
+      "amount": "31060.67"
+    },
+    {
+      "description": "Technical support retainer",
+      "quantity": 13,
+      "unit_price": "2150.32",
+      "amount": "27954.16"
+    },
+    {
+      "description": "Packaging materials and labels",
+      "quantity": 8,
+      "unit_price": "2032.10",
+      "amount": "16256.80"
+    },
+    {
+      "description": "Custom report design and layout",
+      "quantity": 2,
+      "unit_price": "822.18",
+      "amount": "1644.36"
+    },
+    {
+      "description": "Cloud hosting, production cluster",
+      "quantity": 6,
+      "unit_price": "2165.78",
+      "amount": "12994.68"
+    }
+  ],
+  "subtotal": "89910.67",
+  "tax": "6923.12",
+  "total": "96833.79"
+}

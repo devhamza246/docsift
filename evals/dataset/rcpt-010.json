@@ -1,0 +1,53 @@
+{
+  "merchant": "Juniper & Ash Market",
+  "date": "2026-05-12",
+  "currency": "CHF",
+  "line_items": [
+    {
+      "description": "Potting compost, 40 litre bag",
+      "quantity": 4,
+      "unit_price": "27.43",
+      "amount": "109.72"
+    },
+    {
+      "description": "Oat flat white",
+      "quantity": 1,
+      "unit_price": "65.93",
+      "amount": "65.93"
+    },
+    {
+      "description": "Paperback novel",
+      "quantity": 2,
+      "unit_price": "108.69",
+      "amount": "217.38"
+    },
+    {
+      "description": "Batteries AA, 12 pack",
+      "quantity": 3,
+      "unit_price": "90.59",
+      "amount": "271.77"
+    },
+    {
+      "description": "Phone charging cable, braided 2m",
+      "quantity": 3,
+      "unit_price": "21.64",
+      "amount": "64.92"
+    },
+    {
+      "description": "Almond croissant",
+      "quantity": 1,
+      "unit_price": "32.42",
+      "amount": "32.42"
+    },
+    {
+      "description": "Garden twine, 50m",
+      "quantity": 2,
+      "unit_price": "42.58",
+      "amount": "85.16"
+    }
+  ],
+  "subtotal": "847.30",
+  "tax": "0.00",
+  "total": "847.30",
+  "payment_method": null
+}

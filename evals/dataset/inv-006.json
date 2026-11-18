@@ -1,0 +1,43 @@
+{
+  "vendor": "Ombrelune Studios",
+  "customer": "Fernhollow Veterinary Clinic",
+  "invoice_number": "RE376947",
+  "issue_date": "2026-03-28",
+  "due_date": "2026-04-11",
+  "currency": "CAD",
+  "line_items": [
+    {
+      "description": "Data migration and verification",
+      "quantity": 16,
+      "unit_price": "2098.19",
+      "amount": "33571.04"
+    },
+    {
+      "description": "Cloud hosting, production cluster",
+      "quantity": 10,
+      "unit_price": "2162.07",
+      "amount": "21620.70"
+    },
+    {
+      "description": "Staff training workshop",
+      "quantity": 20,
+      "unit_price": "841.87",
+      "amount": "16837.40"
+    },
+    {
+      "description": "Annual maintenance plan, premium tier",
+      "quantity": 14,
+      "unit_price": "1127.65",
+      "amount": "15787.10"
+    },
+    {
+      "description": "Packaging materials and labels",
+      "quantity": 14,
+      "unit_price": "2381.23",
+      "amount": "33337.22"
+    }
+  ],
+  "subtotal": "121153.46",
+  "tax": "9995.16",
+  "total": "131148.62"
+}

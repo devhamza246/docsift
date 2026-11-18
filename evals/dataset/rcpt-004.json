@@ -1,0 +1,29 @@
+{
+  "merchant": "Corner Kettle Cafe",
+  "date": "2026-04-30",
+  "currency": "EUR",
+  "line_items": [
+    {
+      "description": "Gel pen set (6 pack)",
+      "quantity": 2,
+      "unit_price": "56.30",
+      "amount": "112.60"
+    },
+    {
+      "description": "Oat flat white",
+      "quantity": 3,
+      "unit_price": "108.00",
+      "amount": "324.00"
+    },
+    {
+      "description": "Potting compost, 40 litre bag",
+      "quantity": 4,
+      "unit_price": "49.73",
+      "amount": "198.92"
+    }
+  ],
+  "subtotal": "635.52",
+  "tax": "63.55",
+  "total": "699.07",
+  "payment_method": "Mastercard"
+}

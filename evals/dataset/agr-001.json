@@ -1,0 +1,13 @@
+{
+  "parties": [
+    "Ashgrove Consulting Partners",
+    "Tidewater Cycle Co."
+  ],
+  "effective_date": "2025-05-04",
+  "term": "12 months",
+  "auto_renew": false,
+  "payment_terms": "due within 15 days of invoice date",
+  "termination_notice": "60 days",
+  "governing_law": "the State of New York",
+  "total_fees": "774917.83"
+}

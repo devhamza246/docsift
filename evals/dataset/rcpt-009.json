@@ -1,0 +1,29 @@
+{
+  "merchant": "Nimbus Stationery",
+  "date": "2025-12-25",
+  "currency": "EUR",
+  "line_items": [
+    {
+      "description": "Wood screws, assorted tub",
+      "quantity": 1,
+      "unit_price": "105.31",
+      "amount": "105.31"
+    },
+    {
+      "description": "Potting compost, 40 litre bag",
+      "quantity": 4,
+      "unit_price": "40.23",
+      "amount": "160.92"
+    },
+    {
+      "description": "Batteries AA, 12 pack",
+      "quantity": 4,
+      "unit_price": "17.57",
+      "amount": "70.28"
+    }
+  ],
+  "subtotal": "336.51",
+  "tax": "27.76",
+  "total": "364.27",
+  "payment_method": "Cash"
+}

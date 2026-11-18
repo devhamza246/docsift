@@ -1,0 +1,23 @@
+{
+  "merchant": "Windlass Outdoor Supply",
+  "date": "2026-11-07",
+  "currency": "CHF",
+  "line_items": [
+    {
+      "description": "Vitamin C tablets",
+      "quantity": 1,
+      "unit_price": "40.94",
+      "amount": "40.94"
+    },
+    {
+      "description": "Almond croissant",
+      "quantity": 3,
+      "unit_price": "14.35",
+      "amount": "43.05"
+    }
+  ],
+  "subtotal": "83.99",
+  "tax": "4.20",
+  "total": "88.19",
+  "payment_method": "Mastercard"
+}

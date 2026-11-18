@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "httpx==0.28.1"]
+dev = ["pytest==9.2.0", "httpx==0.28.1", "reportlab==5.1.0", "Pillow==13.0.0"]
 
 [build-system]
 requires = ["setuptools>=68"]

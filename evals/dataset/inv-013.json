@@ -1,0 +1,37 @@
+{
+  "vendor": "Kelpie Bay Marine Ltd",
+  "customer": "Cobblestone Learning Ltd",
+  "invoice_number": "2025/087",
+  "issue_date": "2025-06-15",
+  "due_date": "2025-08-14",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Consulting services, workflow audit",
+      "quantity": 6,
+      "unit_price": "2317.27",
+      "amount": "13903.62"
+    },
+    {
+      "description": "Print run, product catalogue",
+      "quantity": 9,
+      "unit_price": "799.35",
+      "amount": "7194.15"
+    },
+    {
+      "description": "Technical support retainer",
+      "quantity": "18.5",
+      "unit_price": "740.31",
+      "amount": "13695.74"
+    },
+    {
+      "description": "Freight forwarding, pallet consolidation to regional depot",
+      "quantity": 20,
+      "unit_price": "2095.74",
+      "amount": "41914.80"
+    }
+  ],
+  "subtotal": "76708.31",
+  "tax": "14574.58",
+  "total": "91282.89"
+}

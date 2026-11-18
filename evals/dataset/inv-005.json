@@ -1,0 +1,31 @@
+{
+  "vendor": "Copperfen Engineering AG",
+  "customer": "Ptarmigan Outfitters Inc.",
+  "invoice_number": "RE358221",
+  "issue_date": "2026-05-08",
+  "due_date": "2026-07-07",
+  "currency": "GBP",
+  "line_items": [
+    {
+      "description": "Quarterly on-site calibration of laboratory scales (Building B)",
+      "quantity": 12,
+      "unit_price": "2467.80",
+      "amount": "29613.60"
+    },
+    {
+      "description": "Consulting services, workflow audit",
+      "quantity": 19,
+      "unit_price": "406.77",
+      "amount": "7728.63"
+    },
+    {
+      "description": "Data migration and verification",
+      "quantity": 8,
+      "unit_price": "643.38",
+      "amount": "5147.04"
+    }
+  ],
+  "subtotal": "42489.27",
+  "tax": "0.00",
+  "total": "42489.27"
+}

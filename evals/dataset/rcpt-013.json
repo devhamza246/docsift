@@ -1,0 +1,41 @@
+{
+  "merchant": "Juniper & Ash Market",
+  "date": "2025-01-31",
+  "currency": "CAD",
+  "line_items": [
+    {
+      "description": "Paperback novel",
+      "quantity": 3,
+      "unit_price": "56.15",
+      "amount": "168.45"
+    },
+    {
+      "description": "Oat flat white",
+      "quantity": 1,
+      "unit_price": "114.28",
+      "amount": "114.28"
+    },
+    {
+      "description": "Almond croissant",
+      "quantity": 4,
+      "unit_price": "55.85",
+      "amount": "223.40"
+    },
+    {
+      "description": "Vitamin C tablets",
+      "quantity": 3,
+      "unit_price": "100.18",
+      "amount": "300.54"
+    },
+    {
+      "description": "Phone charging cable, braided 2m",
+      "quantity": 1,
+      "unit_price": "56.01",
+      "amount": "56.01"
+    }
+  ],
+  "subtotal": "862.68",
+  "tax": "71.17",
+  "total": "933.85",
+  "payment_method": "Visa"
+}

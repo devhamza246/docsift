@@ -1,0 +1,47 @@
+{
+  "merchant": "Corner Kettle Cafe",
+  "date": "2025-01-13",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Paperback novel",
+      "quantity": 4,
+      "unit_price": "53.42",
+      "amount": "213.68"
+    },
+    {
+      "description": "Oat flat white",
+      "quantity": 1,
+      "unit_price": "79.06",
+      "amount": "79.06"
+    },
+    {
+      "description": "Phone charging cable, braided 2m",
+      "quantity": 2,
+      "unit_price": "105.89",
+      "amount": "211.78"
+    },
+    {
+      "description": "Lentil soup with rye bread",
+      "quantity": 2,
+      "unit_price": "19.85",
+      "amount": "39.70"
+    },
+    {
+      "description": "Wood screws, assorted tub",
+      "quantity": 3,
+      "unit_price": "42.06",
+      "amount": "126.18"
+    },
+    {
+      "description": "Gel pen set (6 pack)",
+      "quantity": 1,
+      "unit_price": "113.69",
+      "amount": "113.69"
+    }
+  ],
+  "subtotal": "784.09",
+  "tax": "0.00",
+  "total": "784.09",
+  "payment_method": "Visa"
+}

@@ -1,0 +1,37 @@
+{
+  "vendor": "Nettlebrook Instruments SA",
+  "customer": "Pikehaven Retail Group",
+  "invoice_number": "INV-2026-4797",
+  "issue_date": "2026-01-02",
+  "due_date": "2026-01-16",
+  "currency": "EUR",
+  "line_items": [
+    {
+      "description": "Cloud hosting, production cluster",
+      "quantity": "17.5",
+      "unit_price": "322.13",
+      "amount": "5637.28"
+    },
+    {
+      "description": "Custom report design and layout",
+      "quantity": 11,
+      "unit_price": "1398.03",
+      "amount": "15378.33"
+    },
+    {
+      "description": "Staff training workshop",
+      "quantity": 11,
+      "unit_price": "1053.88",
+      "amount": "11592.68"
+    },
+    {
+      "description": "Print run, product catalogue",
+      "quantity": 10,
+      "unit_price": "1041.68",
+      "amount": "10416.80"
+    }
+  ],
+  "subtotal": "43025.09",
+  "tax": "2151.25",
+  "total": "45176.34"
+}

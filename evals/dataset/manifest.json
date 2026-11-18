@@ -1,0 +1,362 @@
+[
+  {
+    "id": "agr-001",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-swiss-compact",
+    "file": "agr-001.pdf",
+    "truth": "agr-001.json"
+  },
+  {
+    "id": "agr-002",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-formal-times",
+    "file": "agr-002.pdf",
+    "truth": "agr-002.json"
+  },
+  {
+    "id": "agr-003",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-modern-helv",
+    "file": "agr-003.pdf",
+    "truth": "agr-003.json"
+  },
+  {
+    "id": "agr-004",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "agr-article-courier",
+    "file": "agr-004.pdf",
+    "truth": "agr-004.json"
+  },
+  {
+    "id": "agr-005",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-formal-times",
+    "file": "agr-005.pdf",
+    "truth": "agr-005.json"
+  },
+  {
+    "id": "agr-006",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-formal-times",
+    "file": "agr-006.pdf",
+    "truth": "agr-006.json"
+  },
+  {
+    "id": "agr-007",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-article-courier",
+    "file": "agr-007.pdf",
+    "truth": "agr-007.json"
+  },
+  {
+    "id": "agr-008",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "agr-swiss-compact",
+    "file": "agr-008.pdf",
+    "truth": "agr-008.json"
+  },
+  {
+    "id": "agr-009",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-swiss-compact",
+    "file": "agr-009.pdf",
+    "truth": "agr-009.json"
+  },
+  {
+    "id": "agr-010",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-formal-times",
+    "file": "agr-010.pdf",
+    "truth": "agr-010.json"
+  },
+  {
+    "id": "agr-011",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-article-courier",
+    "file": "agr-011.pdf",
+    "truth": "agr-011.json"
+  },
+  {
+    "id": "agr-012",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "agr-modern-helv",
+    "file": "agr-012.pdf",
+    "truth": "agr-012.json"
+  },
+  {
+    "id": "agr-013",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-modern-helv",
+    "file": "agr-013.pdf",
+    "truth": "agr-013.json"
+  },
+  {
+    "id": "inv-001",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-swiss-times",
+    "file": "inv-001.pdf",
+    "truth": "inv-001.json"
+  },
+  {
+    "id": "inv-002",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-euro-band",
+    "file": "inv-002.pdf",
+    "truth": "inv-002.json"
+  },
+  {
+    "id": "inv-003",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "inv-gb-lines",
+    "file": "inv-003.pdf",
+    "truth": "inv-003.json"
+  },
+  {
+    "id": "inv-004",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-classic-us",
+    "file": "inv-004.pdf",
+    "truth": "inv-004.json"
+  },
+  {
+    "id": "inv-005",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-gb-lines",
+    "file": "inv-005.pdf",
+    "truth": "inv-005.json"
+  },
+  {
+    "id": "inv-006",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-mono-draft",
+    "file": "inv-006.pdf",
+    "truth": "inv-006.json"
+  },
+  {
+    "id": "inv-007",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "inv-classic-us",
+    "file": "inv-007.pdf",
+    "truth": "inv-007.json"
+  },
+  {
+    "id": "inv-008",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-euro-band",
+    "file": "inv-008.pdf",
+    "truth": "inv-008.json"
+  },
+  {
+    "id": "inv-009",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-mono-draft",
+    "file": "inv-009.pdf",
+    "truth": "inv-009.json"
+  },
+  {
+    "id": "inv-010",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-swiss-times",
+    "file": "inv-010.pdf",
+    "truth": "inv-010.json"
+  },
+  {
+    "id": "inv-011",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "inv-mono-draft",
+    "file": "inv-011.pdf",
+    "truth": "inv-011.json"
+  },
+  {
+    "id": "inv-012",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-euro-band",
+    "file": "inv-012.pdf",
+    "truth": "inv-012.json"
+  },
+  {
+    "id": "inv-013",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-classic-us",
+    "file": "inv-013.pdf",
+    "truth": "inv-013.json"
+  },
+  {
+    "id": "inv-014",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-swiss-times",
+    "file": "inv-014.pdf",
+    "truth": "inv-014.json"
+  },
+  {
+    "id": "rcpt-001",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "rcpt-ca-band",
+    "file": "rcpt-001.pdf",
+    "truth": "rcpt-001.json"
+  },
+  {
+    "id": "rcpt-002",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-thermal-mono",
+    "file": "rcpt-002.pdf",
+    "truth": "rcpt-002.json"
+  },
+  {
+    "id": "rcpt-003",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-thermal-mono",
+    "file": "rcpt-003.pdf",
+    "truth": "rcpt-003.json"
+  },
+  {
+    "id": "rcpt-004",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-eu-grid",
+    "file": "rcpt-004.pdf",
+    "truth": "rcpt-004.json"
+  },
+  {
+    "id": "rcpt-005",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "rcpt-ch-times",
+    "file": "rcpt-005.pdf",
+    "truth": "rcpt-005.json"
+  },
+  {
+    "id": "rcpt-006",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-ch-times",
+    "file": "rcpt-006.pdf",
+    "truth": "rcpt-006.json"
+  },
+  {
+    "id": "rcpt-007",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-ca-band",
+    "file": "rcpt-007.pdf",
+    "truth": "rcpt-007.json"
+  },
+  {
+    "id": "rcpt-008",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-thermal-mono",
+    "file": "rcpt-008.pdf",
+    "truth": "rcpt-008.json"
+  },
+  {
+    "id": "rcpt-009",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "rcpt-eu-grid",
+    "file": "rcpt-009.pdf",
+    "truth": "rcpt-009.json"
+  },
+  {
+    "id": "rcpt-010",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-ch-times",
+    "file": "rcpt-010.pdf",
+    "truth": "rcpt-010.json"
+  },
+  {
+    "id": "rcpt-011",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-eu-grid",
+    "file": "rcpt-011.pdf",
+    "truth": "rcpt-011.json"
+  },
+  {
+    "id": "rcpt-012",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "rcpt-thermal-mono",
+    "file": "rcpt-012.pdf",
+    "truth": "rcpt-012.json"
+  },
+  {
+    "id": "rcpt-013",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "rcpt-ca-band",
+    "file": "rcpt-013.pdf",
+    "truth": "rcpt-013.json"
+  }
+]

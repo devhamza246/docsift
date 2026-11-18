@@ -1,0 +1,13 @@
+{
+  "parties": [
+    "Quillfeather Logistics GmbH",
+    "Dunmere Holdings Ltd"
+  ],
+  "effective_date": "2026-03-01",
+  "term": "18 months",
+  "auto_renew": false,
+  "payment_terms": "50% on signing, balance on delivery",
+  "termination_notice": "90 days",
+  "governing_law": "the State of Delaware",
+  "total_fees": null
+}

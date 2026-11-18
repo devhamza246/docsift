@@ -1,0 +1,47 @@
+{
+  "merchant": "Nimbus Stationery",
+  "date": "2026-03-11",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Paperback novel",
+      "quantity": 1,
+      "unit_price": "14.47",
+      "amount": "14.47"
+    },
+    {
+      "description": "Tomato seedlings, tray of six",
+      "quantity": 4,
+      "unit_price": "21.69",
+      "amount": "86.76"
+    },
+    {
+      "description": "Almond croissant",
+      "quantity": 3,
+      "unit_price": "59.99",
+      "amount": "179.97"
+    },
+    {
+      "description": "Sparkling water 750ml",
+      "quantity": 4,
+      "unit_price": "17.51",
+      "amount": "70.04"
+    },
+    {
+      "description": "Batteries AA, 12 pack",
+      "quantity": 1,
+      "unit_price": "118.92",
+      "amount": "118.92"
+    },
+    {
+      "description": "Vitamin C tablets",
+      "quantity": 2,
+      "unit_price": "103.75",
+      "amount": "207.50"
+    }
+  ],
+  "subtotal": "677.66",
+  "tax": "0.00",
+  "total": "677.66",
+  "payment_method": "Mastercard"
+}

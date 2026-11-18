@@ -1,0 +1,13 @@
+{
+  "parties": [
+    "Pennywhistle Software Inc.",
+    "Mistral Ridge Hotels"
+  ],
+  "effective_date": "2026-01-28",
+  "term": "36 months",
+  "auto_renew": false,
+  "payment_terms": "50% on signing, balance on delivery",
+  "termination_notice": "30 days",
+  "governing_law": "the Republic of Ireland",
+  "total_fees": null
+}

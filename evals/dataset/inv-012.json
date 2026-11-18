@@ -1,0 +1,49 @@
+{
+  "vendor": "Marrowdale Fabrication Ltd",
+  "customer": "Moonrake Games Studio",
+  "invoice_number": "A-14425",
+  "issue_date": "2026-05-27",
+  "due_date": "2026-06-26",
+  "currency": "EUR",
+  "line_items": [
+    {
+      "description": "Print run, product catalogue",
+      "quantity": 18,
+      "unit_price": "782.55",
+      "amount": "14085.90"
+    },
+    {
+      "description": "Annual maintenance plan, premium tier",
+      "quantity": 15,
+      "unit_price": "406.49",
+      "amount": "6097.35"
+    },
+    {
+      "description": "Freight forwarding, pallet consolidation to regional depot",
+      "quantity": 9,
+      "unit_price": "762.23",
+      "amount": "6860.07"
+    },
+    {
+      "description": "Custom report design and layout",
+      "quantity": "14.5",
+      "unit_price": "2439.90",
+      "amount": "35378.55"
+    },
+    {
+      "description": "Software licence, 25 seats",
+      "quantity": 5,
+      "unit_price": "2129.18",
+      "amount": "10645.90"
+    },
+    {
+      "description": "Data migration and verification",
+      "quantity": 20,
+      "unit_price": "751.92",
+      "amount": "15038.40"
+    }
+  ],
+  "subtotal": "88106.17",
+  "tax": "6784.18",
+  "total": "94890.35"
+}

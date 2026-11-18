@@ -1,0 +1,41 @@
+{
+  "merchant": "Nimbus Stationery",
+  "date": "2025-11-15",
+  "currency": "CAD",
+  "line_items": [
+    {
+      "description": "Sparkling water 750ml",
+      "quantity": 2,
+      "unit_price": "78.26",
+      "amount": "156.52"
+    },
+    {
+      "description": "Vitamin C tablets",
+      "quantity": 2,
+      "unit_price": "56.92",
+      "amount": "113.84"
+    },
+    {
+      "description": "Lentil soup with rye bread",
+      "quantity": 1,
+      "unit_price": "27.93",
+      "amount": "27.93"
+    },
+    {
+      "description": "Gel pen set (6 pack)",
+      "quantity": 3,
+      "unit_price": "51.76",
+      "amount": "155.28"
+    },
+    {
+      "description": "Paperback novel",
+      "quantity": 2,
+      "unit_price": "25.49",
+      "amount": "50.98"
+    }
+  ],
+  "subtotal": "504.55",
+  "tax": "100.91",
+  "total": "605.46",
+  "payment_method": "Contactless card"
+}

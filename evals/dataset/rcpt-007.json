@@ -1,0 +1,47 @@
+{
+  "merchant": "Fiddlehead Florist",
+  "date": "2026-09-13",
+  "currency": "CAD",
+  "line_items": [
+    {
+      "description": "Notebook, A5 dotted",
+      "quantity": 3,
+      "unit_price": "20.04",
+      "amount": "60.12"
+    },
+    {
+      "description": "Lentil soup with rye bread",
+      "quantity": 2,
+      "unit_price": "15.73",
+      "amount": "31.46"
+    },
+    {
+      "description": "Oat flat white",
+      "quantity": 4,
+      "unit_price": "51.64",
+      "amount": "206.56"
+    },
+    {
+      "description": "Sourdough loaf, seeded",
+      "quantity": 1,
+      "unit_price": "83.98",
+      "amount": "83.98"
+    },
+    {
+      "description": "Cordless drill battery, 18V replacement pack with charger",
+      "quantity": 2,
+      "unit_price": "105.45",
+      "amount": "210.90"
+    },
+    {
+      "description": "Batteries AA, 12 pack",
+      "quantity": 3,
+      "unit_price": "17.44",
+      "amount": "52.32"
+    }
+  ],
+  "subtotal": "645.34",
+  "tax": "64.53",
+  "total": "709.87",
+  "payment_method": "Contactless card"
+}

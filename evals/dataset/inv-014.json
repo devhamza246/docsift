@@ -1,0 +1,49 @@
+{
+  "vendor": "Thistledown Office Supply",
+  "customer": "Tidewater Cycle Co.",
+  "invoice_number": "INV-2026-4126",
+  "issue_date": "2026-07-23",
+  "due_date": "2026-08-22",
+  "currency": "CHF",
+  "line_items": [
+    {
+      "description": "Staff training workshop",
+      "quantity": 13,
+      "unit_price": "442.48",
+      "amount": "5752.24"
+    },
+    {
+      "description": "Freight forwarding, pallet consolidation to regional depot",
+      "quantity": 7,
+      "unit_price": "1224.37",
+      "amount": "8570.59"
+    },
+    {
+      "description": "Packaging materials and labels",
+      "quantity": 9,
+      "unit_price": "878.93",
+      "amount": "7910.37"
+    },
+    {
+      "description": "Custom report design and layout",
+      "quantity": "8.5",
+      "unit_price": "637.63",
+      "amount": "5419.86"
+    },
+    {
+      "description": "Cloud hosting, production cluster",
+      "quantity": 10,
+      "unit_price": "1703.43",
+      "amount": "17034.30"
+    },
+    {
+      "description": "Technical support retainer",
+      "quantity": "14.5",
+      "unit_price": "1017.18",
+      "amount": "14749.11"
+    }
+  ],
+  "subtotal": "59436.47",
+  "tax": "11292.93",
+  "total": "70729.40"
+}

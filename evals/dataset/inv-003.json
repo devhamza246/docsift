@@ -1,0 +1,25 @@
+{
+  "vendor": "Starling Harbor Freight Co.",
+  "customer": "Dunmere Holdings Ltd",
+  "invoice_number": "INV-2026-4424",
+  "issue_date": "2026-08-30",
+  "due_date": "2026-09-13",
+  "currency": "GBP",
+  "line_items": [
+    {
+      "description": "Software licence, 25 seats",
+      "quantity": "18.5",
+      "unit_price": "438.99",
+      "amount": "8121.32"
+    },
+    {
+      "description": "Freight forwarding, pallet consolidation to regional depot",
+      "quantity": 19,
+      "unit_price": "1296.61",
+      "amount": "24635.59"
+    }
+  ],
+  "subtotal": "32756.91",
+  "tax": "3275.69",
+  "total": "36032.60"
+}

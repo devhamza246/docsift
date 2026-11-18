@@ -1,0 +1,53 @@
+{
+  "merchant": "Windlass Outdoor Supply",
+  "date": "2025-01-29",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Almond croissant",
+      "quantity": 4,
+      "unit_price": "69.78",
+      "amount": "279.12"
+    },
+    {
+      "description": "Phone charging cable, braided 2m",
+      "quantity": 1,
+      "unit_price": "71.07",
+      "amount": "71.07"
+    },
+    {
+      "description": "Lentil soup with rye bread",
+      "quantity": 2,
+      "unit_price": "78.88",
+      "amount": "157.76"
+    },
+    {
+      "description": "Cordless drill battery, 18V replacement pack with charger",
+      "quantity": 1,
+      "unit_price": "117.14",
+      "amount": "117.14"
+    },
+    {
+      "description": "Garden twine, 50m",
+      "quantity": 1,
+      "unit_price": "50.96",
+      "amount": "50.96"
+    },
+    {
+      "description": "Batteries AA, 12 pack",
+      "quantity": 1,
+      "unit_price": "91.85",
+      "amount": "91.85"
+    },
+    {
+      "description": "Wood screws, assorted tub",
+      "quantity": 4,
+      "unit_price": "92.45",
+      "amount": "369.80"
+    }
+  ],
+  "subtotal": "1137.70",
+  "tax": "216.16",
+  "total": "1353.86",
+  "payment_method": "Debit card"
+}

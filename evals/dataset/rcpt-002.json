@@ -1,0 +1,41 @@
+{
+  "merchant": "Goldfinch Pharmacy",
+  "date": "2026-01-26",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Sourdough loaf, seeded",
+      "quantity": 2,
+      "unit_price": "69.46",
+      "amount": "138.92"
+    },
+    {
+      "description": "Wood screws, assorted tub",
+      "quantity": 3,
+      "unit_price": "25.25",
+      "amount": "75.75"
+    },
+    {
+      "description": "Gel pen set (6 pack)",
+      "quantity": 2,
+      "unit_price": "18.15",
+      "amount": "36.30"
+    },
+    {
+      "description": "Potting compost, 40 litre bag",
+      "quantity": 1,
+      "unit_price": "111.21",
+      "amount": "111.21"
+    },
+    {
+      "description": "Lentil soup with rye bread",
+      "quantity": 4,
+      "unit_price": "42.36",
+      "amount": "169.44"
+    }
+  ],
+  "subtotal": "531.62",
+  "tax": "26.58",
+  "total": "558.20",
+  "payment_method": "Debit card"
+}

@@ -1,0 +1,31 @@
+{
+  "vendor": "Saltmarsh Interiors",
+  "customer": "Alderwick Community Trust",
+  "invoice_number": "2026/323",
+  "issue_date": "2026-04-26",
+  "due_date": "2026-05-10",
+  "currency": "CAD",
+  "line_items": [
+    {
+      "description": "Consulting services, workflow audit",
+      "quantity": 12,
+      "unit_price": "659.26",
+      "amount": "7911.12"
+    },
+    {
+      "description": "Staff training workshop",
+      "quantity": 16,
+      "unit_price": "1811.04",
+      "amount": "28976.64"
+    },
+    {
+      "description": "Annual maintenance plan, premium tier",
+      "quantity": "12.5",
+      "unit_price": "2025.20",
+      "amount": "25315.00"
+    }
+  ],
+  "subtotal": "62202.76",
+  "tax": "4789.61",
+  "total": "66992.37"
+}

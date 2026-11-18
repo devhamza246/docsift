@@ -1,0 +1,41 @@
+{
+  "merchant": "Harbourlight Bakery",
+  "date": "2026-09-12",
+  "currency": "EUR",
+  "line_items": [
+    {
+      "description": "Almond croissant",
+      "quantity": 3,
+      "unit_price": "12.55",
+      "amount": "37.65"
+    },
+    {
+      "description": "Vitamin C tablets",
+      "quantity": 2,
+      "unit_price": "57.23",
+      "amount": "114.46"
+    },
+    {
+      "description": "Garden twine, 50m",
+      "quantity": 2,
+      "unit_price": "95.82",
+      "amount": "191.64"
+    },
+    {
+      "description": "Wood screws, assorted tub",
+      "quantity": 2,
+      "unit_price": "41.19",
+      "amount": "82.38"
+    },
+    {
+      "description": "Phone charging cable, braided 2m",
+      "quantity": 4,
+      "unit_price": "100.59",
+      "amount": "402.36"
+    }
+  ],
+  "subtotal": "828.49",
+  "tax": "82.85",
+  "total": "911.34",
+  "payment_method": "Visa"
+}
