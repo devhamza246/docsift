@@ -15,7 +15,6 @@ PROMPT_TITLE = "New here? Take the 1-minute guided walkthrough"
 SUBMITTED = "sample_or_upload_submitted"
 RESULT_SHOWN = "result_shown"
 REVIEW_SAVED = "review_item_saved"
-HISTORY_OPENED = "history_opened"
 
 # mode: "prompt" (first visit), "active", "dismissed", "done"
 MODES = ("prompt", "active", "dismissed", "done")
@@ -77,6 +76,7 @@ def init(state) -> None:
     state.setdefault("guide_mode", "prompt")
     state.setdefault("guide_step", 0)
     state.setdefault("guide_events", set())
+    state.setdefault("guide_max", 0)  # furthest step reached; ticks show only for steps already passed
 
 
 def current_step(state) -> int:
@@ -84,9 +84,15 @@ def current_step(state) -> int:
     return clamp(state["guide_step"])
 
 
+def _set_step(state, step: int) -> None:
+    state["guide_step"] = clamp(step)
+    state["guide_max"] = max(state.get("guide_max", 0), state["guide_step"])
+
+
 def _reset(state, step: int) -> None:
     state["guide_mode"] = "active"
-    state["guide_step"] = step
+    state["guide_max"] = 0
+    _set_step(state, step)
     state["guide_events"] = set()  # earlier events must not complete later steps
 
 
@@ -112,18 +118,27 @@ def finish(state) -> None:
 
 
 def back(state) -> None:
-    state["guide_step"] = clamp(current_step(state) - 1)
+    _set_step(state, current_step(state) - 1)
 
 
 def next(state) -> None:  # noqa: A001
-    state["guide_step"] = clamp(current_step(state) + 1)
+    _set_step(state, current_step(state) + 1)
 
 
 def record_event(state, event: str) -> None:
     init(state)
     state["guide_events"] = set(state["guide_events"]) | {event}
     if state["guide_mode"] == "active":
-        state["guide_step"] = auto_advance({event}, state["guide_step"])
+        _set_step(state, auto_advance({event}, state["guide_step"]))
+
+
+def clear_result(state) -> None:
+    state.pop("guide_result", None)
+
+
+def tick_shown(state, step: int) -> bool:
+    ev = STEPS[step].event
+    return bool(ev) and ev in state.get("guide_events", ()) and step < state.get("guide_max", 0)
 
 
 def record_result(state, status: str, review_count: int, cost, latency_ms) -> None:
@@ -159,8 +174,13 @@ def step_text(step: int, result: dict | None) -> tuple[str, str]:
             "Checks and scores are what let the system say which values to trust.",
         )
     if step == 3:
-        if not result or not result.get("status"):
+        if not result:
             return ("No result yet. Go back to step 2 and run a sample.", "The result is where the evidence lives.")
+        if not result.get("status"):
+            return (
+                "The document finished with a status this guide does not recognise. Read the result below the tabs.",
+                "The result view always shows what the system actually did.",
+            )
         parts = [STATUS_EXPLAIN[result["status"]]]
         n = result.get("review_count", 0)
         parts.append(f"{n} field{'s' if n != 1 else ''} sent to review.")
@@ -175,8 +195,23 @@ def step_text(step: int, result: dict | None) -> tuple[str, str]:
             parts.append("This document: " + ", ".join(bits) + ".")
         return " ".join(parts), "A value with a quote and a confidence can be checked in seconds."
     if step == 4:
-        n = (result or {}).get("review_count", 0)
-        if result and result.get("status") and n > 0:
+        r = result or {}
+        n, status = r.get("review_count", 0), r.get("status", "")
+        if not result:
+            return ("No result yet. Go back to step 2 and run a sample.", "Review items come from a processed document.")
+        if status in ("failed", "unsupported"):
+            return (
+                "This document was not processed into fields, so there is nothing to review: the review queue only "
+                "holds uncertain fields from documents that were read. Go back, or try the scanned receipt sample.",
+                "Unsupported or unreadable files are reported plainly instead of being guessed at.",
+            )
+        if not status:
+            return (
+                "This guide does not recognise the status, so it cannot say what needs review. Try the scanned "
+                "receipt sample.",
+                "The result view always shows what the system actually did.",
+            )
+        if n > 0:
             return (
                 f"{n} field{'s' if n != 1 else ''} need{'' if n != 1 else 's'} a person. Open the Review queue "
                 "tab, compare with the document preview, correct one value and press Save.",
@@ -190,9 +225,15 @@ def step_text(step: int, result: dict | None) -> tuple[str, str]:
         )
     return (
         "Open the History tab to see every recent document with its cost. "
-        f"Measured on 40 synthetic documents: {MEASURED_ACCURACY} field accuracy.",
-        "See the project README for how it was measured and the caveats.",
+        f"Measured on 40 synthetic documents: {MEASURED_ACCURACY} scalar-field accuracy after one tuning round "
+        "(see the README for the caveats).",
+        "Accuracy is measured on a labelled test set, not claimed.",
     )
+
+
+def review_ready(result: dict | None) -> bool:
+    r = result or {}
+    return bool(r.get("review_count")) and r.get("status") in ("needs_review", "saved", "reviewed")
 
 
 def pick_receipt(state) -> None:
@@ -226,16 +267,15 @@ def render_guide(slot, interactive: bool = True) -> None:
         st.progress((step + 1) / N)
         st.markdown(f"**{STEPS[step].title}**")
         instruction, why = step_text(step, state.get("guide_result"))
-        st.write(instruction)
+        st.markdown(instruction.replace("$", "\\$"))
         st.caption(f"Why this matters: {why}")
-        ev = STEPS[step].event
-        if ev and ev in state["guide_events"] and step < N - 1:
+        if tick_shown(state, step):
             st.caption("Done: this step is complete.")
         if not interactive:
             return
         if step == 5:
             st.link_button(SOURCE_LINK_TEXT, SOURCE_URL)
-        if step == 4 and not (state.get("guide_result") or {}).get("review_count"):
+        if step == 4 and not review_ready(state.get("guide_result")):
             st.button("Switch to the scanned receipt sample", key="guide_receipt", on_click=pick_receipt, args=(state,))
         cols = st.columns([1, 1, 1, 3])
         cols[0].button("Back", key="guide_back", disabled=step == 0, on_click=back, args=(state,))

@@ -56,7 +56,6 @@ def test_events_never_move_backwards_or_past_end():
     guide.restart(st)
     st["guide_step"] = 5
     guide.record_event(st, guide.SUBMITTED)
-    guide.record_event(st, guide.HISTORY_OPENED)
     assert st["guide_step"] == 5
     assert guide.auto_advance({guide.SUBMITTED}, 5) == 5
     assert guide.auto_advance({guide.SUBMITTED}, 1) == 2
@@ -119,6 +118,8 @@ def test_readme_matches_measured_accuracy():
     readme = (ROOT / "README.md").read_text()
     results = readme.split("## Results", 1)[1].split("\n## ", 1)[0]
     assert f"{guide.MEASURED_ACCURACY} (320/321)" in results
+    assert f"{guide.MEASURED_ACCURACY} scalar-field accuracy after one tuning round" in readme
+    assert guide.step_text(5, None)[0].count(f"{guide.MEASURED_ACCURACY} scalar-field accuracy after one tuning round") == 1
 
 
 # ---- samples ----
@@ -260,3 +261,93 @@ def test_receipt_button_preselects_sample(app_test, stub, monkeypatch):
     btn(at, "guide_next").click().run()
     btn(at, "guide_receipt").click().run()
     assert at.session_state["sample_pick"] == "receipt"
+
+
+def test_step5_branches_by_status():
+    failed, _ = guide.step_text(4, {"status": "failed", "review_count": 0})
+    unsup, _ = guide.step_text(4, {"status": "unsupported", "review_count": 0})
+    for t in (failed, unsup):
+        assert "not processed" in t and "nothing to review" in t and "That is the goal" not in t
+    saved, _ = guide.step_text(4, {"status": "saved", "review_count": 0})
+    assert "That is the goal" in saved
+    weird, _ = guide.step_text(4, {"status": "", "review_count": 0})
+    assert "That is the goal" not in weird and "does not recognise" in weird
+    assert "No result yet" in guide.step_text(4, None)[0]
+
+
+def test_tick_only_for_steps_already_passed():
+    st = {}
+    guide.restart(st)
+    guide.record_event(st, guide.SUBMITTED)  # step 1 not reached yet
+    guide.next(st)
+    assert not guide.tick_shown(st, 1)
+    guide.next(st)
+    guide.back(st)  # step 1 again, but now passed through
+    assert guide.tick_shown(st, 1)
+    guide.restart(st)
+    assert not guide.tick_shown(st, 1)
+
+
+# ---- failure paths through the app ----
+
+@pytest.mark.parametrize("code", [413, 415, 422, 429, 503])
+def test_upload_errors_keep_guide_on_step_2(app_test, stub, code):
+    stub.set("POST", "/documents", status=code, json={"detail": "nope"})
+    at = fresh(app_test)
+    btn(at, "guide_start").click().run()
+    btn(at, "use_sample").click().run()
+    assert not at.exception
+    assert "step 2 of 6" in step_line(at)
+    assert guide.SUBMITTED not in at.session_state["guide_events"]
+    assert len(at.error) + len(at.warning) >= 1
+
+
+@pytest.mark.parametrize("status,phrase", [
+    ("failed", "could not be processed"), ("unsupported", "not an invoice, receipt or service agreement"),
+])
+def test_failed_and_unsupported_results_advance_to_step_4(app_test, stub, monkeypatch, status, phrase):
+    poll_fast(monkeypatch, stub)
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status=status, extraction=None, status_reason="why"))
+    at = fresh(app_test)
+    btn(at, "guide_start").click().run()
+    btn(at, "use_sample").click().run()
+    assert not at.exception and "step 4 of 6" in step_line(at)
+    assert phrase in texts(at)
+    btn(at, "guide_next").click().run()
+    t = texts(at)
+    assert "not processed into fields" in t and "That is the goal" not in t
+    assert btn(at, "guide_receipt") and btn(at, "guide_back") and btn(at, "guide_next")
+
+
+def test_unknown_status_never_echoed_in_guide(app_test, stub, monkeypatch):
+    # an unknown status is not terminal for the poller, so it times out; the guide must not echo it and keeps Next
+    poll_fast(monkeypatch, stub)
+    monkeypatch.setattr(views, "POLL_MAX", 0.05)
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="weird<b>x</b>"))
+    at = fresh(app_test)
+    btn(at, "guide_start").click().run()
+    btn(at, "use_sample").click().run()
+    assert not at.exception
+    assert "step 3 of 6" in step_line(at) and btn(at, "guide_next")
+    assert not any("weird" in c.value for c in at.caption)
+    assert not any("weird" in m.value for m in at.markdown)
+
+
+def test_unrecognised_status_in_result_state_shows_safe_fallback(app_test):
+    at = app_test()
+    at.session_state["guide_mode"] = "active"
+    at.session_state["guide_step"] = 3
+    guide.record_result(at.session_state, "weird<b>x</b>", 2, "0.1", 5)
+    at.run()
+    assert "does not recognise" in texts(at) and "weird" not in texts(at) and btn(at, "guide_next")
+
+
+def test_new_submission_clears_previous_result(app_test, stub, monkeypatch):
+    poll_fast(monkeypatch, stub)
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extraction={"fields": {}, "issues": []}))
+    at = fresh(app_test)
+    btn(at, "use_sample").click().run()
+    assert at.session_state["guide_result"]["status"] == "saved"
+    stub.set("POST", "/documents", status=503, json={"detail": "x"})
+    btn(at, "use_sample").click().run()
+    assert "guide_result" not in at.session_state

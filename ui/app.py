@@ -121,6 +121,7 @@ def wait_for(doc_id: str) -> dict | None:
 
 def submit_upload(name: str, data: bytes, mime: str | None) -> None:
     """Shared by user uploads and bundled samples: POST, then arm polling for the result."""
+    guide.clear_result(st.session_state)
     try:
         res = api.upload(name, data, mime)
     except api.ApiError as e:
@@ -244,7 +245,6 @@ def review_item(it: dict) -> None:
 
 def history_tab() -> None:
     if st.button("Refresh", key="history_refresh"):
-        guide.record_event(st.session_state, guide.HISTORY_OPENED)
         st.rerun()
     try:
         docs = api.list_documents()
@@ -258,7 +258,6 @@ def history_tab() -> None:
     labels = {d["id"]: views.safe_md(f"{d.get('original_name') or ''} ({d.get('created_at', '')})") for d in docs}
     pick = st.selectbox("View a document", [None, *labels], format_func=lambda i: "Select..." if i is None else labels[i])
     if pick:
-        guide.record_event(st.session_state, guide.HISTORY_OPENED)
         try:
             show_result(api.get_document(pick))
         except api.ApiError as e:
@@ -267,9 +266,9 @@ def history_tab() -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Docsift", layout="wide")
-    head, btn = st.columns([5, 1])
+    head, btn = st.columns([6, 1])
     head.title("Docsift")
-    btn.button("Guided walkthrough", key="guide_open", on_click=guide.restart, args=(st.session_state,))
+    btn.button("Guide", key="guide_open", help="Guided walkthrough", on_click=guide.restart, args=(st.session_state,))
     slot = st.empty()
     up, rev, hist = st.tabs(["Upload", "Review queue", "History"])
     with up:

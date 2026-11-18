@@ -35,7 +35,7 @@ Document types: invoice, receipt, service agreement. Language: English.
 The Streamlit UI opens with a short guided walkthrough for first-time visitors. It follows what you do: pick a document,
 watch it process, read the result, correct a field in the review queue, then see the numbers. Three bundled synthetic
 sample documents (an invoice, a scanned receipt and a service agreement) can be run in one click, so nothing has to be
-uploaded. The "Guided walkthrough" button at the top of the page reopens it at any time.
+uploaded. The "Guide" button at the top of the page reopens it at any time.
 
 ```mermaid
 flowchart LR
