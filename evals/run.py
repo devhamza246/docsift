@@ -1,0 +1,296 @@
+"""Eval runner: python -m evals.run --mode live|replay [--limit N] [--types a,b] [--ids x,y] [--out PATH]
+
+Runs the real pipeline (`process_document`) over the labelled dataset against a dedicated database
+(`docsift_eval`, never the app database) and writes per-document scores, usage, cost and latency.
+
+  replay  ReplayClient over evals/recordings: free, offline, byte-deterministic output.
+  live    AnthropicClient wrapped in RecordingClient: REAL MONEY, refreshes the recordings.
+"""
+
+import argparse
+import hashlib
+import json
+import secrets
+import sys
+import uuid
+from collections.abc import Callable
+from contextlib import contextmanager
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from sqlalchemy import create_engine, func, select, text
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.orm import Session
+
+from app import storage
+from app.config import get_settings
+from app.db import Base
+from app.llm.client import AnthropicClient, LLMClient, LLMError, RecordingClient, ReplayClient
+from app.models import Document, Extraction, Usage
+from app.pipeline.run import process_document
+from evals.metrics import score_document
+
+EVALS_DIR = Path(__file__).resolve().parent
+BACKEND_DIR = EVALS_DIR.parent / "backend"
+DATASET_DIR = EVALS_DIR / "dataset"
+REAL_DIR = DATASET_DIR / "real"
+RECORDINGS_DIR = EVALS_DIR / "recordings"
+RESULTS_DIR = EVALS_DIR / "results"
+EVAL_DB = "docsift_eval"
+DEFAULT_MAX_USD = 3.00
+# Rough per-document spend used ONLY for the pre-run estimate (text: Haiku, sometimes escalated; scan: Sonnet vision).
+EST_USD = {"text": 0.005, "vision": 0.03}
+UNCAPPED_USD = 1e12
+
+
+# --- database --------------------------------------------------------------------------------
+
+
+def eval_database_url() -> URL:
+    """The app URL with the database swapped for docsift_eval. Refuses when that IS the app database."""
+    app_url = make_url(get_settings().database_url)
+    if app_url.database == EVAL_DB:
+        raise RuntimeError(f"refusing to run: the app database is already named {EVAL_DB!r}")
+    return app_url.set(database=EVAL_DB)
+
+
+def _ensure_database(url: URL) -> None:
+    admin = create_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    try:
+        with admin.connect() as conn:
+            if not conn.execute(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": url.database}).scalar():
+                conn.execute(text(f'CREATE DATABASE "{url.database}"'))
+    finally:
+        admin.dispose()
+
+
+def _migrate(url: URL) -> None:
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "app" / "migrations"))
+    cfg.set_main_option("sqlalchemy.url", url.render_as_string(hide_password=False).replace("%", "%%"))
+    command.upgrade(cfg, "head")
+
+
+def _prepare_database():
+    url = eval_database_url()
+    assert url.database == EVAL_DB
+    _ensure_database(url)
+    _migrate(url)
+    engine = create_engine(url, pool_pre_ping=True)
+    tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
+    with Session(engine) as s:
+        assert s.scalar(text("SELECT current_database()")) == EVAL_DB
+        s.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+        s.commit()
+    return engine
+
+
+@contextmanager
+def _eval_settings():
+    """Bypass the product's daily spend cap for this process only (the eval has its own --max-usd)."""
+    settings = get_settings()
+    old = settings.daily_spend_cap_usd
+    settings.daily_spend_cap_usd = UNCAPPED_USD
+    try:
+        yield settings
+    finally:
+        settings.daily_spend_cap_usd = old
+
+
+# --- dataset ---------------------------------------------------------------------------------
+
+
+def load_dataset(dataset_dir: Path = DATASET_DIR, real_dir: Path | None = REAL_DIR) -> tuple[list[dict], str]:
+    """Manifest entries (with absolute file/truth paths and a forced source) and a hash of the manifests."""
+    entries: list[dict] = []
+    digest = hashlib.sha256()
+    for directory, source in ((dataset_dir, "synthetic"), (real_dir, "real")):
+        if directory is None:
+            continue
+        manifest = Path(directory) / "manifest.json"
+        if not manifest.exists():
+            continue
+        raw = manifest.read_bytes()
+        digest.update(source.encode() + b"\0" + raw)
+        for e in json.loads(raw):
+            entries.append({**e, "source": source, "_file": Path(directory) / e["file"], "_truth": Path(directory) / e["truth"]})
+    return entries, digest.hexdigest()
+
+
+def _select(entries: list[dict], limit: int | None, types: set[str] | None, ids: set[str] | None) -> list[dict]:
+    out = [e for e in entries if (not types or e["type"] in types) and (not ids or e["id"] in ids)]
+    return out[:limit] if limit else out
+
+
+# --- one document ----------------------------------------------------------------------------
+
+
+class _Tracking:
+    """Wraps the client to remember why a call failed (the product hides the reason from users)."""
+
+    def __init__(self, inner: LLMClient):
+        self.inner, self.error = inner, None
+
+    def complete(self, **kw):
+        try:
+            return self.inner.complete(**kw)
+        except Exception as exc:
+            self.error = str(exc) if isinstance(exc, LLMError) else f"{type(exc).__name__}: {exc}"
+            raise
+
+
+def _run_one(engine, entry: dict, client: _Tracking, threshold: float) -> dict:
+    data = entry["_file"].read_bytes()
+    truth = json.loads(entry["_truth"].read_text(encoding="utf-8"))
+    key = f"evals/{secrets.token_hex(8)}/{entry['id']}.pdf"
+    client.error = None
+    storage.put(key, data)
+    try:
+        with Session(engine) as session:
+            doc = Document(
+                s3_key=key, sha256=hashlib.sha256(entry["id"].encode() + data).hexdigest(),
+                original_name=Path(entry["file"]).name, status="queued",
+            )
+            session.add(doc)
+            session.commit()
+            doc_id: uuid.UUID = doc.id
+            process_document(doc_id, llm=client, session=session, final_attempt=True)
+        with Session(engine) as session:
+            doc = session.get(Document, doc_id)
+            extraction = session.scalars(select(Extraction).where(Extraction.document_id == doc_id)).first()
+            usage = session.execute(
+                select(
+                    func.coalesce(func.sum(Usage.cost_usd), 0), func.coalesce(func.sum(Usage.latency_ms), 0),
+                    func.coalesce(func.sum(Usage.input_tokens), 0), func.coalesce(func.sum(Usage.output_tokens), 0),
+                ).where(Usage.document_id == doc_id)
+            ).one()
+            status, doc_type, pages, is_scanned = doc.status, doc.type, doc.pages, doc.is_scanned
+            fields = extraction.fields if extraction else None
+            model, escalated = (extraction.model, extraction.escalated) if extraction else (None, False)
+    finally:
+        storage.delete_prefix(key.rsplit("/", 1)[0] + "/")
+    scanned = is_scanned if pages is not None else bool(entry.get("scanned"))
+    doc_score = score_document(entry["type"], truth, fields, status, threshold)
+    cost = Decimal(usage[0])
+    return {
+        "id": entry["id"],
+        "source": entry["source"],
+        "type_expected": entry["type"],
+        "type_pred": doc_type,
+        "status": status,
+        "error": client.error if status == "failed" else None,
+        "escalated": bool(escalated),
+        "model": model,
+        "path": "vision" if scanned else "text",
+        "fields": [f.to_dict() for f in doc_score.fields],
+        "line_item_f1": doc_score.line_item_f1,
+        "cost_usd": format(cost, "f"),
+        "latency_ms": int(usage[1]),
+        "input_tokens": int(usage[2]),
+        "output_tokens": int(usage[3]),
+    }
+
+
+# --- the run ---------------------------------------------------------------------------------
+
+
+def run_eval(
+    *, mode: str, recordings_dir: Path = RECORDINGS_DIR, out: Path | None = None, limit: int | None = None,
+    types: set[str] | None = None, ids: set[str] | None = None, max_usd: float = DEFAULT_MAX_USD,
+    client: LLMClient | None = None, dataset_dir: Path = DATASET_DIR, real_dir: Path | None = REAL_DIR,
+    log: Callable[..., None] = print,
+) -> dict:
+    """Run the dataset through the pipeline. `client` overrides the mode's default client (tests)."""
+    if mode not in ("live", "replay"):
+        raise ValueError(f"unknown mode {mode!r}")
+    settings = get_settings()
+    entries, manifest_hash = load_dataset(dataset_dir, real_dir)
+    selected = _select(entries, limit, types, ids)
+    if client is None:
+        if mode == "live":
+            if not settings.anthropic_api_key:
+                raise SystemExit(_no_key())
+            client = RecordingClient(AnthropicClient(settings.anthropic_api_key), recordings_dir)
+        else:
+            client = ReplayClient(recordings_dir)
+    if mode == "live":
+        est = sum(EST_USD["vision" if e.get("scanned") else "text"] for e in selected)
+        log(f"LIVE run: {len(selected)} documents, rough estimate ${est:.2f} (real money); "
+            f"spend cap --max-usd ${max_usd:.2f}; recordings refreshed in {recordings_dir}")
+    tracked = _Tracking(client)
+    results: list[dict] = []
+    not_run: list[str] = []
+    spent = Decimal(0)
+    aborted, reason = False, None
+    engine = _prepare_database()
+    try:
+        with _eval_settings():
+            for n, entry in enumerate(selected):
+                res = _run_one(engine, entry, tracked, settings.review_threshold)
+                results.append(res)
+                spent += Decimal(res["cost_usd"])
+                log(f"[{n + 1}/{len(selected)}] {res['id']} {res['status']} ${res['cost_usd']}")
+                if mode == "live" and spent > Decimal(str(max_usd)):
+                    aborted, reason = True, f"cumulative cost ${spent} exceeded --max-usd ${max_usd}"
+                    not_run = [e["id"] for e in selected[n + 1:]]
+                    log(f"ABORTED: {reason}")
+                    break
+    finally:
+        engine.dispose()
+    result: dict = {
+        "mode": mode,
+        "models": {"haiku": settings.haiku_model, "sonnet": settings.sonnet_model},
+        "review_threshold": settings.review_threshold,
+        "dataset_manifest_sha256": manifest_hash,
+        "database": EVAL_DB,
+        "selection": {"limit": limit, "types": sorted(types) if types else None, "ids": sorted(ids) if ids else None},
+        "aborted": aborted,
+        "abort_reason": reason,
+        "not_run": not_run,
+        "missing_recordings": sum(1 for d in results if "no recording" in (d["error"] or "")),
+        "cost_usd_total": format(spent, "f"),
+        "documents": results,
+    }
+    if mode == "live":
+        result["timestamp"] = datetime.now(UTC).isoformat(timespec="seconds")
+        result["max_usd"] = max_usd
+    if out is not None:
+        out = Path(out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return result
+
+
+def _no_key() -> str:
+    msg = "live mode needs ANTHROPIC_API_KEY (set it in the environment or backend/.env); refusing to start."
+    print(msg, file=sys.stderr)
+    return 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m evals.run", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    ap.add_argument("--mode", choices=["live", "replay"], required=True)
+    ap.add_argument("--limit", type=int, help="run only the first N selected documents")
+    ap.add_argument("--types", help="comma-separated: invoice,receipt,agreement")
+    ap.add_argument("--ids", help="comma-separated document ids")
+    ap.add_argument("--out", type=Path, help="default evals/results/<mode>.json")
+    ap.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="live mode spend cap (default 3.00)")
+    args = ap.parse_args(argv)
+    types = {t.strip() for t in args.types.split(",") if t.strip()} if args.types else None
+    ids = {t.strip() for t in args.ids.split(",") if t.strip()} if args.ids else None
+    if args.mode == "live" and not get_settings().anthropic_api_key:
+        raise SystemExit(_no_key())
+    out = args.out or RESULTS_DIR / f"{args.mode}.json"
+    result = run_eval(mode=args.mode, out=out, limit=args.limit, types=types, ids=ids, max_usd=args.max_usd)
+    print(f"wrote {out} ({len(result['documents'])} documents, cost ${result['cost_usd_total']})")
+    if result["missing_recordings"]:
+        print(f"WARNING: {result['missing_recordings']} documents had no recording and are scored as failed", file=sys.stderr)
+    return 3 if result["aborted"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,64 @@
+# Docsift evals
+
+The headline numbers for Docsift (field-level accuracy, cost per document) come from this harness. It runs the
+real pipeline (`process_document`) over a labelled dataset and compares the stored fields with the truth.
+
+## Commands (from the repo root)
+
+| Command | What it does |
+|---|---|
+| `make eval-replay` (alias `make eval`) | Replays recorded model responses from `evals/recordings/`. Free, offline, byte-deterministic. Writes `evals/results/replay.json`. |
+| `make eval-live` | **Spends real money.** Calls the Anthropic API, refreshes `evals/recordings/`, writes `evals/results/live.json`. Needs `ANTHROPIC_API_KEY`; refuses to start without it (exit 2). Prints a rough estimate first and aborts when cumulative cost exceeds `--max-usd` (default 3.00). |
+| `make eval-report` | Prints markdown tables for every file in `evals/results/` and writes `evals/results/report.md`. |
+| `python -m evals.generator` | Regenerates the synthetic dataset (see `evals/generator`). |
+
+Direct use: `cd backend && PYTHONPATH=.. .venv/bin/python -m evals.run --mode replay --types invoice --limit 5 --out /tmp/x.json`
+(`--ids a,b` selects documents by id; `--limit` applies after the filters, in manifest order).
+`python -m evals.report [results.json ...] [--md PATH]` accepts results from either mode, including aborted runs.
+
+The runner uses its own database, `docsift_eval` (created, migrated and truncated at start), and never the app
+database. It overrides the daily spend cap for its own process only, uploads each PDF under `evals/<random>/` in
+object storage and deletes that prefix afterwards. Recordings are keyed by model, stage, prompt and content, so
+replay only works while prompts, models and documents are unchanged; otherwise the document is reported as failed
+with `no recording for key ...` (counted, listed, never a crash). Re-run `make eval-live` after changing prompts.
+
+## Dataset and truth format
+
+`evals/dataset/manifest.json` lists `{id, type, source, scanned, template, file, truth}` per document.
+Each truth file is JSON whose keys are the schema field names (`backend/app/schemas`): amounts are decimal
+strings (`"2314.10"`), dates ISO (`"2026-02-06"`), `parties` a list of strings, `quantity` an int or a decimal
+string, `line_items` a list of `{description, quantity, unit_price, amount}`. A field absent from the truth (or
+`null`) means the document does not state it.
+
+## Metrics
+
+Scalar fields are every schema field except `line_items`. Comparison is exact and deterministic; **no LLM grades anything.**
+
+- Strings: casefold, collapse whitespace, strip punctuation at the edges. Amounts: equal within 0.005. Dates: ISO equality.
+  Currency: casefold equality. `list_str`: equal as sets of normalised strings. Both null: correct. One null: wrong.
+- **Accuracy** = correct scalar fields / all scalar fields. Failed and unsupported documents score every field wrong
+  (never skipped), and are counted in the status table.
+- **Line-item F1**: a predicted row matches an expected row (greedy, one-to-one) when the descriptions are at least 85
+  similar (rapidfuzz ratio on normalised text) and the amounts match; precision, recall and F1 over rows. Both empty: 1.0.
+- **Accepted** field: the stored field has `review == False` and a non-null value, i.e. the product saved it without a human.
+  **Auto-accepted precision** = correct accepted / accepted. **Coverage** = accepted / fields whose truth or prediction is
+  non-null (null/null fields count as correct for accuracy but are excluded here).
+- **Review-adjusted accuracy** counts fields sent to review as correct, because a reviewer fixes them. It is reported
+  separately, labelled, and is never the headline.
+- Classification accuracy, escalation rate, status counts, cost (mean/p50/p95) and latency (p50/p95, nearest-rank) by path
+  (`text` or `vision`), and the 10 worst documents with expected vs actual values for every wrong field.
+
+## Real documents
+
+Put real documents in `evals/dataset/real/` (git-ignored, never committed): `<id>.pdf`, `<id>.json` (truth, same format)
+and `manifest.json` in the same format as the synthetic one (the runner sets `source: "real"`; `scanned` is optional).
+The runner and report pick them up automatically; the report's "Real" column reads `n/a` until they exist.
+
+## Honesty rules
+
+1. Synthetic and real results are separate columns everywhere. They are never blended into one number, and the
+   synthetic numbers are not evidence of real-world accuracy.
+2. No LLM grading: truth is generated or hand-labelled, comparison is code.
+3. Failed, unsupported and unrecorded documents score as wrong, not as missing.
+4. Review-adjusted accuracy is always labelled as such and never presented as the model's accuracy.
+5. Replay results are only as fresh as the recordings; the results file records the manifest hash, models and threshold.

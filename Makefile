@@ -1,12 +1,19 @@
 COMPOSE_DEV = docker compose -p docsift-dev -f docker-compose.dev.yml
 
-.PHONY: dev-db down test eval
+.PHONY: dev-db down test eval eval-replay eval-live eval-report
 dev-db:
 	$(COMPOSE_DEV) up -d --wait
 down:
 	$(COMPOSE_DEV) down
 test: dev-db
 	cd backend && .venv/bin/pytest -v
-# Runs the eval harness (added in a later task).
-eval: dev-db
-	cd backend && PYTHONPATH=.. .venv/bin/python -m evals.run
+EVAL = cd backend && PYTHONPATH=.. .venv/bin/python -m
+# Replays recorded model responses: free, offline, deterministic. Writes evals/results/replay.json.
+eval-replay: dev-db
+	$(EVAL) evals.run --mode replay
+# SPENDS REAL MONEY (Anthropic API, capped by --max-usd, default 3.00). Needs ANTHROPIC_API_KEY. Refreshes evals/recordings.
+eval-live: dev-db
+	$(EVAL) evals.run --mode live
+eval-report:
+	$(EVAL) evals.report --md ../evals/results/report.md
+eval: eval-replay
