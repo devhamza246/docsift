@@ -631,7 +631,7 @@ def test_truncated_escalation_keeps_first_pass_for_review(db_session, make_doc):
 
 
 def test_unpriced_model_fails_document_before_any_llm_call(db_session, make_doc, monkeypatch):
-    monkeypatch.setattr(S, "haiku_model", "claude-unknown-9")
+    monkeypatch.setattr(get_settings(), "haiku_model", "claude-unknown-9")
     doc = make_doc(_invoice_pdf())
     llm = FakeClient([CLASSIFY_INVOICE, _invoice_fields()])
     doc = _run(db_session, doc, llm)
@@ -644,8 +644,8 @@ def test_check_pricing_logs_error_for_unpriced_model(monkeypatch, caplog):
 
     from app.llm.pricing import check_pricing
 
-    assert check_pricing(S, logging.getLogger("t")) is True
-    monkeypatch.setattr(S, "sonnet_model", "claude-unknown-9")
+    assert check_pricing(get_settings(), logging.getLogger("t")) is True
+    monkeypatch.setattr(get_settings(), "sonnet_model", "claude-unknown-9")
     with caplog.at_level(logging.ERROR, logger="t"):
-        assert check_pricing(S, logging.getLogger("t")) is False
+        assert check_pricing(get_settings(), logging.getLogger("t")) is False
     assert "claude-unknown-9" in caplog.text
