@@ -65,14 +65,21 @@ class RateLimiter:
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
 
+    def _evict(self, now: float) -> None:
+        """Hard cap on tracked keys: drop expired entries first, then the least recently used."""
+        self._hits = {k: q for k, q in self._hits.items() if q and now - q[-1] < self.WINDOW}
+        excess = len(self._hits) - (self.MAX_KEYS - 1)
+        if excess > 0:
+            oldest = sorted(self._hits, key=lambda k: self._hits[k][-1])[:excess]
+            for k in oldest:
+                del self._hits[k]
+
     def hit(self, key: str) -> int | None:
         """Record a hit. Returns None if allowed, else the Retry-After seconds."""
         now = self._clock()
         with self._lock:
-            if len(self._hits) > self.MAX_KEYS:
-                self._hits = {
-                    k: q for k, q in self._hits.items() if q and now - q[-1] < self.WINDOW
-                }
+            if len(self._hits) >= self.MAX_KEYS and key not in self._hits:
+                self._evict(now)
             q = self._hits.setdefault(key, deque())
             while q and now - q[0] >= self.WINDOW:
                 q.popleft()
@@ -83,6 +90,8 @@ class RateLimiter:
 
 
 def client_ip(request: Request, trust_proxy_headers: bool) -> str:
+    # The first X-Forwarded-For entry is client-controlled unless the proxy that calls us
+    # (the Streamlit UI) OVERWRITES the header with the visitor IP instead of appending to it.
     if trust_proxy_headers:
         cf = request.headers.get("cf-connecting-ip", "").strip()
         if cf:

@@ -74,3 +74,38 @@ def test_session_scope_commits():
 
     with session_scope() as s:
         assert s.bind.url.database == make_url(TEST_DATABASE_URL).database
+
+
+def test_migration_0002_downgrade_upgrade_round_trip():
+    from alembic import command
+    from alembic.config import Config
+    from dbutil import BACKEND_DIR
+
+    url = make_url(TEST_DATABASE_URL).set(database="docsift_migtest2").render_as_string(False)
+    try:
+        ensure_database(url)
+    except Exception as exc:
+        pytest.skip(f"database unavailable: {exc}")
+    try:
+        alembic_upgrade(url)
+        cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+        cfg.set_main_option("script_location", str(BACKEND_DIR / "app" / "migrations"))
+        cfg.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
+
+        def state():
+            eng = create_engine(url)
+            insp = inspect(eng)
+            out = (
+                "reviewer" in {c["name"] for c in insp.get_columns("corrections")},
+                "uq_documents_sha256_active" in {i["name"] for i in insp.get_indexes("documents")},
+            )
+            eng.dispose()
+            return out
+
+        assert state() == (True, True)
+        command.downgrade(cfg, "0001")
+        assert state() == (False, False)
+        command.upgrade(cfg, "head")
+        assert state() == (True, True)
+    finally:
+        drop_database(url)

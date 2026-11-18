@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     rate_limit_per_min: int = 20
     max_upload_mb: int = 5
     max_pages: int = 5
+    max_pending_runs: int = 12
     trust_proxy_headers: bool = False
     haiku_model: str = "claude-haiku-5-5"
     sonnet_model: str = "claude-sonnet-5-5"

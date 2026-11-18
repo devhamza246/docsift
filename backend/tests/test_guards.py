@@ -58,3 +58,22 @@ def test_spend_ok(db_session):
     db_session.add(SpendDay(day=datetime.now(UTC).date(), usd=Decimal(str(get_settings().daily_spend_cap_usd))))
     db_session.commit()
     assert not spend_ok(db_session)
+
+
+def test_rate_limiter_key_cap_evicts_expired_then_oldest():
+    now = [0.0]
+    rl = RateLimiter(5, clock=lambda: now[0])
+    rl.MAX_KEYS = 4
+    for i, k in enumerate("abcd"):
+        now[0] = i
+        rl.hit(k)
+    now[0] = 62  # a, b, c expired (hit at 0,1,2); d (3) still live
+    rl.hit("e")
+    assert set(rl._hits) == {"d", "e"}
+    for k in "fg":
+        now[0] += 1
+        rl.hit(k)
+    assert len(rl._hits) == 4
+    now[0] += 1
+    rl.hit("h")  # nothing expired: oldest key (d) evicted, cap holds
+    assert len(rl._hits) == 4 and "d" not in rl._hits and "h" in rl._hits

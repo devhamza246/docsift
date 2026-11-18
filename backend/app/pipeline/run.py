@@ -4,7 +4,7 @@
 
 import logging
 import math
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
@@ -15,7 +15,7 @@ from app import storage
 from app.config import get_settings
 from app.llm.client import Block, ImageBlock, LLMClient, LLMError, LLMResult, TextBlock, ToolSpec
 from app.llm.pricing import record_usage
-from app.models import Document, Extraction, ReviewItem
+from app.models import Document, Extraction, ReviewItem, SpendDay
 from app.pipeline.confidence import ScoredField, route, score
 from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM
 from app.pipeline.text import PageText, UnreadableDocument, extract_pages, page_count, render_page_png
@@ -308,6 +308,12 @@ def process_document(
         # Redelivered after it already finished (acks_late): never re-run and re-pay. A failed
         # document is terminal too; the way to try again is to upload it again (a new document).
         log.info("document %s already %s; skipping", doc_id, doc.status)
+        return
+    spent = session.get(SpendDay, datetime.now(UTC).date())
+    if spent is not None and float(spent.usd) >= get_settings().daily_spend_cap_usd:
+        # The cap may have been reached while this document waited in the queue: no LLM call.
+        doc.status, doc.status_reason = "failed", "The demo is paused for today (spend cap reached)."
+        session.commit()
         return
     doc.status, doc.status_reason = "processing", None
     session.commit()  # visible to the API before any slow work starts

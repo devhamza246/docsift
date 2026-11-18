@@ -61,6 +61,12 @@ def safe_name(name: str | None) -> str:
     return "upload" if base in ("", ".", "..") else base
 
 
+def pending_count(session: Session) -> int:
+    return session.scalar(
+        select(func.count()).select_from(Document).where(Document.status.in_(("queued", "processing")))
+    )
+
+
 def find_existing(session: Session, sha: str) -> Document | None:
     return session.scalars(
         select(Document).where(Document.sha256 == sha, Document.status != "failed").limit(1)
@@ -90,7 +96,8 @@ def create_app() -> FastAPI:
     async def security_headers(request: Request, call_next):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
-        if response.headers.get("content-type", "").startswith("application/json"):
+        ct = response.headers.get("content-type", "")
+        if ct.startswith("application/json") or request.url.path.endswith("/file"):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -101,7 +108,10 @@ def create_app() -> FastAPI:
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):
         log.exception("unhandled error on %s", request.url.path)
-        return JSONResponse({"detail": "Internal error."}, status_code=500)
+        return JSONResponse(
+            {"detail": "Internal error."}, status_code=500,
+            headers={"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"},
+        )
 
     @app.get("/health")
     def health():
@@ -111,15 +121,13 @@ def create_app() -> FastAPI:
     def status(session: Session = Depends(get_session)):
         s = get_settings()
         spent = float(guards.spend_today(session))
-        pending = session.scalar(
-            select(func.count()).select_from(Document).where(Document.status.in_(("queued", "processing")))
-        )
+        pending = pending_count(session)
         now = datetime.now(UTC)
         reset = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
         return {
             "status": "ok" if spent < s.daily_spend_cap_usd else "demo_paused",
-            "spend_today_usd": round(spent, 6),
-            "cap_usd": s.daily_spend_cap_usd,
+            "spend_today_usd": f"{spent:.6f}",
+            "cap_usd": f"{s.daily_spend_cap_usd:.6f}",
             "resets_at": reset.isoformat(),
             "pending": pending,
         }
@@ -137,6 +145,9 @@ def create_app() -> FastAPI:
         if existing is not None:
             response.status_code = 200
             return {"id": str(existing.id), "duplicate": True}
+
+        if pending_count(session) >= s.max_pending_runs:
+            raise HTTPException(503, "queue_full")
 
         doc_id = uuid.uuid4()
         name = safe_name(file.filename)
@@ -253,14 +264,22 @@ def create_app() -> FastAPI:
 
     @app.post("/review/{item_id}", dependencies=[Depends(rate_limit)])
     def submit_review(item_id: str, body: ReviewBody, request: Request, session: Session = Depends(get_session)):
-        item = session.scalars(
-            select(ReviewItem).where(ReviewItem.id == _parse_uuid(item_id)).with_for_update()
+        iid = _parse_uuid(item_id)
+        doc_id = session.scalar(select(ReviewItem.document_id).where(ReviewItem.id == iid))
+        if doc_id is None:
+            raise HTTPException(404, "Not found.")
+        # Lock order: document first, then the item. Serialises reviewers of one document so
+        # neither overwrites the other's extraction update or miscounts the open items.
+        doc = session.scalars(
+            select(Document).where(Document.id == doc_id).with_for_update().execution_options(populate_existing=True)
         ).first()
-        if item is None:
+        item = session.scalars(
+            select(ReviewItem).where(ReviewItem.id == iid).with_for_update().execution_options(populate_existing=True)
+        ).first()
+        if item is None or doc is None:
             raise HTTPException(404, "Not found.")
         if item.status != "open":
             raise HTTPException(409, "Already reviewed.")
-        doc = session.get(Document, item.document_id)
         kind = FIELD_KINDS.get(doc.type or "", {}).get(item.field)
         if kind is None:
             raise HTTPException(409, "This item cannot be reviewed.")
@@ -268,7 +287,9 @@ def create_app() -> FastAPI:
             value = coerce(doc.type, item.field, kind, body.value)
         except Invalid as e:
             raise HTTPException(422, str(e)) from None
-        ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
+        ex = session.scalars(
+            select(Extraction).where(Extraction.document_id == doc.id).limit(1).execution_options(populate_existing=True)
+        ).first()
         if ex is None:
             raise HTTPException(409, "This item cannot be reviewed.")
         fields = dict(ex.fields)

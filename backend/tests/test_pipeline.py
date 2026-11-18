@@ -501,3 +501,20 @@ def test_task_config():
     t = tasks.process_document_task
     assert t.max_retries == 2 and t.acks_late is True
     assert tasks.celery_app.main == "docsift"
+
+
+def test_worker_skips_llm_when_spend_cap_reached(db_session, make_doc, text_pdf):
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from app.models import SpendDay
+
+    db_session.add(SpendDay(day=datetime.now(UTC).date(), usd=Decimal(str(S.daily_spend_cap_usd))))
+    db_session.commit()
+    doc = make_doc(text_pdf)
+    llm = FakeClient([])
+    _run(db_session, doc, llm)
+    db_session.refresh(doc)
+    assert doc.status == "failed"
+    assert doc.status_reason == "The demo is paused for today (spend cap reached)."
+    assert db_session.scalars(select(Usage)).all() == []

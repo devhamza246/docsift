@@ -141,13 +141,13 @@ def test_spend_cap_returns_503_demo_paused(client, db_session, delay, text_pdf):
     assert r.status_code == 503 and r.json() == {"detail": "demo_paused"}
     delay.assert_not_called()
     s = client.get("/status").json()
-    assert s["status"] == "demo_paused" and s["cap_usd"] == get_settings().daily_spend_cap_usd
+    assert s["status"] == "demo_paused" and s["cap_usd"] == f"{get_settings().daily_spend_cap_usd:.6f}"
 
 
 def test_status_ok_and_pending(client, db_session, text_pdf):
     _upload(client, text_pdf)
     s = client.get("/status").json()
-    assert s["status"] == "ok" and s["pending"] == 1 and s["spend_today_usd"] == 0
+    assert s["status"] == "ok" and s["pending"] == 1 and s["spend_today_usd"] == "0.000000"
     assert s["resets_at"].endswith("00:00:00+00:00")
 
 
@@ -375,3 +375,84 @@ def test_review_rate_limited(client, db_session):
 def test_validation_error_does_not_echo(client):
     r = client.post("/documents")
     assert r.status_code == 422 and isinstance(r.json()["detail"], str)
+
+
+def test_queue_full_503_but_duplicates_free(client, db_session, delay, text_pdf, png_bytes, monkeypatch):
+    monkeypatch.setattr(get_settings(), "max_pending_runs", 1)
+    first = _upload(client, text_pdf)
+    assert first.status_code == 202
+    dup = _upload(client, text_pdf)
+    assert dup.status_code == 200 and dup.json()["duplicate"] is True
+    r = _upload(client, png_bytes)
+    assert r.status_code == 503 and r.json() == {"detail": "queue_full"}
+    assert delay.call_count == 1
+
+
+def test_review_409_without_extraction(client, db_session):
+    d = _doc(db_session, type="invoice", status="needs_review")
+    it = ReviewItem(document_id=d.id, field="total", original={"value": "1"})
+    db_session.add(it)
+    db_session.commit()
+    assert client.post(f"/review/{it.id}", json={"value": "5"}).status_code == 409
+
+
+@pytest.mark.parametrize("field,value", [
+    ("total", "1" * 33), ("currency", "x" * 501),
+    ("line_items", [{"description": "d", "amount": "1"}] * 201),
+    ("line_items", [{"description": "d" * 501, "amount": "1"}]),
+])
+def test_review_input_bounds_422(client, db_session, field, value):
+    _, (it,) = _review_setup(db_session, items=(field,))
+    assert client.post(f"/review/{it.id}", json={"value": value}).status_code == 422
+
+
+def test_review_str_bound(client, db_session):
+    fields = {"term": {"value": None, "confidence": 0.2, "evidence": None, "flags": [], "review": True}}
+    _, (it,) = _review_setup(db_session, "agreement", fields, ("term",))
+    assert client.post(f"/review/{it.id}", json={"value": "x" * 501}).status_code == 422
+    assert client.post(f"/review/{it.id}", json={"value": "x" * 500}).status_code == 200
+
+
+def test_file_and_500_headers(client, text_pdf):
+    i = _upload(client, text_pdf).json()["id"]
+    assert client.get(f"/documents/{i}/file").headers["cache-control"] == "no-store"
+
+    def boom():
+        raise RuntimeError("secret")
+
+    client.app.dependency_overrides[api_main.get_session] = boom
+    r = TestClient(client.app, raise_server_exceptions=False).get("/status")
+    assert r.status_code == 500 and "secret" not in r.text
+    assert r.headers["x-content-type-options"] == "nosniff" and r.headers["cache-control"] == "no-store"
+
+
+def test_concurrent_reviews_on_one_document(db_session, _migrated_engine, delay, store):
+    import threading
+    from sqlalchemy.orm import Session as S
+
+    d, (a, b) = _review_setup(db_session, items=("total", "currency"))
+    app = api_main.create_app()
+    app.state.limiter = RateLimiter(1000)
+
+    def sess():
+        with S(_migrated_engine) as s:
+            yield s
+
+    app.dependency_overrides[api_main.get_session] = sess
+    results = []
+    barrier = threading.Barrier(2)
+
+    def go(item, value):
+        c = TestClient(app)
+        barrier.wait()
+        results.append(c.post(f"/review/{item.id}", json={"value": value}).status_code)
+
+    ts = [threading.Thread(target=go, args=(a, "5")), threading.Thread(target=go, args=(b, "eur"))]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert results == [200, 200]
+    db_session.expire_all()
+    assert db_session.query(Correction).count() == 2
+    f = db_session.scalars(select(Extraction)).one().fields
+    assert f["total"]["value"] == "5" and f["currency"]["value"] == "EUR"
+    assert db_session.get(Document, d.id).status == "reviewed"

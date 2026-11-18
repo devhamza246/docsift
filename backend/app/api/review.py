@@ -6,6 +6,11 @@ from app.pipeline.validators import parse_amount, parse_date
 from app.schemas.registry import LINE_KINDS, REQUIRED
 
 
+MAX_STR = 500
+MAX_AMOUNT_STR = 32
+MAX_ROWS = 200
+
+
 class Invalid(ValueError):
     pass
 
@@ -15,6 +20,8 @@ def _blank(v: Any) -> bool:
 
 
 def coerce_scalar(kind: str, v: Any) -> Any:
+    if isinstance(v, str) and len(v) > (MAX_AMOUNT_STR if kind == "amount" else MAX_STR):
+        raise Invalid("Value is too long.")
     if kind == "amount":
         if isinstance(v, str) and not v.strip():
             raise Invalid("Enter an amount.")
@@ -51,6 +58,8 @@ def coerce_scalar(kind: str, v: Any) -> Any:
     if kind == "list_str":
         if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
             raise Invalid("Must be a list of strings.")
+        if len(v) > MAX_ROWS or any(len(x) > MAX_STR for x in v):
+            raise Invalid("Value is too long.")
         items = [x.strip() for x in v if x.strip()]
         return items
     if kind == "str":
@@ -67,6 +76,8 @@ def _cell(value: Any) -> dict:
 def _line_items(v: Any) -> list[dict]:
     if not isinstance(v, list):
         raise Invalid("Line items must be a list of rows.")
+    if len(v) > MAX_ROWS:
+        raise Invalid(f"At most {MAX_ROWS} line items.")
     required = {"description", "amount"}
     rows = []
     for row in v:
