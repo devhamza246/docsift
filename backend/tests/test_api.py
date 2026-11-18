@@ -426,11 +426,12 @@ def test_file_and_500_headers(client, text_pdf):
     assert r.headers["x-content-type-options"] == "nosniff" and r.headers["cache-control"] == "no-store"
 
 
-def test_concurrent_reviews_on_one_document(db_session, _migrated_engine, delay, store):
+def test_concurrent_reviews_on_one_document(db_session, _migrated_engine, delay, store, monkeypatch):
     import threading
     from sqlalchemy.orm import Session as S
 
     d, (a, b) = _review_setup(db_session, items=("total", "currency"))
+    doc_id, jobs = str(d.id), [(str(a.id), "5"), (str(b.id), "eur")]  # plain values only
     app = api_main.create_app()
     app.state.limiter = RateLimiter(1000)
 
@@ -439,15 +440,28 @@ def test_concurrent_reviews_on_one_document(db_session, _migrated_engine, delay,
             yield s
 
     app.dependency_overrides[api_main.get_session] = sess
+
+    # Both requests are held right after reading the extraction fields. Without the document
+    # row lock both arrive here and the second write loses the first; with it the second request
+    # is blocked on the lock, so the first times out the barrier and carries on.
+    gate = threading.Barrier(2, timeout=1.5)
+    real_flag = api_main.flag_modified
+
+    def gated(obj, key):
+        try:
+            gate.wait()
+        except threading.BrokenBarrierError:
+            pass
+        real_flag(obj, key)
+
+    monkeypatch.setattr(api_main, "flag_modified", gated)
     results = []
-    barrier = threading.Barrier(2)
 
-    def go(item, value):
-        c = TestClient(app)
-        barrier.wait()
-        results.append(c.post(f"/review/{item.id}", json={"value": value}).status_code)
+    def go(item_id, value):
+        with TestClient(app) as c:
+            results.append(c.post(f"/review/{item_id}", json={"value": value}).status_code)
 
-    ts = [threading.Thread(target=go, args=(a, "5")), threading.Thread(target=go, args=(b, "eur"))]
+    ts = [threading.Thread(target=go, args=j) for j in jobs]
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert results == [200, 200]
@@ -455,4 +469,4 @@ def test_concurrent_reviews_on_one_document(db_session, _migrated_engine, delay,
     assert db_session.query(Correction).count() == 2
     f = db_session.scalars(select(Extraction)).one().fields
     assert f["total"]["value"] == "5" and f["currency"]["value"] == "EUR"
-    assert db_session.get(Document, d.id).status == "reviewed"
+    assert db_session.get(Document, uuid.UUID(doc_id)).status == "reviewed"
