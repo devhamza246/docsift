@@ -1,0 +1,186 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.97,
+      "evidence": "Amount (CAD)",
+      "value": "CAD"
+    },
+    "customer": {
+      "confidence": 0.97,
+      "evidence": "Dunmere Holdings Ltd",
+      "value": "Dunmere Holdings Ltd"
+    },
+    "due_date": {
+      "confidence": 0.93,
+      "evidence": "Pay by: 11/10/2025",
+      "value": "2025-10-11"
+    },
+    "invoice_number": {
+      "confidence": 0.95,
+      "evidence": "Inv. no: A-18393",
+      "value": "A-18393"
+    },
+    "issue_date": {
+      "confidence": 0.93,
+      "evidence": "Date: 27/08/2025",
+      "value": "2025-08-27"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.92,
+          "evidence": "Consulting services, workflow audit 16 1 781,11 28 497,76",
+          "value": 28497.76
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit 16 1 781,11 28 497,76",
+          "value": "Consulting services, workflow audit"
+        },
+        "quantity": {
+          "confidence": 0.93,
+          "evidence": "Consulting services, workflow audit 16 1 781,11 28 497,76",
+          "value": 16
+        },
+        "unit_price": {
+          "confidence": 0.92,
+          "evidence": "Consulting services, workflow audit 16 1 781,11 28 497,76",
+          "value": 1781.11
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.92,
+          "evidence": "Custom report design and layout 3 2 281,58 6 844,74",
+          "value": 6844.74
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout 3 2 281,58 6 844,74",
+          "value": "Custom report design and layout"
+        },
+        "quantity": {
+          "confidence": 0.93,
+          "evidence": "Custom report design and layout 3 2 281,58 6 844,74",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.92,
+          "evidence": "Custom report design and layout 3 2 281,58 6 844,74",
+          "value": 2281.58
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.92,
+          "evidence": "Technical support retainer 4.5 1 949,91 8 774,60",
+          "value": 8774.6
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer 4.5 1 949,91 8 774,60",
+          "value": "Technical support retainer"
+        },
+        "quantity": {
+          "confidence": 0.92,
+          "evidence": "Technical support retainer 4.5 1 949,91 8 774,60",
+          "value": 4.5
+        },
+        "unit_price": {
+          "confidence": 0.92,
+          "evidence": "Technical support retainer 4.5 1 949,91 8 774,60",
+          "value": 1949.91
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.92,
+          "evidence": "Print run, product catalogue 4 1 438,17 5 752,68",
+          "value": 5752.68
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue 4 1 438,17 5 752,68",
+          "value": "Print run, product catalogue"
+        },
+        "quantity": {
+          "confidence": 0.93,
+          "evidence": "Print run, product catalogue 4 1 438,17 5 752,68",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.92,
+          "evidence": "Print run, product catalogue 4 1 438,17 5 752,68",
+          "value": 1438.17
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.92,
+          "evidence": "Data migration and verification 19 898,90 17 079,10",
+          "value": 17079.1
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Data migration and verification 19 898,90 17 079,10",
+          "value": "Data migration and verification"
+        },
+        "quantity": {
+          "confidence": 0.93,
+          "evidence": "Data migration and verification 19 898,90 17 079,10",
+          "value": 19
+        },
+        "unit_price": {
+          "confidence": 0.88,
+          "evidence": "Data migration and verification 19 898,90 17 079,10",
+          "value": 898.9
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.92,
+          "evidence": "Cloud hosting, production cluster 19 411,65 7 821,35",
+          "value": 7821.35
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster 19 411,65 7 821,35",
+          "value": "Cloud hosting, production cluster"
+        },
+        "quantity": {
+          "confidence": 0.93,
+          "evidence": "Cloud hosting, production cluster 19 411,65 7 821,35",
+          "value": 19
+        },
+        "unit_price": {
+          "confidence": 0.88,
+          "evidence": "Cloud hosting, production cluster 19 411,65 7 821,35",
+          "value": 411.65
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.93,
+      "evidence": "74 770,23 CAD",
+      "value": 74770.23
+    },
+    "tax": {
+      "confidence": 0.93,
+      "evidence": "14 954,05 CAD",
+      "value": 14954.05
+    },
+    "total": {
+      "confidence": 0.93,
+      "evidence": "89 724,28 CAD",
+      "value": 89724.28
+    },
+    "vendor": {
+      "confidence": 0.97,
+      "evidence": "Velvetmoss Print Works",
+      "value": "Velvetmoss Print Works"
+    }
+  },
+  "input_tokens": 4118,
+  "latency_ms": 9244,
+  "output_tokens": 1885
+}

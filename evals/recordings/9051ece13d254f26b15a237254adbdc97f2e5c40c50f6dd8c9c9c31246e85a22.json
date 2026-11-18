@@ -1,0 +1,198 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.9,
+      "evidence": "Amt USD",
+      "value": "USD"
+    },
+    "date": {
+      "confidence": 0.95,
+      "evidence": "Date: 01/29/2025",
+      "value": "2025-01-29"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.8,
+          "evidence": "279.12",
+          "value": 279.12
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Almond croissant\n4\n279.12",
+          "value": "Almond croissant"
+        },
+        "quantity": {
+          "confidence": 0.8,
+          "evidence": "4",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.8,
+          "evidence": "71.07",
+          "value": 71.07
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Phone charging cable,\nbraided 2m\n1\n71.07",
+          "value": "Phone charging cable, braided 2m"
+        },
+        "quantity": {
+          "confidence": 0.8,
+          "evidence": "1",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.8,
+          "evidence": "157.76",
+          "value": 157.76
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Lentil soup with rye\nbread\n2\n157.76",
+          "value": "Lentil soup with rye bread"
+        },
+        "quantity": {
+          "confidence": 0.8,
+          "evidence": "2",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.8,
+          "evidence": "117.14",
+          "value": 117.14
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Cordless drill\nbattery, 18V\nreplacement pack with\ncharger\n1\n117.14",
+          "value": "Cordless drill battery, 18V replacement pack with charger"
+        },
+        "quantity": {
+          "confidence": 0.8,
+          "evidence": "1",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.8,
+          "evidence": "50.96",
+          "value": 50.96
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Garden twine, 50m\n1\n50.96",
+          "value": "Garden twine, 50m"
+        },
+        "quantity": {
+          "confidence": 0.8,
+          "evidence": "1",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.8,
+          "evidence": "91.85",
+          "value": 91.85
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Batteries AA, 12 pack\n1\n91.85",
+          "value": "Batteries AA, 12 pack"
+        },
+        "quantity": {
+          "confidence": 0.8,
+          "evidence": "1",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.8,
+          "evidence": "369.80",
+          "value": 369.8
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Wood screws, assorted\ntub\n4\n369.80",
+          "value": "Wood screws, assorted tub"
+        },
+        "quantity": {
+          "confidence": 0.8,
+          "evidence": "4",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.95,
+      "evidence": "Windlass Outdoor Supply",
+      "value": "Windlass Outdoor Supply"
+    },
+    "payment_method": {
+      "confidence": 0.9,
+      "evidence": "Paid by: Debit card",
+      "value": "Debit card"
+    },
+    "subtotal": {
+      "confidence": 0.9,
+      "evidence": "SUBTOTAL\n$1,137.70",
+      "value": 1137.7
+    },
+    "tax": {
+      "confidence": 0.9,
+      "evidence": "TAX\n$216.16",
+      "value": 216.16
+    },
+    "total": {
+      "confidence": 0.9,
+      "evidence": "TOTAL\n$1,353.86",
+      "value": 1353.86
+    }
+  },
+  "input_tokens": 2712,
+  "latency_ms": 6041,
+  "output_tokens": 1572
+}

@@ -1,0 +1,154 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.9,
+      "evidence": "Amount (CAD)",
+      "value": "CAD"
+    },
+    "date": {
+      "confidence": 0.97,
+      "evidence": "Date: 2025-01-31",
+      "value": "2025-01-31"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Paperback novel 3 56,15 168,45",
+          "value": 168.45
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Paperback novel 3 56,15 168,45",
+          "value": "Paperback novel"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Paperback novel 3 56,15 168,45",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Paperback novel 3 56,15 168,45",
+          "value": 56.15
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Oat flat white 1 114,28 114,28",
+          "value": 114.28
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Oat flat white 1 114,28 114,28",
+          "value": "Oat flat white"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Oat flat white 1 114,28 114,28",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Oat flat white 1 114,28 114,28",
+          "value": 114.28
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Almond croissant 4 55,85 223,40",
+          "value": 223.4
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Almond croissant 4 55,85 223,40",
+          "value": "Almond croissant"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Almond croissant 4 55,85 223,40",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Almond croissant 4 55,85 223,40",
+          "value": 55.85
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Vitamin C tablets 3 100,18 300,54",
+          "value": 300.54
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets 3 100,18 300,54",
+          "value": "Vitamin C tablets"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets 3 100,18 300,54",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Vitamin C tablets 3 100,18 300,54",
+          "value": 100.18
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Phone charging cable, braided 2m 1 56,01 56,01",
+          "value": 56.01
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Phone charging cable, braided 2m 1 56,01 56,01",
+          "value": "Phone charging cable, braided 2m"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Phone charging cable, braided 2m 1 56,01 56,01",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Phone charging cable, braided 2m 1 56,01 56,01",
+          "value": 56.01
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.95,
+      "evidence": "Juniper & Ash Market",
+      "value": "Juniper & Ash Market"
+    },
+    "payment_method": {
+      "confidence": 0.95,
+      "evidence": "Tender: Visa",
+      "value": "Visa"
+    },
+    "subtotal": {
+      "confidence": 0.95,
+      "evidence": "Sub-total C$862,68",
+      "value": 862.68
+    },
+    "tax": {
+      "confidence": 0.95,
+      "evidence": "GST C$71,17",
+      "value": 71.17
+    },
+    "total": {
+      "confidence": 0.95,
+      "evidence": "Amount C$933,85",
+      "value": 933.85
+    }
+  },
+  "input_tokens": 3079,
+  "latency_ms": 7276,
+  "output_tokens": 1414
+}

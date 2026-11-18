@@ -1,0 +1,142 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.97,
+      "evidence": "Net amount\n20.676,54 EUR",
+      "value": "EUR"
+    },
+    "customer": {
+      "confidence": 0.95,
+      "evidence": "Ptarmigan Outfitters Inc.",
+      "value": "Ptarmigan Outfitters Inc."
+    },
+    "due_date": {
+      "confidence": 0.97,
+      "evidence": "Payment due: 02.09.2025",
+      "value": "2025-09-02"
+    },
+    "invoice_number": {
+      "confidence": 0.97,
+      "evidence": "Invoice No.: 2025/652",
+      "value": "2025/652"
+    },
+    "issue_date": {
+      "confidence": 0.97,
+      "evidence": "Invoice date: 19.07.2025",
+      "value": "2025-07-19"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\n7\n889,30\n6.225,10",
+          "value": 6225.1
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\n7\n889,30\n6.225,10",
+          "value": "Consulting services, workflow audit"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\n7\n889,30\n6.225,10",
+          "value": 7
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\n7\n889,30\n6.225,10",
+          "value": 889.3
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\n4\n427,01\n1.708,04",
+          "value": 1708.04
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\n4\n427,01\n1.708,04",
+          "value": "Staff training workshop"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\n4\n427,01\n1.708,04",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\n4\n427,01\n1.708,04",
+          "value": 427.01
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n1\n2.404,02\n2.404,02",
+          "value": 2404.02
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n1\n2.404,02\n2.404,02",
+          "value": "Print run, product catalogue"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n1\n2.404,02\n2.404,02",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n1\n2.404,02\n2.404,02",
+          "value": 2404.02
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\n9\n1.148,82\n10.339,38",
+          "value": 10339.38
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\n9\n1.148,82\n10.339,38",
+          "value": "Quarterly on-site calibration of laboratory scales (Building B)"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\n9\n1.148,82\n10.339,38",
+          "value": 9
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\n9\n1.148,82\n10.339,38",
+          "value": 1148.82
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.96,
+      "evidence": "Net amount\n20.676,54 EUR",
+      "value": 20676.54
+    },
+    "tax": {
+      "confidence": 0.96,
+      "evidence": "VAT\n4.135,31 EUR",
+      "value": 4135.31
+    },
+    "total": {
+      "confidence": 0.96,
+      "evidence": "Total due\n24.811,85 EUR",
+      "value": 24811.85
+    },
+    "vendor": {
+      "confidence": 0.95,
+      "evidence": "Marrowdale Fabrication Ltd",
+      "value": "Marrowdale Fabrication Ltd"
+    }
+  },
+  "input_tokens": 3073,
+  "latency_ms": 5116,
+  "output_tokens": 1662
+}

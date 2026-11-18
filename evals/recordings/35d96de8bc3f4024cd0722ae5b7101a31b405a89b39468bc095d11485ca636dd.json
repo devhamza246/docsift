@@ -1,0 +1,120 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.9,
+      "evidence": "Amount (CAD)",
+      "value": "CAD"
+    },
+    "customer": {
+      "confidence": 0.9,
+      "evidence": "Alderwick Community Trust",
+      "value": "Alderwick Community Trust"
+    },
+    "due_date": {
+      "confidence": 0.85,
+      "evidence": "Pay by: 10/05/2026",
+      "value": "2026-05-10"
+    },
+    "invoice_number": {
+      "confidence": 0.9,
+      "evidence": "Inv. no: 2026/323",
+      "value": "2026/323"
+    },
+    "issue_date": {
+      "confidence": 0.9,
+      "evidence": "Date: 26/04/2026",
+      "value": "2026-04-26"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Consulting services, workflow audit\n12\n659,26\n7 911,12",
+          "value": 7911.12
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Consulting services, workflow audit",
+          "value": "Consulting services, workflow audit"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Consulting services, workflow audit\n12\n659,26\n7 911,12",
+          "value": 12
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Consulting services, workflow audit\n12\n659,26\n7 911,12",
+          "value": 659.26
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n16\n1 811,04\n28 976,64",
+          "value": 28976.64
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Staff training workshop",
+          "value": "Staff training workshop"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n16\n1 811,04\n28 976,64",
+          "value": 16
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n16\n1 811,04\n28 976,64",
+          "value": 1811.04
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n12.5\n2 025,20\n25 315,00",
+          "value": 25315.0
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier",
+          "value": "Annual maintenance plan, premium tier"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n12.5\n2 025,20\n25 315,00",
+          "value": 12.5
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n12.5\n2 025,20\n25 315,00",
+          "value": 2025.2
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.9,
+      "evidence": "Sub-total\n62 202,76 CAD",
+      "value": 62202.76
+    },
+    "tax": {
+      "confidence": 0.9,
+      "evidence": "GST/HST\n4 789,61 CAD",
+      "value": 4789.61
+    },
+    "total": {
+      "confidence": 0.9,
+      "evidence": "Amount due\n66 992,37 CAD",
+      "value": 66992.37
+    },
+    "vendor": {
+      "confidence": 0.9,
+      "evidence": "Saltmarsh Interiors",
+      "value": "Saltmarsh Interiors"
+    }
+  },
+  "input_tokens": 3016,
+  "latency_ms": 4185,
+  "output_tokens": 1309
+}

@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"RECEIPT,\" shows a completed purchase paid by Mastercard with a receipt number, and includes a total and an exchange policy, which indicates proof of a completed payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 985,
+  "latency_ms": 1125,
+  "output_tokens": 117
+}

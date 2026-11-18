@@ -1,0 +1,176 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.95,
+      "evidence": "Amount (CHF)",
+      "value": "CHF"
+    },
+    "date": {
+      "confidence": 0.95,
+      "evidence": "Purchased: 7 March 2026",
+      "value": "2026-03-07"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "123.52",
+          "value": 123.52
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Vitamin C tablets\nBilled per calendar month\n4\n30.88\n123.52",
+          "value": "Vitamin C tablets"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "4",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "30.88",
+          "value": 30.88
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "221.36",
+          "value": 221.36
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Batteries AA, 12 pack\nPart of framework order\n2\n110.68\n221.36",
+          "value": "Batteries AA, 12 pack"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "2",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "110.68",
+          "value": 110.68
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "77.25",
+          "value": 77.25
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Tomato seedlings, tray of six\nBilled per calendar month\n3\n25.75\n77.25",
+          "value": "Tomato seedlings, tray of six"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "3",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "25.75",
+          "value": 25.75
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "42.06",
+          "value": 42.06
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Oat flat white\nBilled per calendar month\n2\n21.03\n42.06",
+          "value": "Oat flat white"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "2",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "21.03",
+          "value": 21.03
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "135.36",
+          "value": 135.36
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Almond croissant\nReduced rate applied\n3\n45.12\n135.36",
+          "value": "Almond croissant"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "3",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "45.12",
+          "value": 45.12
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "87.86",
+          "value": 87.86
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Phone charging cable, braided 2m\nIncludes setup and onboarding\n2\n43.93\n87.86",
+          "value": "Phone charging cable, braided 2m"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "2",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "43.93",
+          "value": 43.93
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.95,
+      "evidence": "Windlass Outdoor Supply",
+      "value": "Windlass Outdoor Supply"
+    },
+    "payment_method": {
+      "confidence": 0.95,
+      "evidence": "Method: Mastercard",
+      "value": "Mastercard"
+    },
+    "subtotal": {
+      "confidence": 0.9,
+      "evidence": "Subtotal\nCHF 687.41",
+      "value": 687.41
+    },
+    "tax": {
+      "confidence": 0.9,
+      "evidence": "VAT incl.\nCHF 68.74",
+      "value": 68.74
+    },
+    "total": {
+      "confidence": 0.9,
+      "evidence": "Total\nCHF 756.15",
+      "value": 756.15
+    }
+  },
+  "input_tokens": 2751,
+  "latency_ms": 4821,
+  "output_tokens": 1527
+}

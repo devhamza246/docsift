@@ -1,0 +1,4373 @@
+{
+  "abort_reason": null,
+  "aborted": false,
+  "cost_usd_total": "0.315454",
+  "database": "docsift_eval",
+  "dataset_manifest_sha256": "7b040e93f52cab95adad489a1d95fa25f1607504dffe5e9baee7be86fd4258e3",
+  "dataset_size": 40,
+  "documents": [
+    {
+      "cost_usd": "0.000739",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Ashgrove Consulting Partners",
+            "Tidewater Cycle Co."
+          ],
+          "confidence": 0.95,
+          "correct": true,
+          "expected": [
+            "Ashgrove Consulting Partners",
+            "Tidewater Cycle Co."
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-05-04",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "2025-05-04",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "12 months",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "12 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": false,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": false,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Due within 15 days of invoice date",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "due within 15 days of invoice date",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "Not less than 60 days prior written notice by either party",
+          "confidence": 0.5,
+          "correct": false,
+          "expected": "60 days",
+          "flags": [
+            "value_not_in_evidence"
+          ],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "State of New York",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "the State of New York",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 774917.83,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "774917.83",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-001",
+      "input_tokens": 3551,
+      "latency_ms": 3851,
+      "line_item_f1": null,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 768,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.000784",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Marrowdale Fabrication Ltd",
+            "Ironbark Construction Pty"
+          ],
+          "confidence": 0.95,
+          "correct": true,
+          "expected": [
+            "Marrowdale Fabrication Ltd",
+            "Ironbark Construction Pty"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-06-05",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "2026-06-05",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "36 months from the Effective Date",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "36 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": true,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": true,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Net 60",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Net 60",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "not less than 30 days prior written notice",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "30 days",
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "England and Wales",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "England and Wales",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 608354.58,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "608354.58",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-002",
+      "input_tokens": 3665,
+      "latency_ms": 3951,
+      "line_item_f1": null,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 834,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.000719",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Pennywhistle Software Inc.",
+            "Mistral Ridge Hotels"
+          ],
+          "confidence": 0.95,
+          "correct": true,
+          "expected": [
+            "Pennywhistle Software Inc.",
+            "Mistral Ridge Hotels"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-01-28",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "2026-01-28",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "36 months",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "36 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": false,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": false,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "50% on signing, balance on delivery",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "50% on signing, balance on delivery",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "30 days prior written notice",
+          "confidence": 0.9,
+          "correct": false,
+          "expected": "30 days",
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Republic of Ireland",
+          "confidence": 0.9,
+          "correct": false,
+          "expected": "the Republic of Ireland",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": true,
+          "expected": null,
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-003",
+      "input_tokens": 3425,
+      "latency_ms": 3463,
+      "line_item_f1": null,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 752,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.013013",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Nettlebrook Instruments SA",
+            "Harrowgate Civic Works"
+          ],
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": [
+            "Nettlebrook Instruments SA",
+            "Harrowgate Civic Works"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2025-04-01",
+          "confidence": 0.34,
+          "correct": false,
+          "expected": "2025-01-04",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "effective_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "2 years from the Effective Date",
+          "confidence": 0.8075,
+          "correct": false,
+          "expected": "2 years",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": true,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": true,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Net 30",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "Net 30",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": true,
+          "expected": null,
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Federal Republic of Germany",
+          "confidence": 0.8075,
+          "correct": false,
+          "expected": "the Federal Republic of Germany",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": 264868.47,
+          "confidence": 0.7905,
+          "correct": true,
+          "expected": "264868.47",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": true
+        }
+      ],
+      "id": "agr-004",
+      "input_tokens": 4730,
+      "latency_ms": 5131,
+      "line_item_f1": null,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 760,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.000803",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Wrenfield Medical Devices Ltd",
+            "Tidewater Cycle Co."
+          ],
+          "confidence": 0.97,
+          "correct": true,
+          "expected": [
+            "Wrenfield Medical Devices Ltd",
+            "Tidewater Cycle Co."
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-06-27",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "2025-06-27",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "24 months from the Effective Date",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "24 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": true,
+          "confidence": 0.93,
+          "correct": true,
+          "expected": true,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Net 45",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Net 45",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "not less than 90 days prior written notice",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "90 days",
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Canton of Zurich, Switzerland",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "the Canton of Zurich, Switzerland",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 810849.31,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "810849.31",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-005",
+      "input_tokens": 3695,
+      "latency_ms": 3722,
+      "line_item_f1": null,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 868,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.000765",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Velvetmoss Print Works",
+            "Moonrake Games Studio"
+          ],
+          "confidence": 0.97,
+          "correct": true,
+          "expected": [
+            "Velvetmoss Print Works",
+            "Moonrake Games Studio"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-11-21",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "2025-11-21",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2 years from the Effective Date",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "2 years",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": false,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": false,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Net 30",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Net 30",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "not less than 14 days prior written notice",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "14 days",
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "State of Delaware",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "the State of Delaware",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 746999.16,
+          "confidence": 0.96,
+          "correct": true,
+          "expected": "746999.16",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-006",
+      "input_tokens": 3609,
+      "latency_ms": 4007,
+      "line_item_f1": null,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 807,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.000787",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Wrenfield Medical Devices Ltd",
+            "Ptarmigan Outfitters Inc."
+          ],
+          "confidence": 0.95,
+          "correct": true,
+          "expected": [
+            "Wrenfield Medical Devices Ltd",
+            "Ptarmigan Outfitters Inc."
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-05-28",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-05-28",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "18 months from the Effective Date",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "18 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": false,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": false,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Net 60",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Net 60",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": true,
+          "expected": null,
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Federal Republic of Germany",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "the Federal Republic of Germany",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 217549.49,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "217549.49",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-007",
+      "input_tokens": 3777,
+      "latency_ms": 3611,
+      "line_item_f1": null,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 819,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.012976",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Quillfeather Logistics GmbH",
+            "Dunmere Holdings Ltd"
+          ],
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": [
+            "Quillfeather Logistics GmbH",
+            "Dunmere Holdings Ltd"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-03-01",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "2026-03-01",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "18 months from the start date",
+          "confidence": 0.8075,
+          "correct": false,
+          "expected": "18 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": false,
+          "confidence": 0.816,
+          "correct": true,
+          "expected": false,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "50% on signing, balance on delivery",
+          "confidence": 0.816,
+          "correct": true,
+          "expected": "50% on signing, balance on delivery",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "90 days prior written notice",
+          "confidence": 0.8075,
+          "correct": false,
+          "expected": "90 days",
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "State of Delaware",
+          "confidence": 0.8075,
+          "correct": false,
+          "expected": "the State of Delaware",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": true,
+          "expected": null,
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-008",
+      "input_tokens": 4730,
+      "latency_ms": 4803,
+      "line_item_f1": null,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 762,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.000854",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": false,
+          "expected": [
+            "Copperfen Engineering AG",
+            "Mistral Ridge Hotels"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": false,
+          "expected": "2025-07-21",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": false,
+          "expected": "5 years",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": false,
+          "expected": true,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": false,
+          "expected": "Net 60",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": false,
+          "expected": null,
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": false,
+          "expected": "the Canton of Zurich, Switzerland",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": false,
+          "expected": "135264.48",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-009",
+      "input_tokens": 3497,
+      "latency_ms": 4230,
+      "line_item_f1": null,
+      "model": null,
+      "output_tokens": 1008,
+      "path": "text",
+      "source": "synthetic",
+      "status": "failed",
+      "type_expected": "agreement",
+      "type_pred": null
+    },
+    {
+      "cost_usd": "0.000746",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Pennywhistle Software Inc.",
+            "Harrowgate Civic Works"
+          ],
+          "confidence": 0.95,
+          "correct": true,
+          "expected": [
+            "Pennywhistle Software Inc.",
+            "Harrowgate Civic Works"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-08-04",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2025-08-04",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "5 years from the Effective Date",
+          "confidence": 0.93,
+          "correct": false,
+          "expected": "5 years",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": false,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": false,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Net 45",
+          "confidence": 0.93,
+          "correct": true,
+          "expected": "Net 45",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": true,
+          "expected": null,
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "England and Wales",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "England and Wales",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 25547.51,
+          "confidence": 0.93,
+          "correct": true,
+          "expected": "25547.51",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-010",
+      "input_tokens": 3541,
+      "latency_ms": 3566,
+      "line_item_f1": null,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 785,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.000810",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Driftwood & Vane Design",
+            "Alderwick Community Trust"
+          ],
+          "confidence": 0.95,
+          "correct": true,
+          "expected": [
+            "Driftwood & Vane Design",
+            "Alderwick Community Trust"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-05-22",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "2026-05-22",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "36 months from the Effective Date",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "36 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": false,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": false,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "50% on signing, balance on delivery",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "50% on signing, balance on delivery",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "not less than 90 days prior written notice",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "90 days",
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Canton of Zurich, Switzerland",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "the Canton of Zurich, Switzerland",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 461685.26,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "461685.26",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-011",
+      "input_tokens": 3841,
+      "latency_ms": 3889,
+      "line_item_f1": null,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 851,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.012695",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Wrenfield Medical Devices Ltd",
+            "Alderwick Community Trust"
+          ],
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": [
+            "Wrenfield Medical Devices Ltd",
+            "Alderwick Community Trust"
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2026-09-21",
+          "confidence": 0.7224999999999999,
+          "correct": true,
+          "expected": "2026-09-21",
+          "flags": [],
+          "kind": "date",
+          "name": "effective_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "36 months from the start date",
+          "confidence": 0.8075,
+          "correct": false,
+          "expected": "36 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": true,
+          "confidence": 0.7905,
+          "correct": true,
+          "expected": true,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "50% on signing, balance on delivery",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "50% on signing, balance on delivery",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": true,
+          "expected": null,
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "State of New York",
+          "confidence": 0.8075,
+          "correct": false,
+          "expected": "the State of New York",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": 815526.76,
+          "confidence": 0.765,
+          "correct": true,
+          "expected": "815526.76",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": true
+        }
+      ],
+      "id": "agr-012",
+      "input_tokens": 4730,
+      "latency_ms": 5882,
+      "line_item_f1": null,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 731,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.012429",
+      "error": null,
+      "escalated": true,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": [
+            "Tessellate Cloud Services Inc.",
+            "Tidewater Cycle Co."
+          ],
+          "confidence": 0.97,
+          "correct": true,
+          "expected": [
+            "Tessellate Cloud Services Inc.",
+            "Tidewater Cycle Co."
+          ],
+          "flags": [],
+          "kind": "list_str",
+          "name": "parties",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2025-07-05",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2025-07-05",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "effective_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "36 months from the start date",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "36 months",
+          "flags": [],
+          "kind": "str",
+          "name": "term",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": true,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": true,
+          "flags": [],
+          "kind": "bool",
+          "name": "auto_renew",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Net 60",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "Net 60",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_terms",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "60 days prior written notice",
+          "confidence": 0.95,
+          "correct": false,
+          "expected": "60 days",
+          "flags": [],
+          "kind": "str",
+          "name": "termination_notice",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Republic of Ireland",
+          "confidence": 0.96,
+          "correct": false,
+          "expected": "the Republic of Ireland",
+          "flags": [],
+          "kind": "str",
+          "name": "governing_law",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 57624.48,
+          "confidence": 0.93,
+          "correct": true,
+          "expected": "57624.48",
+          "flags": [],
+          "kind": "amount",
+          "name": "total_fees",
+          "review": false
+        }
+      ],
+      "id": "agr-013",
+      "input_tokens": 5749,
+      "latency_ms": 8199,
+      "line_item_f1": null,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 1515,
+      "path": "text",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "agreement",
+      "type_pred": "agreement"
+    },
+    {
+      "cost_usd": "0.001329",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Velvetmoss Print Works",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Velvetmoss Print Works",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Fernhollow Veterinary Clinic",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Fernhollow Veterinary Clinic",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "INV-2026-7628",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "INV-2026-7628",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-02-06",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2026-02-06",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-03-08",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2026-03-08",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "CHF",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "CHF",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 35089.55,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "35089.55",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 6667.01,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "6667.01",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 41756.56,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "41756.56",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-001",
+      "input_tokens": 4017,
+      "latency_ms": 6662,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1856,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.022678",
+      "error": null,
+      "escalated": true,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Nettlebrook Instruments SA",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Nettlebrook Instruments SA",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Pikehaven Retail Group",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Pikehaven Retail Group",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "INV-2026-4797",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "INV-2026-4797",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2026-01-02",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2026-01-02",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "issue_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "2026-01-16",
+          "confidence": 0.92,
+          "correct": true,
+          "expected": "2026-01-16",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "EUR",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "EUR",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 43025.09,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "43025.09",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 2151.25,
+          "confidence": 0.96,
+          "correct": true,
+          "expected": "2151.25",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 45176.34,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "45176.34",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-002",
+      "input_tokens": 6882,
+      "latency_ms": 14783,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 3292,
+      "path": "text",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.021784",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Starling Harbor Freight Co.",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "Starling Harbor Freight Co.",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Dunmere Holdings Ltd",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "Dunmere Holdings Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "INV-2026-4424",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "INV-2026-4424",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2026-08-30",
+          "confidence": 0.425,
+          "correct": true,
+          "expected": "2026-08-30",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": true
+        },
+        {
+          "accepted": false,
+          "actual": "2026-09-13",
+          "confidence": 0.51,
+          "correct": true,
+          "expected": "2026-09-13",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "GBP",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "GBP",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 32756.91,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "32756.91",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 3275.69,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "3275.69",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 36032.6,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "36032.60",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-003",
+      "input_tokens": 5538,
+      "latency_ms": 8472,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 1465,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.001380",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Larkspur Data Systems Ltd",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Larkspur Data Systems Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Bluebell Dental Practice",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Bluebell Dental Practice",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "A-11703",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "A-11703",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-09-13",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-09-13",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-11-12",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-11-12",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "USD",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "USD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 54104.36,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "54104.36",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 5410.44,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "5410.44",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 59514.8,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "59514.80",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-004",
+      "input_tokens": 4023,
+      "latency_ms": 6765,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1954,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.023236",
+      "error": null,
+      "escalated": true,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Copperfen Engineering AG",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Copperfen Engineering AG",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Ptarmigan Outfitters Inc.",
+          "confidence": 0.93,
+          "correct": true,
+          "expected": "Ptarmigan Outfitters Inc.",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "RE358221",
+          "confidence": 0.93,
+          "correct": true,
+          "expected": "RE358221",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2026-05-08",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2026-05-08",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "issue_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "2026-07-07",
+          "confidence": 0.8,
+          "correct": true,
+          "expected": "2026-07-07",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "GBP",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "GBP",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 42489.27,
+          "confidence": 0.93,
+          "correct": true,
+          "expected": "42489.27",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 0,
+          "confidence": 0.93,
+          "correct": true,
+          "expected": "0.00",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 42489.27,
+          "confidence": 0.94,
+          "correct": true,
+          "expected": "42489.27",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-005",
+      "input_tokens": 6819,
+      "latency_ms": 14918,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 3019,
+      "path": "text",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.001348",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Ombrelune Studios",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Ombrelune Studios",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Fernhollow Veterinary Clinic",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Fernhollow Veterinary Clinic",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "RE376947",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "RE376947",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-03-28",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-03-28",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2026-04-11",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2026-04-11",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "due_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "CAD",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "CAD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 121153.46,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "121153.46",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 9995.16,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "9995.16",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 131148.62,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "131148.62",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-006",
+      "input_tokens": 3987,
+      "latency_ms": 6667,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1898,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.025164",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Wrenfield Medical Devices Ltd",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "Wrenfield Medical Devices Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Ptarmigan Outfitters Inc.",
+          "confidence": 0.816,
+          "correct": true,
+          "expected": "Ptarmigan Outfitters Inc.",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "A-43115",
+          "confidence": 0.7905,
+          "correct": true,
+          "expected": "A-43115",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "2026-05-07",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "2026-05-07",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-06-21",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "2026-06-21",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "USD",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "USD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 89910.67,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "89910.67",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 6923.12,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "6923.12",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 96833.79,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "96833.79",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-007",
+      "input_tokens": 5500,
+      "latency_ms": 9801,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 1820,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.001304",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Marrowdale Fabrication Ltd",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "Marrowdale Fabrication Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Ptarmigan Outfitters Inc.",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "Ptarmigan Outfitters Inc.",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025/652",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "2025/652",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-07-19",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2025-07-19",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2025-09-02",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2025-09-02",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "due_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "EUR",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "EUR",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 20676.54,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "20676.54",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 4135.31,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "4135.31",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 24811.85,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "24811.85",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-008",
+      "input_tokens": 4011,
+      "latency_ms": 6503,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1806,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.001122",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Saltmarsh Interiors",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Saltmarsh Interiors",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Alderwick Community Trust",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Alderwick Community Trust",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026/323",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026/323",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-04-26",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-04-26",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2026-05-10",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2026-05-10",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "due_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "CAD",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "CAD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 62202.76,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "62202.76",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 4789.61,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "4789.61",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 66992.37,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "66992.37",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-009",
+      "input_tokens": 3897,
+      "latency_ms": 5520,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1464,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.001059",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Wrenfield Medical Devices Ltd",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Wrenfield Medical Devices Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Mistral Ridge Hotels",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Mistral Ridge Hotels",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "RE793285",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "RE793285",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-12-01",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-12-01",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-12-31",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-12-31",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "CHF",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "CHF",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 19161.74,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "19161.74",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 0.0,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "0.00",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 19161.74,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "19161.74",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-010",
+      "input_tokens": 3887,
+      "latency_ms": 5014,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1341,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.027355",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Velvetmoss Print Works",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "Velvetmoss Print Works",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Dunmere Holdings Ltd",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "Dunmere Holdings Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "A-18393",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "A-18393",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2025-08-27",
+          "confidence": 0.7905,
+          "correct": true,
+          "expected": "2025-08-27",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": true
+        },
+        {
+          "accepted": false,
+          "actual": "2025-10-11",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2025-10-11",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "due_date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "CAD",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "CAD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": 74770.23,
+          "confidence": 0.7905,
+          "correct": true,
+          "expected": "74770.23",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": true
+        },
+        {
+          "accepted": false,
+          "actual": 14954.05,
+          "confidence": 0.7905,
+          "correct": true,
+          "expected": "14954.05",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": true
+        },
+        {
+          "accepted": false,
+          "actual": 89724.28,
+          "confidence": 0.7989999999999999,
+          "correct": true,
+          "expected": "89724.28",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": true
+        }
+      ],
+      "id": "inv-011",
+      "input_tokens": 5500,
+      "latency_ms": 10367,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 2078,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.001531",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Marrowdale Fabrication Ltd",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Marrowdale Fabrication Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Moonrake Games Studio",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Moonrake Games Studio",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "A-14425",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "A-14425",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-05-27",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2026-05-27",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-06-26",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2026-06-26",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "EUR",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "EUR",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 88106.17,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "88106.17",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 6784.18,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "6784.18",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 94890.35,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "94890.35",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-012",
+      "input_tokens": 4081,
+      "latency_ms": 7525,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 2246,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.001397",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Kelpie Bay Marine Ltd",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "Kelpie Bay Marine Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Cobblestone Learning Ltd",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "Cobblestone Learning Ltd",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025/087",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2025/087",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-06-15",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2025-06-15",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-08-14",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2025-08-14",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "USD",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "USD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 76708.31,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "76708.31",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 14574.58,
+          "confidence": 0.93,
+          "correct": true,
+          "expected": "14574.58",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 91282.89,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "91282.89",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-013",
+      "input_tokens": 4025,
+      "latency_ms": 6884,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1988,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.001650",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Thistledown Office Supply",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Thistledown Office Supply",
+          "flags": [],
+          "kind": "str",
+          "name": "vendor",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Tidewater Cycle Co.",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Tidewater Cycle Co.",
+          "flags": [],
+          "kind": "str",
+          "name": "customer",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "INV-2026-4126",
+          "confidence": 0.98,
+          "correct": true,
+          "expected": "INV-2026-4126",
+          "flags": [],
+          "kind": "str",
+          "name": "invoice_number",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-07-23",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2026-07-23",
+          "flags": [],
+          "kind": "date",
+          "name": "issue_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-08-22",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2026-08-22",
+          "flags": [],
+          "kind": "date",
+          "name": "due_date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "CHF",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "CHF",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 59436.47,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "59436.47",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 11292.93,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "11292.93",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 70729.4,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "70729.40",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        }
+      ],
+      "id": "inv-014",
+      "input_tokens": 4159,
+      "latency_ms": 8295,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 2468,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "invoice",
+      "type_pred": "invoice"
+    },
+    {
+      "cost_usd": "0.020743",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Nimbus Stationery",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "Nimbus Stationery",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-11-15",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "2025-11-15",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "CAD",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "CAD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 504.55,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "504.55",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 100.91,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "100.91",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 605.46,
+          "confidence": 0.816,
+          "correct": true,
+          "expected": "605.46",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Contactless card",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "Contactless card",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-001",
+      "input_tokens": 4069,
+      "latency_ms": 8474,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 1563,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.001128",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Goldfinch Pharmacy",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Goldfinch Pharmacy",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-01-26",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-01-26",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "USD",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "USD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 531.62,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "531.62",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 26.58,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "26.58",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 558.2,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "558.20",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Debit card",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Debit card",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-002",
+      "input_tokens": 3503,
+      "latency_ms": 5659,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1556,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.001345",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Windlass Outdoor Supply",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Windlass Outdoor Supply",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-01-29",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2025-01-29",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "USD",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "USD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 1137.7,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "1137.70",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 216.16,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "216.16",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 1353.86,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "1353.86",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Debit card",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Debit card",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-003",
+      "input_tokens": 3591,
+      "latency_ms": 6742,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1971,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.000984",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Corner Kettle Cafe",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Corner Kettle Cafe",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-04-30",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "2026-04-30",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "EUR",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "EUR",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 635.52,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "635.52",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 63.55,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "63.55",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 699.07,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "699.07",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Mastercard",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Mastercard",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-004",
+      "input_tokens": 3465,
+      "latency_ms": 5061,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1276,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.014609",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Windlass Outdoor Supply",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "Windlass Outdoor Supply",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-11-07",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "2026-11-07",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "CHF",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "CHF",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 83.99,
+          "confidence": 0.816,
+          "correct": true,
+          "expected": "83.99",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": 4.2,
+          "confidence": 0.7905,
+          "correct": true,
+          "expected": "4.20",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": 88.19,
+          "confidence": 0.816,
+          "correct": true,
+          "expected": "88.19",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Mastercard",
+          "confidence": 0.816,
+          "correct": true,
+          "expected": "Mastercard",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-005",
+      "input_tokens": 4069,
+      "latency_ms": 5875,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 960,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.001193",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Windlass Outdoor Supply",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Windlass Outdoor Supply",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-03-07",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-03-07",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "CHF",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "CHF",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 687.41,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "687.41",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 68.74,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "68.74",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 756.15,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "756.15",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Mastercard",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Mastercard",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-006",
+      "input_tokens": 3669,
+      "latency_ms": 6032,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1652,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.001367",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Fiddlehead Florist",
+          "confidence": 0.8,
+          "correct": true,
+          "expected": "Fiddlehead Florist",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-09-13",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-09-13",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "CAD",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "CAD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 645.34,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "645.34",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 64.53,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "64.53",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 709.87,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "709.87",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Contactless card",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Contactless card",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-007",
+      "input_tokens": 3577,
+      "latency_ms": 6946,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 2019,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.001204",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Corner Kettle Cafe",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "Corner Kettle Cafe",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-01-13",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2025-01-13",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "USD",
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "USD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 784.09,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "784.09",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 0.0,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "0.00",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 784.09,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "784.09",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Visa",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Visa",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-008",
+      "input_tokens": 3509,
+      "latency_ms": 5999,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1706,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.017158",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Nimbus Stationery",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "Nimbus Stationery",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-12-25",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "2025-12-25",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "EUR",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "EUR",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 336.51,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "336.51",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 27.76,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "27.76",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 364.27,
+          "confidence": 0.816,
+          "correct": true,
+          "expected": "364.27",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Cash",
+          "confidence": 0.816,
+          "correct": true,
+          "expected": "Cash",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-009",
+      "input_tokens": 4069,
+      "latency_ms": 6940,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 1214,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.001563",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Juniper & Ash Market",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Juniper & Ash Market",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2026-05-12",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "2026-05-12",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "CHF",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "CHF",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 847.3,
+          "confidence": 0.9,
+          "correct": true,
+          "expected": "847.30",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 0,
+          "confidence": 0.8,
+          "correct": true,
+          "expected": "0.00",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 847.3,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "847.30",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": null,
+          "confidence": 0.0,
+          "correct": true,
+          "expected": null,
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-010",
+      "input_tokens": 3687,
+      "latency_ms": 7957,
+      "line_item_f1": 1.0,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 2389,
+      "path": "text",
+      "source": "synthetic",
+      "status": "saved",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.020780",
+      "error": null,
+      "escalated": true,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Harbourlight Bakery",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Harbourlight Bakery",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2026-09-12",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2026-09-12",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "EUR",
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "EUR",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 828.49,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "828.49",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 82.85,
+          "confidence": 0.96,
+          "correct": true,
+          "expected": "82.85",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 911.34,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "911.34",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Visa",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Visa",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-011",
+      "input_tokens": 6071,
+      "latency_ms": 13575,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 2874,
+      "path": "text",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.022579",
+      "error": null,
+      "escalated": true,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Nimbus Stationery",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Nimbus Stationery",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "2026-03-11",
+          "confidence": 0.5,
+          "correct": true,
+          "expected": "2026-03-11",
+          "flags": [
+            "date_ambiguous"
+          ],
+          "kind": "date",
+          "name": "date",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": "USD",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "USD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 677.66,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "677.66",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 0,
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "0.00",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 677.66,
+          "confidence": 0.97,
+          "correct": true,
+          "expected": "677.66",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "Mastercard",
+          "confidence": 0.95,
+          "correct": true,
+          "expected": "Mastercard",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": false
+        }
+      ],
+      "id": "rcpt-012",
+      "input_tokens": 6014,
+      "latency_ms": 15297,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 3326,
+      "path": "text",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    },
+    {
+      "cost_usd": "0.020344",
+      "error": null,
+      "escalated": false,
+      "fields": [
+        {
+          "accepted": true,
+          "actual": "Juniper & Ash Market",
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "Juniper & Ash Market",
+          "flags": [],
+          "kind": "str",
+          "name": "merchant",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": "2025-01-31",
+          "confidence": 0.8245,
+          "correct": true,
+          "expected": "2025-01-31",
+          "flags": [],
+          "kind": "date",
+          "name": "date",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "CAD",
+          "confidence": 0.765,
+          "correct": true,
+          "expected": "CAD",
+          "flags": [],
+          "kind": "currency",
+          "name": "currency",
+          "review": true
+        },
+        {
+          "accepted": true,
+          "actual": 862.68,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "862.68",
+          "flags": [],
+          "kind": "amount",
+          "name": "subtotal",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 71.17,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "71.17",
+          "flags": [],
+          "kind": "amount",
+          "name": "tax",
+          "review": false
+        },
+        {
+          "accepted": true,
+          "actual": 933.85,
+          "confidence": 0.8075,
+          "correct": true,
+          "expected": "933.85",
+          "flags": [],
+          "kind": "amount",
+          "name": "total",
+          "review": false
+        },
+        {
+          "accepted": false,
+          "actual": "Visa",
+          "confidence": 0.7905,
+          "correct": true,
+          "expected": "Visa",
+          "flags": [],
+          "kind": "str",
+          "name": "payment_method",
+          "review": true
+        }
+      ],
+      "id": "rcpt-013",
+      "input_tokens": 4069,
+      "latency_ms": 8443,
+      "line_item_f1": 1.0,
+      "model": "claude-sonnet-5-5",
+      "output_tokens": 1562,
+      "path": "vision",
+      "source": "synthetic",
+      "status": "needs_review",
+      "type_expected": "receipt",
+      "type_pred": "receipt"
+    }
+  ],
+  "max_usd": 3.0,
+  "missing_recordings": 0,
+  "mode": "live",
+  "models": {
+    "haiku": "claude-haiku-5-5",
+    "sonnet": "claude-sonnet-5-5"
+  },
+  "not_run": [],
+  "review_threshold": 0.8,
+  "selection": {
+    "ids": null,
+    "limit": null,
+    "types": null
+  },
+  "timestamp": "2026-11-18T18:09:19+00:00"
+}

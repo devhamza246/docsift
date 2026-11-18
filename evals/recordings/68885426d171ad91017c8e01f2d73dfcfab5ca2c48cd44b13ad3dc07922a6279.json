@@ -1,0 +1,110 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.95,
+      "evidence": "Amount (EUR)",
+      "value": "EUR"
+    },
+    "date": {
+      "confidence": 0.95,
+      "evidence": "Datum: 30.04.2026",
+      "value": "2026-04-30"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Gel pen set (6 pack)\n2\n56,30\n112,60",
+          "value": 112.6
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Gel pen set (6 pack)\n2\n56,30\n112,60",
+          "value": "Gel pen set (6 pack)"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Gel pen set (6 pack)\n2\n56,30\n112,60",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Gel pen set (6 pack)\n2\n56,30\n112,60",
+          "value": 56.3
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Oat flat white\n3\n108,00\n324,00",
+          "value": 324.0
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Oat flat white\n3\n108,00\n324,00",
+          "value": "Oat flat white"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Oat flat white\n3\n108,00\n324,00",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Oat flat white\n3\n108,00\n324,00",
+          "value": 108.0
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Potting compost, 40 litre bag\n4\n49,73\n198,92",
+          "value": 198.92
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Potting compost, 40 litre bag\n4\n49,73\n198,92",
+          "value": "Potting compost, 40 litre bag"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Potting compost, 40 litre bag\n4\n49,73\n198,92",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Potting compost, 40 litre bag\n4\n49,73\n198,92",
+          "value": 49.73
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.9,
+      "evidence": "Corner Kettle Cafe",
+      "value": "Corner Kettle Cafe"
+    },
+    "payment_method": {
+      "confidence": 0.9,
+      "evidence": "Payment: Mastercard",
+      "value": "Mastercard"
+    },
+    "subtotal": {
+      "confidence": 0.9,
+      "evidence": "Zwischensumme\n635,52 EUR",
+      "value": 635.52
+    },
+    "tax": {
+      "confidence": 0.9,
+      "evidence": "MwSt\n63,55 EUR",
+      "value": 63.55
+    },
+    "total": {
+      "confidence": 0.9,
+      "evidence": "Gesamt\n699,07 EUR",
+      "value": 699.07
+    }
+  },
+  "input_tokens": 2649,
+  "latency_ms": 3743,
+  "output_tokens": 1160
+}

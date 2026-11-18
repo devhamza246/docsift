@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" with an invoice number, issue and due dates, itemized charges, a grand total, and a request to quote the invoice number with payment, so it is a bill requesting payment.",
+    "type": "invoice"
+  },
+  "input_tokens": 1008,
+  "latency_ms": 1232,
+  "output_tokens": 119
+}

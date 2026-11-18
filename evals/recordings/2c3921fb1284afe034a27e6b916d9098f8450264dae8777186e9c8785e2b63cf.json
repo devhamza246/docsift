@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" with an invoice number, dates, itemized line items, and a total due, and it asks the customer to quote the invoice number with payment, so it is a bill requesting payment. The \"PAID\" stamp at the top does not change that it is an invoice.",
+    "type": "invoice"
+  },
+  "input_tokens": 987,
+  "latency_ms": 1219,
+  "output_tokens": 142
+}

@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The first page is titled \"Services Agreement\" and contains numbered articles setting out parties, term, renewal, payment, confidentiality, and signature blocks for both parties, so it is a contract between parties rather than a bill, proof of payment, or other document type.",
+    "type": "agreement"
+  },
+  "input_tokens": 1465,
+  "latency_ms": 1668,
+  "output_tokens": 136
+}

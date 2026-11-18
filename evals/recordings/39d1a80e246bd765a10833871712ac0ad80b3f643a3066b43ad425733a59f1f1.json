@@ -1,0 +1,176 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.9,
+      "evidence": "Amt USD",
+      "value": "USD"
+    },
+    "date": {
+      "confidence": 0.95,
+      "evidence": "Date: 01/13/2025",
+      "value": "2025-01-13"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.85,
+          "evidence": "Paperback novel\n4\n213.68",
+          "value": 213.68
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Paperback novel\n4\n213.68",
+          "value": "Paperback novel"
+        },
+        "quantity": {
+          "confidence": 0.85,
+          "evidence": "Paperback novel\n4\n213.68",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.85,
+          "evidence": "Oat flat white\n1\n79.06",
+          "value": 79.06
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Oat flat white\n1\n79.06",
+          "value": "Oat flat white"
+        },
+        "quantity": {
+          "confidence": 0.85,
+          "evidence": "Oat flat white\n1\n79.06",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.85,
+          "evidence": "Phone charging cable,\nbraided 2m\n2\n211.78",
+          "value": 211.78
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Phone charging cable,\nbraided 2m\n2\n211.78",
+          "value": "Phone charging cable, braided 2m"
+        },
+        "quantity": {
+          "confidence": 0.85,
+          "evidence": "Phone charging cable,\nbraided 2m\n2\n211.78",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.85,
+          "evidence": "Lentil soup with rye\nbread\n2\n39.70",
+          "value": 39.7
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Lentil soup with rye\nbread\n2\n39.70",
+          "value": "Lentil soup with rye bread"
+        },
+        "quantity": {
+          "confidence": 0.85,
+          "evidence": "Lentil soup with rye\nbread\n2\n39.70",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.85,
+          "evidence": "Wood screws, assorted\ntub\n3\n126.18",
+          "value": 126.18
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Wood screws, assorted\ntub\n3\n126.18",
+          "value": "Wood screws, assorted tub"
+        },
+        "quantity": {
+          "confidence": 0.85,
+          "evidence": "Wood screws, assorted\ntub\n3\n126.18",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.85,
+          "evidence": "Gel pen set (6 pack)\n1\n113.69",
+          "value": 113.69
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Gel pen set (6 pack)\n1\n113.69",
+          "value": "Gel pen set (6 pack)"
+        },
+        "quantity": {
+          "confidence": 0.85,
+          "evidence": "Gel pen set (6 pack)\n1\n113.69",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.9,
+      "evidence": "Corner Kettle Cafe",
+      "value": "Corner Kettle Cafe"
+    },
+    "payment_method": {
+      "confidence": 0.9,
+      "evidence": "Paid by: Visa",
+      "value": "Visa"
+    },
+    "subtotal": {
+      "confidence": 0.9,
+      "evidence": "SUBTOTAL\n$784.09",
+      "value": 784.09
+    },
+    "tax": {
+      "confidence": 0.9,
+      "evidence": "TAX\n$0.00",
+      "value": 0.0
+    },
+    "total": {
+      "confidence": 0.95,
+      "evidence": "TOTAL\n$784.09",
+      "value": 784.09
+    }
+  },
+  "input_tokens": 2671,
+  "latency_ms": 5010,
+  "output_tokens": 1578
+}

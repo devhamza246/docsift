@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties.",
+      "value": false
+    },
+    "effective_date": {
+      "confidence": 0.9,
+      "evidence": "This Agreement takes effect on 22/05/2026 (the \"Effective Date\").",
+      "value": "2026-05-22"
+    },
+    "governing_law": {
+      "confidence": 0.9,
+      "evidence": "This Agreement shall be governed by and construed in accordance with the laws of the Canton of Zurich, Switzerland.",
+      "value": "Canton of Zurich, Switzerland"
+    },
+    "parties": {
+      "confidence": 0.95,
+      "evidence": "This Agreement is made between Driftwood & Vane Design (the \"Provider\") and Alderwick Community Trust (the \"Client\").",
+      "value": [
+        "Driftwood & Vane Design",
+        "Alderwick Community Trust"
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.85,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: 50% on signing, balance on delivery.",
+      "value": "50% on signing, balance on delivery"
+    },
+    "term": {
+      "confidence": 0.95,
+      "evidence": "The initial term of this Agreement is 36 months from the Effective Date.",
+      "value": "36 months"
+    },
+    "termination_notice": {
+      "confidence": 0.95,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 90 days prior written notice.",
+      "value": "90 days"
+    },
+    "total_fees": {
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are \u00a3461,685.26.",
+      "value": 461685.26
+    }
+  },
+  "input_tokens": 2789,
+  "latency_ms": 2545,
+  "output_tokens": 704
+}

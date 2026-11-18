@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE,\" lists line items with quantities and unit prices, and states a balance due of \u00a342,489.27 for the buyer to pay, which makes it a bill requesting payment rather than proof of payment or a contract.",
+    "type": "invoice"
+  },
+  "input_tokens": 966,
+  "latency_ms": 1214,
+  "output_tokens": 129
+}

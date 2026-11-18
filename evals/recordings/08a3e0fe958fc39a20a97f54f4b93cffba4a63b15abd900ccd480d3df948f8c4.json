@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is marked \"Customer copy\" and shows a completed payment by contactless card (Tender line) with a receipt number, sub-total, GST, and total, which is proof of a finished payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 939,
+  "latency_ms": 1145,
+  "output_tokens": 115
+}

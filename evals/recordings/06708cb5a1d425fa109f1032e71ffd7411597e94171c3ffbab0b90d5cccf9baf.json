@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" (Inv. no. A-18393), itemizes services with quantities and unit prices, totals an amount due of 89,724.28 CAD, and gives a pay-by date, so it is a bill requesting payment. It carries a \"DRAFT\" watermark, but its content is still that of an invoice.",
+    "type": "invoice"
+  },
+  "input_tokens": 1449,
+  "latency_ms": 1324,
+  "output_tokens": 161
+}

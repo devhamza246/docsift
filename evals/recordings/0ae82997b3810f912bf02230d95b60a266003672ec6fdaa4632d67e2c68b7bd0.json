@@ -1,0 +1,88 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.98,
+      "evidence": "Amount (CHF)",
+      "value": "CHF"
+    },
+    "date": {
+      "confidence": 0.97,
+      "evidence": "Purchased: 7 November 2026",
+      "value": "2026-11-07"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets 1 40.94 40.94",
+          "value": 40.94
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets 1 40.94 40.94",
+          "value": "Vitamin C tablets"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets 1 40.94 40.94",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets 1 40.94 40.94",
+          "value": 40.94
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Almond croissant 3 14.35 43.05",
+          "value": 43.05
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Almond croissant 3 14.35 43.05",
+          "value": "Almond croissant"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Almond croissant 3 14.35 43.05",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Almond croissant 3 14.35 43.05",
+          "value": 14.35
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.97,
+      "evidence": "Windlass Outdoor Supply",
+      "value": "Windlass Outdoor Supply"
+    },
+    "payment_method": {
+      "confidence": 0.97,
+      "evidence": "Method: Mastercard",
+      "value": "Mastercard"
+    },
+    "subtotal": {
+      "confidence": 0.97,
+      "evidence": "Subtotal CHF 83.99",
+      "value": 83.99
+    },
+    "tax": {
+      "confidence": 0.95,
+      "evidence": "VAT incl. CHF 4.20",
+      "value": 4.2
+    },
+    "total": {
+      "confidence": 0.97,
+      "evidence": "Total CHF 88.19",
+      "value": 88.19
+    }
+  },
+  "input_tokens": 3079,
+  "latency_ms": 4549,
+  "output_tokens": 842
+}

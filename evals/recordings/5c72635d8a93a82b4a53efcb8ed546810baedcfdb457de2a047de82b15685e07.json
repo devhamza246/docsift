@@ -1,0 +1,110 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.97,
+      "evidence": "Amount (EUR)",
+      "value": "EUR"
+    },
+    "date": {
+      "confidence": 0.95,
+      "evidence": "Datum: 25.12.2025",
+      "value": "2025-12-25"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Wood screws, assorted tub 1 105,31 105,31",
+          "value": 105.31
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Wood screws, assorted tub 1 105,31 105,31",
+          "value": "Wood screws, assorted tub"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Wood screws, assorted tub 1 105,31 105,31",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Wood screws, assorted tub 1 105,31 105,31",
+          "value": 105.31
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Potting compost, 40 litre bag 4 40,23 160,92",
+          "value": 160.92
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Potting compost, 40 litre bag 4 40,23 160,92",
+          "value": "Potting compost, 40 litre bag"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Potting compost, 40 litre bag 4 40,23 160,92",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Potting compost, 40 litre bag 4 40,23 160,92",
+          "value": 40.23
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack 4 17,57 70,28",
+          "value": 70.28
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack 4 17,57 70,28",
+          "value": "Batteries AA, 12 pack"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack 4 17,57 70,28",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack 4 17,57 70,28",
+          "value": 17.57
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.97,
+      "evidence": "Nimbus Stationery",
+      "value": "Nimbus Stationery"
+    },
+    "payment_method": {
+      "confidence": 0.96,
+      "evidence": "Payment: Cash",
+      "value": "Cash"
+    },
+    "subtotal": {
+      "confidence": 0.95,
+      "evidence": "Zwischensumme 336,51 EUR",
+      "value": 336.51
+    },
+    "tax": {
+      "confidence": 0.95,
+      "evidence": "MwSt 27,76 EUR",
+      "value": 27.76
+    },
+    "total": {
+      "confidence": 0.96,
+      "evidence": "Gesamt 364,27 EUR",
+      "value": 364.27
+    }
+  },
+  "input_tokens": 3079,
+  "latency_ms": 5663,
+  "output_tokens": 1098
+}

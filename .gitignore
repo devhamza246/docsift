@@ -14,3 +14,5 @@ evals/dataset/real/
 # Exported visitor corrections and model-extracted contents: never commit
 evals/corrections.jsonl
 corrections.jsonl
+evals/results/replay.json
+evals/results/*.partial.json

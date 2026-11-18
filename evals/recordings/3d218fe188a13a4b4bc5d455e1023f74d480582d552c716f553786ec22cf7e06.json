@@ -1,0 +1,142 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.98,
+      "evidence": "Amount (EUR)",
+      "value": "EUR"
+    },
+    "customer": {
+      "confidence": 0.97,
+      "evidence": "Pikehaven Retail Group",
+      "value": "Pikehaven Retail Group"
+    },
+    "due_date": {
+      "confidence": 0.93,
+      "evidence": "Payment due: 16.01.2026",
+      "value": "2026-01-16"
+    },
+    "invoice_number": {
+      "confidence": 0.99,
+      "evidence": "Invoice No.: INV-2026-4797",
+      "value": "INV-2026-4797"
+    },
+    "issue_date": {
+      "confidence": 0.9,
+      "evidence": "Invoice date: 02.01.2026",
+      "value": "2026-01-02"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "5.637,28",
+          "value": 5637.28
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Cloud hosting, production cluster",
+          "value": "Cloud hosting, production cluster"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "17.5",
+          "value": 17.5
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "322,13",
+          "value": 322.13
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "15.378,33",
+          "value": 15378.33
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Custom report design and layout",
+          "value": "Custom report design and layout"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "11",
+          "value": 11
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "1.398,03",
+          "value": 1398.03
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "11.592,68",
+          "value": 11592.68
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Staff training workshop",
+          "value": "Staff training workshop"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "11",
+          "value": 11
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "1.053,88",
+          "value": 1053.88
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "10.416,80",
+          "value": 10416.8
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Print run, product catalogue",
+          "value": "Print run, product catalogue"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "10",
+          "value": 10
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "1.041,68",
+          "value": 1041.68
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.97,
+      "evidence": "43.025,09 EUR",
+      "value": 43025.09
+    },
+    "tax": {
+      "confidence": 0.97,
+      "evidence": "2.151,25 EUR",
+      "value": 2151.25
+    },
+    "total": {
+      "confidence": 0.98,
+      "evidence": "45.176,34 EUR",
+      "value": 45176.34
+    },
+    "vendor": {
+      "confidence": 0.97,
+      "evidence": "Nettlebrook Instruments SA",
+      "value": "Nettlebrook Instruments SA"
+    }
+  },
+  "input_tokens": 2974,
+  "latency_ms": 8646,
+  "output_tokens": 1613
+}

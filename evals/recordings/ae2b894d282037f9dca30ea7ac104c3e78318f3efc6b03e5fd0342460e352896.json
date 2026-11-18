@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"Services Agreement\" and sets out contractual terms (parties, term, renewal, termination, payment, fees, confidentiality, governing law) between Driftwood & Vane Design and Alderwick Community Trust, with signature blocks for both parties.",
+    "type": "agreement"
+  },
+  "input_tokens": 1324,
+  "latency_ms": 1185,
+  "output_tokens": 141
+}

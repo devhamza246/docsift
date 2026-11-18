@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"Services Agreement\" and sets out a contract between Tessellate Cloud Services Inc. (Provider) and Tidewater Cycle Co. (Client), with terms for fees, term, renewal, termination, and confidentiality.",
+    "type": "agreement"
+  },
+  "input_tokens": 1148,
+  "latency_ms": 1125,
+  "output_tokens": 136
+}

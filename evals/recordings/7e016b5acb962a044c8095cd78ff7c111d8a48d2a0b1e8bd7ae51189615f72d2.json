@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is a point-of-sale record from Corner Kettle Cafe showing itemized purchases, a total of $784.09, and \"Paid by: Visa,\" which is proof of a completed payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 905,
+  "latency_ms": 1071,
+  "output_tokens": 117
+}

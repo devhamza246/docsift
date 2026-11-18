@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"RECEIPT,\" shows a total of $677.66 marked as paid by Mastercard, and includes a receipt number and \"THANK YOU\" footer, which indicates proof of a completed payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 899,
+  "latency_ms": 1181,
+  "output_tokens": 123
+}

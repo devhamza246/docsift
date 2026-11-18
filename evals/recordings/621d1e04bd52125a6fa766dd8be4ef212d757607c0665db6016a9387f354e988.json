@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.93,
+      "evidence": "At the end of the initial term this Agreement renews automatically for successive periods of equal length unless a party gives notice of non-renewal.",
+      "value": true
+    },
+    "effective_date": {
+      "confidence": 0.97,
+      "evidence": "This Agreement takes effect on 5 June 2026 (the \"Effective Date\").",
+      "value": "2026-06-05"
+    },
+    "governing_law": {
+      "confidence": 0.95,
+      "evidence": "This Agreement shall be governed by and construed in accordance with the laws of England and Wales.",
+      "value": "England and Wales"
+    },
+    "parties": {
+      "confidence": 0.95,
+      "evidence": "This Agreement is made between Marrowdale Fabrication Ltd (the \"Provider\") and Ironbark Construction Pty (the \"Client\").",
+      "value": [
+        "Marrowdale Fabrication Ltd",
+        "Ironbark Construction Pty"
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.95,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: Net 60.",
+      "value": "Net 60"
+    },
+    "term": {
+      "confidence": 0.95,
+      "evidence": "The initial term of this Agreement is 36 months from the Effective Date.",
+      "value": "36 months"
+    },
+    "termination_notice": {
+      "confidence": 0.95,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 30 days prior written notice.",
+      "value": "30 days"
+    },
+    "total_fees": {
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are $608,354.58.",
+      "value": 608354.58
+    }
+  },
+  "input_tokens": 2701,
+  "latency_ms": 2508,
+  "output_tokens": 690
+}

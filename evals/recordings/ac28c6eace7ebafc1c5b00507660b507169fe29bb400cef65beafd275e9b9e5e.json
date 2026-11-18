@@ -1,0 +1,98 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.95,
+      "evidence": "Amount (GBP)",
+      "value": "GBP"
+    },
+    "customer": {
+      "confidence": 0.93,
+      "evidence": "Dunmere Holdings Ltd",
+      "value": "Dunmere Holdings Ltd"
+    },
+    "due_date": {
+      "confidence": 0.85,
+      "evidence": "Settlement date: 09/13/2026",
+      "value": "2026-09-13"
+    },
+    "invoice_number": {
+      "confidence": 0.93,
+      "evidence": "Reference: INV-2026-4424",
+      "value": "INV-2026-4424"
+    },
+    "issue_date": {
+      "confidence": 0.8,
+      "evidence": "Tax point: 08/30/2026",
+      "value": "2026-08-30"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Software licence, 25 seats 18.5 438.99 8,121.32",
+          "value": 8121.32
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Software licence, 25 seats 18.5 438.99 8,121.32",
+          "value": "Software licence, 25 seats"
+        },
+        "quantity": {
+          "confidence": 0.85,
+          "evidence": "Software licence, 25 seats 18.5 438.99 8,121.32",
+          "value": 18.5
+        },
+        "unit_price": {
+          "confidence": 0.88,
+          "evidence": "Software licence, 25 seats 18.5 438.99 8,121.32",
+          "value": 438.99
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot 19 1,296.61 24,635.59",
+          "value": 24635.59
+        },
+        "description": {
+          "confidence": 0.92,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot 19 1,296.61 24,635.59",
+          "value": "Freight forwarding, pallet consolidation to regional depot"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot 19 1,296.61 24,635.59",
+          "value": 19
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot 19 1,296.61 24,635.59",
+          "value": 1296.61
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.93,
+      "evidence": "Net \u00a332,756.91",
+      "value": 32756.91
+    },
+    "tax": {
+      "confidence": 0.93,
+      "evidence": "VAT \u00a33,275.69",
+      "value": 3275.69
+    },
+    "total": {
+      "confidence": 0.94,
+      "evidence": "Balance due \u00a336,032.60",
+      "value": 36032.6
+    },
+    "vendor": {
+      "confidence": 0.95,
+      "evidence": "Starling Harbor Freight Co.",
+      "value": "Starling Harbor Freight Co."
+    }
+  },
+  "input_tokens": 4140,
+  "latency_ms": 6237,
+  "output_tokens": 1094
+}

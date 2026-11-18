@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"Services Agreement\" between Pennywhistle Software Inc. and Mistral Ridge Hotels and contains contract terms such as payment schedule, term, renewal, termination, and confidentiality clauses, with signature blocks for both parties.",
+    "type": "agreement"
+  },
+  "input_tokens": 1116,
+  "latency_ms": 1171,
+  "output_tokens": 140
+}

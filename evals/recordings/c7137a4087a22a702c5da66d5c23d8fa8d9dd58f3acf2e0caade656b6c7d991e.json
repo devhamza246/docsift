@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is a point-of-sale record from Windlass Outdoor Supply showing items, subtotal, tax, and total already paid by debit card (Receipt no. 972337), which is proof of a completed payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 946,
+  "latency_ms": 1164,
+  "output_tokens": 122
+}

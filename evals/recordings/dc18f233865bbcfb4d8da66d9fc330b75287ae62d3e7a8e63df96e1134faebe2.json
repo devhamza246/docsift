@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"Services Agreement\" and sets out terms between Wrenfield Medical Devices Ltd (Provider) and Tidewater Cycle Co. (Client), including effective date, term, renewal, fees, payment, termination, confidentiality, and governing law.",
+    "type": "agreement"
+  },
+  "input_tokens": 1251,
+  "latency_ms": 1168,
+  "output_tokens": 144
+}

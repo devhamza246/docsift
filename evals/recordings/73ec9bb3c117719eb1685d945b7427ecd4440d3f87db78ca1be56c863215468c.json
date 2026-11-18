@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" with invoice number 2026/323, itemized charges, a sub-total, GST/HST, an amount due, and a payment due date, so it is a bill requesting payment. It is marked \"DRAFT - not valid for payment until countersigned,\" but its content and structure still identify it as an invoice.",
+    "type": "invoice"
+  },
+  "input_tokens": 948,
+  "latency_ms": 1301,
+  "output_tokens": 159
+}

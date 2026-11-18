@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.9,
+      "evidence": "At the end of the initial term this Agreement renews automatically for successive periods of equal length unless a party gives notice of non-renewal.",
+      "value": true
+    },
+    "effective_date": {
+      "confidence": 0.9,
+      "evidence": "It starts on Jul 21, 2025.",
+      "value": "2025-07-21"
+    },
+    "governing_law": {
+      "confidence": 0.9,
+      "evidence": "The laws of the Canton of Zurich, Switzerland apply.",
+      "value": "Canton of Zurich, Switzerland"
+    },
+    "parties": {
+      "confidence": 0.9,
+      "evidence": "This agreement is between Copperfen Engineering AG (\"Provider\") and Mistral Ridge Hotels (\"Client\").",
+      "value": [
+        "Copperfen Engineering AG",
+        "Mistral Ridge Hotels"
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.95,
+      "evidence": "Payment terms: Net 60.",
+      "value": "Net 60"
+    },
+    "term": {
+      "confidence": 0.9,
+      "evidence": "The agreement runs for 5 years from the start date.",
+      "value": "5 years"
+    },
+    "termination_notice": {
+      "confidence": 0,
+      "evidence": null,
+      "value": null
+    },
+    "total_fees": {
+      "confidence": 0.95,
+      "evidence": "Total fees: CHF 135'264.48 for the whole engagement.",
+      "value": 135264.48
+    }
+  },
+  "input_tokens": 2617,
+  "latency_ms": 2363,
+  "output_tokens": 607
+}

@@ -73,6 +73,16 @@ holds values a human corrected; `unverified` is model output nobody checked, so 
 line must be hand-verified (every field checked against the document) before it is copied into `evals/dataset/real/`
 as a truth file; on the public demo the corrections come from anonymous visitors.
 
+## Committed results
+
+- `recordings/`: model responses of the final live run (run 2). Replayable with `make eval-replay`.
+- `results/live.json`: run 2 (scalar-field accuracy 99.7%). Report: `docs/eval-report.md`.
+- `results/live-run1.json`: run 1, historical (88.5%, before the schema/prompt changes). Its recordings were not kept, so it is not replayable. Report: `docs/eval-report-run1.md`.
+- `results/baseline.json`: the CI gate baseline, a replay of run 2 (reproduces it exactly).
+- `results/replay.json` and `results/*.partial.json` are git-ignored; CI regenerates them.
+
+All of this is synthetic data. Real documents must be added under `evals/dataset/real/` and measured before any real-world accuracy is claimed.
+
 ## Honesty rules
 
 1. Synthetic and real results are separate columns everywhere. They are never blended into one number, and the

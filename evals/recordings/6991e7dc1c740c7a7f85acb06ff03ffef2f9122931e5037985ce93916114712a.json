@@ -1,0 +1,186 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.98,
+      "evidence": "Amount (CHF)",
+      "value": "CHF"
+    },
+    "customer": {
+      "confidence": 0.97,
+      "evidence": "Tidewater Cycle Co.",
+      "value": "Tidewater Cycle Co."
+    },
+    "due_date": {
+      "confidence": 0.98,
+      "evidence": "Due: 22 August 2026",
+      "value": "2026-08-22"
+    },
+    "invoice_number": {
+      "confidence": 0.99,
+      "evidence": "Invoice number: INV-2026-4126",
+      "value": "INV-2026-4126"
+    },
+    "issue_date": {
+      "confidence": 0.98,
+      "evidence": "Issued: 23 July 2026",
+      "value": "2026-07-23"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\nDelivered to main office\n13\n442.48\n5'752.24",
+          "value": 5752.24
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\nDelivered to main office\n13\n442.48\n5'752.24",
+          "value": "Staff training workshop"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\nDelivered to main office\n13\n442.48\n5'752.24",
+          "value": 13
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\nDelivered to main office\n13\n442.48\n5'752.24",
+          "value": 442.48
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\nBilled per calendar month\n7\n1'224.37\n8'570.59",
+          "value": 8570.59
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\nBilled per calendar month\n7\n1'224.37\n8'570.59",
+          "value": "Freight forwarding, pallet consolidation to regional depot"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\nBilled per calendar month\n7\n1'224.37\n8'570.59",
+          "value": 7
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\nBilled per calendar month\n7\n1'224.37\n8'570.59",
+          "value": 1224.37
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Packaging materials and labels\nReduced rate applied\n9\n878.93\n7'910.37",
+          "value": 7910.37
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Packaging materials and labels\nReduced rate applied\n9\n878.93\n7'910.37",
+          "value": "Packaging materials and labels"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Packaging materials and labels\nReduced rate applied\n9\n878.93\n7'910.37",
+          "value": 9
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Packaging materials and labels\nReduced rate applied\n9\n878.93\n7'910.37",
+          "value": 878.93
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\nRef: contract schedule 2\n8.5\n637.63\n5'419.86",
+          "value": 5419.86
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\nRef: contract schedule 2\n8.5\n637.63\n5'419.86",
+          "value": "Custom report design and layout"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\nRef: contract schedule 2\n8.5\n637.63\n5'419.86",
+          "value": 8.5
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\nRef: contract schedule 2\n8.5\n637.63\n5'419.86",
+          "value": 637.63
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nDelivered to main office\n10\n1'703.43\n17'034.30",
+          "value": 17034.3
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nDelivered to main office\n10\n1'703.43\n17'034.30",
+          "value": "Cloud hosting, production cluster"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nDelivered to main office\n10\n1'703.43\n17'034.30",
+          "value": 10
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nDelivered to main office\n10\n1'703.43\n17'034.30",
+          "value": 1703.43
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nDelivered to main office\n14.5\n1'017.18\n14'749.11",
+          "value": 14749.11
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nDelivered to main office\n14.5\n1'017.18\n14'749.11",
+          "value": "Technical support retainer"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nDelivered to main office\n14.5\n1'017.18\n14'749.11",
+          "value": 14.5
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nDelivered to main office\n14.5\n1'017.18\n14'749.11",
+          "value": 1017.18
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.97,
+      "evidence": "Subtotal\nCHF 59'436.47",
+      "value": 59436.47
+    },
+    "tax": {
+      "confidence": 0.95,
+      "evidence": "VAT\nCHF 11'292.93",
+      "value": 11292.93
+    },
+    "total": {
+      "confidence": 0.97,
+      "evidence": "Grand total\nCHF 70'729.40",
+      "value": 70729.4
+    },
+    "vendor": {
+      "confidence": 0.97,
+      "evidence": "Thistledown Office Supply",
+      "value": "Thistledown Office Supply"
+    }
+  },
+  "input_tokens": 3147,
+  "latency_ms": 7030,
+  "output_tokens": 2335
+}

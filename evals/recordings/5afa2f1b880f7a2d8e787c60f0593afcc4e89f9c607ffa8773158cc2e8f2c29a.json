@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.95,
+      "evidence": "At the end of the initial term this Agreement renews automatically for successive",
+      "value": true
+    },
+    "effective_date": {
+      "confidence": 0.5,
+      "evidence": "This Agreement takes effect on 04/01/2025 (the \"Effective Date\").",
+      "value": "2025-01-04"
+    },
+    "governing_law": {
+      "confidence": 0.93,
+      "evidence": "Federal Republic of Germany.",
+      "value": "Federal Republic of Germany"
+    },
+    "parties": {
+      "confidence": 0.97,
+      "evidence": "This Agreement is made between Nettlebrook Instruments SA (the \"Provider\") and",
+      "value": [
+        "Nettlebrook Instruments SA",
+        "Harrowgate Civic Works"
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.96,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: Net 30.",
+      "value": "Net 30"
+    },
+    "term": {
+      "confidence": 0.96,
+      "evidence": "The initial term of this Agreement is 2 years from the Effective Date.",
+      "value": "2 years"
+    },
+    "termination_notice": {
+      "confidence": 0,
+      "evidence": null,
+      "value": null
+    },
+    "total_fees": {
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are \u00a3264,868.47.",
+      "value": 264868.47
+    }
+  },
+  "input_tokens": 3537,
+  "latency_ms": 5280,
+  "output_tokens": 764
+}

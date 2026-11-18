@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties.",
+      "value": false
+    },
+    "effective_date": {
+      "confidence": 0.97,
+      "evidence": "This Agreement takes effect on 4 August 2025 (the \"Effective Date\").",
+      "value": "2025-08-04"
+    },
+    "governing_law": {
+      "confidence": 0.95,
+      "evidence": "This Agreement shall be governed by and construed in accordance with the laws of England and Wales.",
+      "value": "England and Wales"
+    },
+    "parties": {
+      "confidence": 0.9,
+      "evidence": "This Agreement is made between Pennywhistle Software Inc. (the \"Provider\") and Harrowgate Civic Works (the \"Client\").",
+      "value": [
+        "Pennywhistle Software Inc.",
+        "Harrowgate Civic Works"
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.95,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: Net 45.",
+      "value": "Net 45"
+    },
+    "term": {
+      "confidence": 0.95,
+      "evidence": "The initial term of this Agreement is 5 years from the Effective Date.",
+      "value": "5 years"
+    },
+    "termination_notice": {
+      "confidence": 0,
+      "evidence": null,
+      "value": null
+    },
+    "total_fees": {
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are $25,547.51.",
+      "value": 25547.51
+    }
+  },
+  "input_tokens": 2639,
+  "latency_ms": 2364,
+  "output_tokens": 638
+}

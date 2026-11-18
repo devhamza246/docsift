@@ -10,8 +10,9 @@ labelled documents for the evaluation set.
 It is built for finance and ops teams, logistics, legal-tech and insurance founders who have a backlog of documents
 and need rows they can trust, and who want to see how the accuracy was measured before believing a number.
 
-**Status: accuracy and cost have not been measured against the live API yet.** See [Results](#results). The live
-demo is not deployed yet (see [Deployment](#deployment)).
+**Status: measured on a synthetic set (99.7% scalar-field accuracy after one tuning round; 88.5% before it), not yet on
+real documents.** See [Results](#results) for both runs and the caveats. The live demo is not deployed yet (see
+[Deployment](#deployment)).
 
 ## What it does
 
@@ -57,50 +58,68 @@ Containers in the compose stack: `api`, `worker` (Celery with embedded beat), `u
 
 ## Results
 
-**Accuracy and cost have not been measured against the live API yet.** No Anthropic API key was configured when this
-README was written, so every figure below is "not yet measured". Nothing here is an estimate dressed as a result.
+All figures come from real runs on 2026-11-18 against the live API, on the 40-document synthetic set (14 invoices, 13 receipts, 13 service agreements; 10 of them scans). Truth comes from the generator and no LLM grades anything. There are no real documents yet, so the Real column is n/a everywhere. Full reports: [docs/eval-report.md](docs/eval-report.md) (run 2) and [docs/eval-report-run1.md](docs/eval-report-run1.md) (run 1).
 
-To produce the numbers (needs `ANTHROPIC_API_KEY` in the environment; this spends real money, capped by `--max-usd`,
-default 3.00):
+**Read these caveats first.**
+
+- The set is synthetic, made by our own generator. The figures measure pipeline reliability on that set. They are not a claim about arbitrary real-world documents.
+- Run 2 was measured after one round of schema and prompt tuning on the same 40 documents, so it is an in-sample-ish figure. Run 1, before the tuning, is shown next to it.
+- Each configuration was run once. There is no variance estimate, and model output is not deterministic.
+- Real accuracy will differ. Real documents have not been measured.
+
+| Measure (synthetic, 40 docs) | Run 1 (before tuning) | Run 2 (final) |
+|---|---|---|
+| Scalar-field accuracy (headline) | 88.5% (284/321) | 99.7% (320/321) |
+| Invoice | 100% (126/126) | 100% (126/126) |
+| Receipt | 100% (91/91) | 100% (91/91) |
+| Agreement | 64.4% (67/104) | 99.0% (103/104) |
+| Auto-accepted precision | 90.4% (254/281) | 100.0% (281/281) |
+| Coverage (fields accepted without review) | 89.8% (281/313) | 89.8% (281/313) |
+| Classification accuracy | 97.5% (39/40) | 100% (40/40) |
+| Documents failed | 1 | 0 |
+| Status: saved / needs_review / failed | 28 / 11 / 1 | 28 / 12 / 0 |
+| Run cost | $0.3155 | $0.3275 |
+
+Run 2 also has line-item F1 of 100%, escalation on 5 of 30 text documents, and review-adjusted accuracy of 100.0% (every field sent to review counted as correct; labelled, not the headline). Its one wrong field is `agr-001` `payment_terms`: expected "due within 15 days of invoice date", got "Net 15".
+
+Run 1 recordings were not kept, so run 1 cannot be replayed. Most of its agreement misses were wording granularity (term "2 years from the Effective Date" instead of "2 years", termination notice "90 days prior written notice" instead of "90 days", governing law without the leading "the"). One document failed because Haiku returned a flat-shaped tool output that did not match the schema.
+
+**What changed between the runs (one iteration).**
+
+1. The agreement field definitions were made precise in the tool schema and the prompt, with canonical short forms.
+2. A schema-invalid first-pass output now escalates once to Sonnet instead of failing the document.
+3. The eval scorer ignores a single leading article on both sides, so "the State of Delaware" equals "State of Delaware".
+
+Separately, the first live smoke run found that Sonnet 5.5 rejects forced tool choice, so automatic tool choice is used for it. Scans and escalations had failed before that fix.
+
+### Targets against results (run 2)
+
+| Target from the brief | Result | Met? |
+|---|---|---|
+| At least 95% field accuracy | 99.7% on the synthetic set | Yes, on synthetic data only |
+| Under $0.02 per document | Mean $0.0082 overall, $0.0047 text path, $0.0187 scans. p50 $0.0014 overall; p95 $0.0255 (text) and $0.0273 (scans) | The mean meets it. Escalated documents (5 of 30 text documents, about 17%) and scans cost more, and p95 is above $0.02 |
+| Under 15 s per document | Median 6.3 s overall. p95 16.1 s on the text path, 10.6 s on scans | Median yes; text p95 is just above 15 s |
+
+Prices used for cost tracking are in `backend/app/llm/pricing.py` (Haiku 5.5 at $0.10 in / $0.50 out and Sonnet 5.5 at $2 in / $10 out per million tokens, as retrieved from the provider's pricing page on 2026-11-18). Latency is the sum of model-call latencies per document.
+
+### Reproduce
 
 ```bash
-export ANTHROPIC_API_KEY=...      # a key for this purpose, with a provider-side spend limit
-make eval-live                    # 40-document synthetic set, default cap --max-usd 3.00; aborts and still writes results if exceeded
-make eval-report                  # prints the tables and writes evals/results/report.md
+make eval-replay    # reproduces run 2 exactly from the committed recordings in evals/recordings; free, offline
+make eval-report    # prints the tables
 
-# to set a different cap, call the runner directly (same thing the make target runs):
+# Spends real money and refreshes the recordings. Needs ANTHROPIC_API_KEY. Cap with --max-usd (default 3.00):
+make eval-live
 cd backend && PYTHONPATH=.. .venv/bin/python -m evals.run --mode live --max-usd 1.50
 ```
 
-The report fills this shape (the live run writes `evals/results/live.json`). Every cell is not yet measured:
-
-| Measure | Synthetic (40 docs) | Real documents |
-|---|---|---|
-| Scalar field accuracy, all types (headline) | not yet measured | not yet measured (no real set yet) |
-| Accuracy per type: invoice / receipt / agreement | not yet measured | not yet measured |
-| Accuracy per field | not yet measured | not yet measured |
-| Line-item row F1 (mean over documents with line items) | not yet measured | not yet measured |
-| Classification accuracy, escalation rate | not yet measured | not yet measured |
-| Auto-accepted precision (accepted fields that are correct) | not yet measured | not yet measured |
-| Coverage (fields accepted without review) | not yet measured | not yet measured |
-| Review-adjusted accuracy (labelled, never the headline) | not yet measured | not yet measured |
-
-| Cost and latency by path | Text path (Haiku, escalation when needed) | Vision path (scans, Sonnet) |
-|---|---|---|
-| Cost per document (mean, p50, p95) | not yet measured | not yet measured |
-| Latency (p50, p95) | not yet measured | not yet measured |
-
-**Targets, not results:** at least 95% field accuracy on the labelled set, under $0.02 and under 15 s per text
-document. Scanned documents go to the more expensive model and are expected to cost more; no figure is claimed for
-them. Prices used for cost tracking are in `backend/app/llm/pricing.py` (Haiku 5.5 at $0.10 in / $0.50 out and Sonnet 5.5
-at $2 in / $10 out per million tokens, as retrieved from the provider's pricing page on 2026-11-18).
+A live run is not deterministic, so its numbers will differ somewhat from run 2.
 
 **What an oracle test is, and is not.** The repository includes tests in `evals/tests/test_run.py` that run the
 harness with a stand-in model (`OracleClient`) that returns the ground truth. It proves the plumbing (runner, storage, metrics and
 report agree with each other). It says nothing about how accurate any real model is, and it is not an accuracy figure.
 
-`make eval-replay` (alias `make eval`) replays recorded model responses offline for free. Recordings only exist after a
-live run, so until then replay reports each document as failed with "no recording" and scores it wrong.
+Replay only works while prompts, models and documents are unchanged; after changing a prompt, replay reports the affected documents as failed with "no recording" until `make eval-live` is run again.
 
 ## How accuracy is measured
 
@@ -153,6 +172,10 @@ live run, so until then replay reports each document as failed with "no recordin
 - The rate limiter is in memory inside the API process, so it assumes a single API worker.
 - No authentication, by design. Visitors see each other's uploads and the shared review queue. Uploads are sent to a
   third-party model API (Anthropic); upload only non-sensitive documents.
+- Agreements are sensitive to wording granularity. In run 1 most agreement misses were the model returning a longer phrase than the schema's short form ("2 years from the Effective Date" for "2 years"); precise field definitions fixed that on the synthetic set, but real contracts phrase these terms far more variably and will need review more often. The one remaining miss in run 2 is `payment_terms` returned as "Net 15" for "due within 15 days of invoice date".
+- Sonnet 5.5 rejects forced tool choice, so it runs with automatic tool choice. It is not guaranteed to call the tool, and a missing or invalid tool output fails closed.
+- Ambiguous numeric dates (03/04/2026) go to review rather than being guessed; this lowers coverage (89.8% of fields auto-accepted in both runs).
+- Latency: text-path p95 is 16.1 s, above the 15 s target, and about 17% of text documents need a Sonnet escalation.
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
 - Maximum 5 pages and 5 MB per document.
 - The Celery worker runs at concurrency 1 and hosts the scheduler; a restart can fail or sweep in-flight documents.

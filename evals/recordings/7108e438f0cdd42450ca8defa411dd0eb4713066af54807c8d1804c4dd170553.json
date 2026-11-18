@@ -1,0 +1,142 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.9,
+      "evidence": "Amount (USD)",
+      "value": "USD"
+    },
+    "customer": {
+      "confidence": 0.95,
+      "evidence": "Cobblestone Learning Ltd",
+      "value": "Cobblestone Learning Ltd"
+    },
+    "due_date": {
+      "confidence": 0.97,
+      "evidence": "Due Date: Aug 14, 2025",
+      "value": "2025-08-14"
+    },
+    "invoice_number": {
+      "confidence": 0.97,
+      "evidence": "Invoice #: 2025/087",
+      "value": "2025/087"
+    },
+    "issue_date": {
+      "confidence": 0.97,
+      "evidence": "Date: Jun 15, 2025",
+      "value": "2025-06-15"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nIncludes setup and onboarding\n6\n2,317.27\n13,903.62",
+          "value": 13903.62
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nIncludes setup and onboarding\n6\n2,317.27\n13,903.62",
+          "value": "Consulting services, workflow audit"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nIncludes setup and onboarding\n6\n2,317.27\n13,903.62",
+          "value": 6
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nIncludes setup and onboarding\n6\n2,317.27\n13,903.62",
+          "value": 2317.27
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\nRef: contract schedule 2\n9\n799.35\n7,194.15",
+          "value": 7194.15
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\nRef: contract schedule 2\n9\n799.35\n7,194.15",
+          "value": "Print run, product catalogue"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\nRef: contract schedule 2\n9\n799.35\n7,194.15",
+          "value": 9
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\nRef: contract schedule 2\n9\n799.35\n7,194.15",
+          "value": 799.35
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n18.5\n740.31\n13,695.74",
+          "value": 13695.74
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n18.5\n740.31\n13,695.74",
+          "value": "Technical support retainer"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n18.5\n740.31\n13,695.74",
+          "value": 18.5
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n18.5\n740.31\n13,695.74",
+          "value": 740.31
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\nIncludes setup and onboarding\n20\n2,095.74\n41,914.80",
+          "value": 41914.8
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\nIncludes setup and onboarding\n20\n2,095.74\n41,914.80",
+          "value": "Freight forwarding, pallet consolidation to regional depot"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\nIncludes setup and onboarding\n20\n2,095.74\n41,914.80",
+          "value": 20
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\nIncludes setup and onboarding\n20\n2,095.74\n41,914.80",
+          "value": 2095.74
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.95,
+      "evidence": "Subtotal\n$76,708.31",
+      "value": 76708.31
+    },
+    "tax": {
+      "confidence": 0.9,
+      "evidence": "Sales Tax\n$14,574.58",
+      "value": 14574.58
+    },
+    "total": {
+      "confidence": 0.95,
+      "evidence": "Total\n$91,282.89",
+      "value": 91282.89
+    },
+    "vendor": {
+      "confidence": 0.95,
+      "evidence": "Kelpie Bay Marine Ltd",
+      "value": "Kelpie Bay Marine Ltd"
+    }
+  },
+  "input_tokens": 3080,
+  "latency_ms": 5589,
+  "output_tokens": 1829
+}

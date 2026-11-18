@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" with an invoice number, itemized quantities and prices, an amount due, and a pay-by date, so it is a bill requesting payment. It is marked \"DRAFT - not valid for payment until countersigned,\" but its content and structure are still those of an invoice.",
+    "type": "invoice"
+  },
+  "input_tokens": 993,
+  "latency_ms": 1278,
+  "output_tokens": 147
+}

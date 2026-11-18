@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.93,
+      "evidence": "At the end of the initial term this Agreement renews automatically for successive periods of equal length unless a party gives notice of non-renewal.",
+      "value": true
+    },
+    "effective_date": {
+      "confidence": 0.97,
+      "evidence": "This Agreement takes effect on 27 June 2025 (the \"Effective Date\").",
+      "value": "2025-06-27"
+    },
+    "governing_law": {
+      "confidence": 0.9,
+      "evidence": "This Agreement shall be governed by and construed in accordance with the laws of the Canton of Zurich, Switzerland.",
+      "value": "Canton of Zurich, Switzerland"
+    },
+    "parties": {
+      "confidence": 0.95,
+      "evidence": "This Agreement is made between Wrenfield Medical Devices Ltd (the \"Provider\") and Tidewater Cycle Co. (the \"Client\").",
+      "value": [
+        "Wrenfield Medical Devices Ltd",
+        "Tidewater Cycle Co."
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.95,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: Net 45.",
+      "value": "Net 45"
+    },
+    "term": {
+      "confidence": 0.95,
+      "evidence": "The initial term of this Agreement is 24 months from the Effective Date.",
+      "value": "24 months"
+    },
+    "termination_notice": {
+      "confidence": 0.95,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 90 days prior written notice.",
+      "value": "90 days"
+    },
+    "total_fees": {
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are $810,849.31.",
+      "value": 810849.31
+    }
+  },
+  "input_tokens": 2716,
+  "latency_ms": 2545,
+  "output_tokens": 712
+}

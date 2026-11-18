@@ -1,0 +1,142 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.95,
+      "evidence": "Subtotal\nCHF 35'089.55",
+      "value": "CHF"
+    },
+    "customer": {
+      "confidence": 0.9,
+      "evidence": "Fernhollow Veterinary Clinic",
+      "value": "Fernhollow Veterinary Clinic"
+    },
+    "due_date": {
+      "confidence": 0.95,
+      "evidence": "Due: 8 March 2026",
+      "value": "2026-03-08"
+    },
+    "invoice_number": {
+      "confidence": 0.98,
+      "evidence": "Invoice number: INV-2026-7628",
+      "value": "INV-2026-7628"
+    },
+    "issue_date": {
+      "confidence": 0.95,
+      "evidence": "Issued: 6 February 2026",
+      "value": "2026-02-06"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Data migration and verification\nPart of framework order\n2.5\n925.64\n2'314.10",
+          "value": 2314.1
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Data migration and verification\nPart of framework order\n2.5\n925.64\n2'314.10",
+          "value": "Data migration and verification"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Data migration and verification\nPart of framework order\n2.5\n925.64\n2'314.10",
+          "value": 2.5
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Data migration and verification\nPart of framework order\n2.5\n925.64\n2'314.10",
+          "value": 925.64
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\nBilled per calendar month\n13.5\n521.26\n7'037.01",
+          "value": 7037.01
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\nBilled per calendar month\n13.5\n521.26\n7'037.01",
+          "value": "Cloud hosting, production cluster"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\nBilled per calendar month\n13.5\n521.26\n7'037.01",
+          "value": 13.5
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\nBilled per calendar month\n13.5\n521.26\n7'037.01",
+          "value": 521.26
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Custom report design and layout\nDelivered to main office\n12\n611.51\n7'338.12",
+          "value": 7338.12
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Custom report design and layout\nDelivered to main office\n12\n611.51\n7'338.12",
+          "value": "Custom report design and layout"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Custom report design and layout\nDelivered to main office\n12\n611.51\n7'338.12",
+          "value": 12
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Custom report design and layout\nDelivered to main office\n12\n611.51\n7'338.12",
+          "value": 611.51
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n12\n1'533.36\n18'400.32",
+          "value": 18400.32
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n12\n1'533.36\n18'400.32",
+          "value": "Technical support retainer"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n12\n1'533.36\n18'400.32",
+          "value": 12
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n12\n1'533.36\n18'400.32",
+          "value": 1533.36
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.95,
+      "evidence": "Subtotal\nCHF 35'089.55",
+      "value": 35089.55
+    },
+    "tax": {
+      "confidence": 0.9,
+      "evidence": "VAT\nCHF 6'667.01",
+      "value": 6667.01
+    },
+    "total": {
+      "confidence": 0.95,
+      "evidence": "Grand total\nCHF 41'756.56",
+      "value": 41756.56
+    },
+    "vendor": {
+      "confidence": 0.9,
+      "evidence": "Velvetmoss Print Works",
+      "value": "Velvetmoss Print Works"
+    }
+  },
+  "input_tokens": 3076,
+  "latency_ms": 5326,
+  "output_tokens": 1737
+}

@@ -1,0 +1,120 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.97,
+      "evidence": "Amount (GBP)",
+      "value": "GBP"
+    },
+    "customer": {
+      "confidence": 0.93,
+      "evidence": "Ptarmigan Outfitters Inc.",
+      "value": "Ptarmigan Outfitters Inc."
+    },
+    "due_date": {
+      "confidence": 0.8,
+      "evidence": "Settlement date: 07/07/2026",
+      "value": "2026-07-07"
+    },
+    "invoice_number": {
+      "confidence": 0.9,
+      "evidence": "Reference: RE358221",
+      "value": "RE358221"
+    },
+    "issue_date": {
+      "confidence": 0.5,
+      "evidence": "Tax point: 05/08/2026",
+      "value": "2026-05-08"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "29,613.60",
+          "value": 29613.6
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Quarterly on-site calibration of laboratory scales",
+          "value": "Quarterly on-site calibration of laboratory scales (Building B)"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "12",
+          "value": 12
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "2,467.80",
+          "value": 2467.8
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "7,728.63",
+          "value": 7728.63
+        },
+        "description": {
+          "confidence": 0.93,
+          "evidence": "Consulting services, workflow audit",
+          "value": "Consulting services, workflow audit"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "19",
+          "value": 19
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "406.77",
+          "value": 406.77
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "5,147.04",
+          "value": 5147.04
+        },
+        "description": {
+          "confidence": 0.93,
+          "evidence": "Data migration and verification",
+          "value": "Data migration and verification"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "8",
+          "value": 8
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "643.38",
+          "value": 643.38
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.93,
+      "evidence": "\u00a342,489.27",
+      "value": 42489.27
+    },
+    "tax": {
+      "confidence": 0.93,
+      "evidence": "\u00a30.00",
+      "value": 0
+    },
+    "total": {
+      "confidence": 0.95,
+      "evidence": "\u00a342,489.27",
+      "value": 42489.27
+    },
+    "vendor": {
+      "confidence": 0.95,
+      "evidence": "Copperfen Engineering AG",
+      "value": "Copperfen Engineering AG"
+    }
+  },
+  "input_tokens": 2953,
+  "latency_ms": 9317,
+  "output_tokens": 1618
+}

@@ -1,0 +1,154 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.97,
+      "evidence": "Amount (EUR)",
+      "value": "EUR"
+    },
+    "date": {
+      "confidence": 0.85,
+      "evidence": "Datum: 12.09.2026",
+      "value": "2026-09-12"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Almond croissant\n3\n12,55\n37,65",
+          "value": 37.65
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Almond croissant\n3\n12,55\n37,65",
+          "value": "Almond croissant"
+        },
+        "quantity": {
+          "confidence": 0.97,
+          "evidence": "Almond croissant\n3\n12,55\n37,65",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.97,
+          "evidence": "Almond croissant\n3\n12,55\n37,65",
+          "value": 12.55
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Vitamin C tablets\n2\n57,23\n114,46",
+          "value": 114.46
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Vitamin C tablets\n2\n57,23\n114,46",
+          "value": "Vitamin C tablets"
+        },
+        "quantity": {
+          "confidence": 0.97,
+          "evidence": "Vitamin C tablets\n2\n57,23\n114,46",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.97,
+          "evidence": "Vitamin C tablets\n2\n57,23\n114,46",
+          "value": 57.23
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Garden twine, 50m\n2\n95,82\n191,64",
+          "value": 191.64
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Garden twine, 50m\n2\n95,82\n191,64",
+          "value": "Garden twine, 50m"
+        },
+        "quantity": {
+          "confidence": 0.97,
+          "evidence": "Garden twine, 50m\n2\n95,82\n191,64",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.97,
+          "evidence": "Garden twine, 50m\n2\n95,82\n191,64",
+          "value": 95.82
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Wood screws, assorted tub\n2\n41,19\n82,38",
+          "value": 82.38
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Wood screws, assorted tub\n2\n41,19\n82,38",
+          "value": "Wood screws, assorted tub"
+        },
+        "quantity": {
+          "confidence": 0.97,
+          "evidence": "Wood screws, assorted tub\n2\n41,19\n82,38",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.97,
+          "evidence": "Wood screws, assorted tub\n2\n41,19\n82,38",
+          "value": 41.19
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Phone charging cable, braided 2m\n4\n100,59\n402,36",
+          "value": 402.36
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Phone charging cable, braided 2m\n4\n100,59\n402,36",
+          "value": "Phone charging cable, braided 2m"
+        },
+        "quantity": {
+          "confidence": 0.97,
+          "evidence": "Phone charging cable, braided 2m\n4\n100,59\n402,36",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.97,
+          "evidence": "Phone charging cable, braided 2m\n4\n100,59\n402,36",
+          "value": 100.59
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.95,
+      "evidence": "Harbourlight Bakery",
+      "value": "Harbourlight Bakery"
+    },
+    "payment_method": {
+      "confidence": 0.95,
+      "evidence": "Payment: Visa",
+      "value": "Visa"
+    },
+    "subtotal": {
+      "confidence": 0.97,
+      "evidence": "Zwischensumme\n828,49 EUR",
+      "value": 828.49
+    },
+    "tax": {
+      "confidence": 0.97,
+      "evidence": "MwSt\n82,85 EUR",
+      "value": 82.85
+    },
+    "total": {
+      "confidence": 0.97,
+      "evidence": "Gesamt\n911,34 EUR",
+      "value": 911.34
+    }
+  },
+  "input_tokens": 2603,
+  "latency_ms": 10763,
+  "output_tokens": 1924
+}

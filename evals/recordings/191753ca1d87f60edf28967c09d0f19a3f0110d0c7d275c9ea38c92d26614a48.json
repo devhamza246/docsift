@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" with invoice number 2025/652, itemized charges, a total due of 24.811,85 EUR, and a payment due date, so it is a bill requesting payment. The \"PAID\" stamp at the top does not change its document type, though it may mean the payment has already been settled.",
+    "type": "invoice"
+  },
+  "input_tokens": 1005,
+  "latency_ms": 1220,
+  "output_tokens": 151
+}

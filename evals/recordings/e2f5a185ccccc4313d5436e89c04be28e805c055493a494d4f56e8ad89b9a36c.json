@@ -1,0 +1,164 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.95,
+      "evidence": "Amount (CAD)",
+      "value": "CAD"
+    },
+    "customer": {
+      "confidence": 0.9,
+      "evidence": "Fernhollow Veterinary Clinic",
+      "value": "Fernhollow Veterinary Clinic"
+    },
+    "due_date": {
+      "confidence": 0.9,
+      "evidence": "Pay by: 11/04/2026",
+      "value": "2026-04-11"
+    },
+    "invoice_number": {
+      "confidence": 0.95,
+      "evidence": "Inv. no: RE376947",
+      "value": "RE376947"
+    },
+    "issue_date": {
+      "confidence": 0.95,
+      "evidence": "Date: 28/03/2026",
+      "value": "2026-03-28"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Data migration and verification\n16\n2 098,19\n33 571,04",
+          "value": 33571.04
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Data migration and verification\n16\n2 098,19\n33 571,04",
+          "value": "Data migration and verification"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Data migration and verification\n16\n2 098,19\n33 571,04",
+          "value": 16
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Data migration and verification\n16\n2 098,19\n33 571,04",
+          "value": 2098.19
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\n10\n2 162,07\n21 620,70",
+          "value": 21620.7
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\n10\n2 162,07\n21 620,70",
+          "value": "Cloud hosting, production cluster"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\n10\n2 162,07\n21 620,70",
+          "value": 10
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\n10\n2 162,07\n21 620,70",
+          "value": 2162.07
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n20\n841,87\n16 837,40",
+          "value": 16837.4
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n20\n841,87\n16 837,40",
+          "value": "Staff training workshop"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n20\n841,87\n16 837,40",
+          "value": 20
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n20\n841,87\n16 837,40",
+          "value": 841.87
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n14\n1 127,65\n15 787,10",
+          "value": 15787.1
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n14\n1 127,65\n15 787,10",
+          "value": "Annual maintenance plan, premium tier"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n14\n1 127,65\n15 787,10",
+          "value": 14
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n14\n1 127,65\n15 787,10",
+          "value": 1127.65
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.9,
+          "evidence": "Packaging materials and labels\n14\n2 381,23\n33 337,22",
+          "value": 33337.22
+        },
+        "description": {
+          "confidence": 0.9,
+          "evidence": "Packaging materials and labels\n14\n2 381,23\n33 337,22",
+          "value": "Packaging materials and labels"
+        },
+        "quantity": {
+          "confidence": 0.9,
+          "evidence": "Packaging materials and labels\n14\n2 381,23\n33 337,22",
+          "value": 14
+        },
+        "unit_price": {
+          "confidence": 0.9,
+          "evidence": "Packaging materials and labels\n14\n2 381,23\n33 337,22",
+          "value": 2381.23
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.9,
+      "evidence": "Sub-total\n121 153,46 CAD",
+      "value": 121153.46
+    },
+    "tax": {
+      "confidence": 0.85,
+      "evidence": "GST/HST\n9 995,16 CAD",
+      "value": 9995.16
+    },
+    "total": {
+      "confidence": 0.9,
+      "evidence": "Amount due\n131 148,62 CAD",
+      "value": 131148.62
+    },
+    "vendor": {
+      "confidence": 0.9,
+      "evidence": "Ombrelune Studios",
+      "value": "Ombrelune Studios"
+    }
+  },
+  "input_tokens": 3061,
+  "latency_ms": 5768,
+  "output_tokens": 1834
+}

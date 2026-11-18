@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties.",
+      "value": false
+    },
+    "effective_date": {
+      "confidence": 0.9,
+      "evidence": "It starts on 28.01.2026.",
+      "value": "2026-01-28"
+    },
+    "governing_law": {
+      "confidence": 0.9,
+      "evidence": "The laws of the Republic of Ireland apply.",
+      "value": "Republic of Ireland"
+    },
+    "parties": {
+      "confidence": 0.9,
+      "evidence": "This agreement is between Pennywhistle Software Inc. (\"Provider\") and Mistral Ridge Hotels (\"Client\").",
+      "value": [
+        "Pennywhistle Software Inc.",
+        "Mistral Ridge Hotels"
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.85,
+      "evidence": "Payment terms: 50% on signing, balance on delivery.",
+      "value": "50% on signing, balance on delivery"
+    },
+    "term": {
+      "confidence": 0.9,
+      "evidence": "The agreement runs for 36 months from the start date.",
+      "value": "36 months"
+    },
+    "termination_notice": {
+      "confidence": 0.9,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 30 days prior written notice.",
+      "value": "30 days"
+    },
+    "total_fees": {
+      "confidence": 0,
+      "evidence": null,
+      "value": null
+    }
+  },
+  "input_tokens": 2581,
+  "latency_ms": 2334,
+  "output_tokens": 609
+}

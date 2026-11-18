@@ -1,0 +1,154 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.9,
+      "evidence": "Amt USD",
+      "value": "USD"
+    },
+    "date": {
+      "confidence": 0.95,
+      "evidence": "Date: 01/26/2026",
+      "value": "2026-01-26"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.7,
+          "evidence": "Sourdough loaf,\nseeded\n2\n138.92",
+          "value": 138.92
+        },
+        "description": {
+          "confidence": 0.8,
+          "evidence": "Sourdough loaf,\nseeded\n2\n138.92",
+          "value": "Sourdough loaf, seeded"
+        },
+        "quantity": {
+          "confidence": 0.7,
+          "evidence": "Sourdough loaf,\nseeded\n2\n138.92",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.7,
+          "evidence": "Wood screws, assorted\ntub\n3\n75.75",
+          "value": 75.75
+        },
+        "description": {
+          "confidence": 0.8,
+          "evidence": "Wood screws, assorted\ntub\n3\n75.75",
+          "value": "Wood screws, assorted tub"
+        },
+        "quantity": {
+          "confidence": 0.7,
+          "evidence": "Wood screws, assorted\ntub\n3\n75.75",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.7,
+          "evidence": "Gel pen set (6 pack)\n2\n36.30",
+          "value": 36.3
+        },
+        "description": {
+          "confidence": 0.8,
+          "evidence": "Gel pen set (6 pack)\n2\n36.30",
+          "value": "Gel pen set (6 pack)"
+        },
+        "quantity": {
+          "confidence": 0.7,
+          "evidence": "Gel pen set (6 pack)\n2\n36.30",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.7,
+          "evidence": "Potting compost, 40\nlitre bag\n1\n111.21",
+          "value": 111.21
+        },
+        "description": {
+          "confidence": 0.8,
+          "evidence": "Potting compost, 40\nlitre bag\n1\n111.21",
+          "value": "Potting compost, 40 litre bag"
+        },
+        "quantity": {
+          "confidence": 0.7,
+          "evidence": "Potting compost, 40\nlitre bag\n1\n111.21",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.7,
+          "evidence": "Lentil soup with rye\nbread\n4\n169.44",
+          "value": 169.44
+        },
+        "description": {
+          "confidence": 0.8,
+          "evidence": "Lentil soup with rye\nbread\n4\n169.44",
+          "value": "Lentil soup with rye bread"
+        },
+        "quantity": {
+          "confidence": 0.7,
+          "evidence": "Lentil soup with rye\nbread\n4\n169.44",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.9,
+      "evidence": "Goldfinch Pharmacy",
+      "value": "Goldfinch Pharmacy"
+    },
+    "payment_method": {
+      "confidence": 0.9,
+      "evidence": "Paid by: Debit card",
+      "value": "Debit card"
+    },
+    "subtotal": {
+      "confidence": 0.9,
+      "evidence": "SUBTOTAL\n$531.62",
+      "value": 531.62
+    },
+    "tax": {
+      "confidence": 0.9,
+      "evidence": "TAX\n$26.58",
+      "value": 26.58
+    },
+    "total": {
+      "confidence": 0.9,
+      "evidence": "TOTAL\n$558.20",
+      "value": 558.2
+    }
+  },
+  "input_tokens": 2668,
+  "latency_ms": 4581,
+  "output_tokens": 1440
+}

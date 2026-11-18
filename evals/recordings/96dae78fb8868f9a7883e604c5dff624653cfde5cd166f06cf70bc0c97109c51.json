@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" with invoice number A-14425, an invoice date, a payment due date, itemized line charges, and a total due, and it asks the customer to quote the invoice number when paying. The \"PAID\" stamp at the top does not change that it is a bill requesting payment.",
+    "type": "invoice"
+  },
+  "input_tokens": 1040,
+  "latency_ms": 1214,
+  "output_tokens": 147
+}

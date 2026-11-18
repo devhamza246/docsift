@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"Services Agreement\" and sets out terms between Copperfen Engineering AG (Provider) and Mistral Ridge Hotels (Client), including fees, payment terms, term, renewal, governing law, and signature blocks.",
+    "type": "agreement"
+  },
+  "input_tokens": 1152,
+  "latency_ms": 1155,
+  "output_tokens": 134
+}

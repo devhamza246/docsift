@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" (#A-43115) from Wrenfield Medical Devices Ltd to Ptarmigan Outfitters Inc., itemizes billed goods and services with subtotal, sales tax, and total, and states a due date for payment, so it is a bill requesting payment.",
+    "type": "invoice"
+  },
+  "input_tokens": 1449,
+  "latency_ms": 1358,
+  "output_tokens": 153
+}

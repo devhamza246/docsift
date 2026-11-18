@@ -1,0 +1,176 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.95,
+      "evidence": "Amount (CAD)",
+      "value": "CAD"
+    },
+    "date": {
+      "confidence": 0.97,
+      "evidence": "Date: 2026-09-13",
+      "value": "2026-09-13"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Notebook, A5 dotted\n3\n20,04\n60,12",
+          "value": 60.12
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Notebook, A5 dotted\n3\n20,04\n60,12",
+          "value": "Notebook, A5 dotted"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Notebook, A5 dotted\n3\n20,04\n60,12",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Notebook, A5 dotted\n3\n20,04\n60,12",
+          "value": 20.04
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread\n2\n15,73\n31,46",
+          "value": 31.46
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread\n2\n15,73\n31,46",
+          "value": "Lentil soup with rye bread"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread\n2\n15,73\n31,46",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread\n2\n15,73\n31,46",
+          "value": 15.73
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n4\n51,64\n206,56",
+          "value": 206.56
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n4\n51,64\n206,56",
+          "value": "Oat flat white"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n4\n51,64\n206,56",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n4\n51,64\n206,56",
+          "value": 51.64
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Sourdough loaf, seeded\n1\n83,98\n83,98",
+          "value": 83.98
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Sourdough loaf, seeded\n1\n83,98\n83,98",
+          "value": "Sourdough loaf, seeded"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Sourdough loaf, seeded\n1\n83,98\n83,98",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Sourdough loaf, seeded\n1\n83,98\n83,98",
+          "value": 83.98
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Cordless drill battery, 18V\nreplacement pack with charger\n2\n105,45\n210,90",
+          "value": 210.9
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Cordless drill battery, 18V\nreplacement pack with charger\n2\n105,45\n210,90",
+          "value": "Cordless drill battery, 18V replacement pack with charger"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Cordless drill battery, 18V\nreplacement pack with charger\n2\n105,45\n210,90",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Cordless drill battery, 18V\nreplacement pack with charger\n2\n105,45\n210,90",
+          "value": 105.45
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n3\n17,44\n52,32",
+          "value": 52.32
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n3\n17,44\n52,32",
+          "value": "Batteries AA, 12 pack"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n3\n17,44\n52,32",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n3\n17,44\n52,32",
+          "value": 17.44
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.9,
+      "evidence": "Fiddlehead Florist",
+      "value": "Fiddlehead Florist"
+    },
+    "payment_method": {
+      "confidence": 0.9,
+      "evidence": "Tender: Contactless card",
+      "value": "Contactless card"
+    },
+    "subtotal": {
+      "confidence": 0.95,
+      "evidence": "Sub-total\nC$645,34",
+      "value": 645.34
+    },
+    "tax": {
+      "confidence": 0.95,
+      "evidence": "GST\nC$64,53",
+      "value": 64.53
+    },
+    "total": {
+      "confidence": 0.95,
+      "evidence": "Amount\nC$709,87",
+      "value": 709.87
+    }
+  },
+  "input_tokens": 2705,
+  "latency_ms": 5850,
+  "output_tokens": 1899
+}

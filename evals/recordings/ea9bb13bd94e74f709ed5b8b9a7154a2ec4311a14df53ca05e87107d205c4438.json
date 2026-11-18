@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled INVOICE, lists line items with amounts and a grand total of CHF 19,161.74, sets a due date of 31 December 2026, and asks the customer to pay, so it is a bill requesting payment.",
+    "type": "invoice"
+  },
+  "input_tokens": 943,
+  "latency_ms": 1125,
+  "output_tokens": 126
+}

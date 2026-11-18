@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.9,
+      "evidence": "At the end of the initial term this Agreement renews automatically for successive periods of equal length unless a",
+      "value": true
+    },
+    "effective_date": {
+      "confidence": 0.75,
+      "evidence": "It starts on 05.07.2025.",
+      "value": "2025-07-05"
+    },
+    "governing_law": {
+      "confidence": 0.9,
+      "evidence": "The laws of the Republic of Ireland apply.",
+      "value": "Republic of Ireland"
+    },
+    "parties": {
+      "confidence": 0.97,
+      "evidence": "This agreement is between Tessellate Cloud Services Inc. (\"Provider\") and Tidewater Cycle Co. (\"Client\").",
+      "value": [
+        "Tessellate Cloud Services Inc.",
+        "Tidewater Cycle Co."
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.97,
+      "evidence": "Payment terms: Net 60.",
+      "value": "Net 60"
+    },
+    "term": {
+      "confidence": 0.95,
+      "evidence": "The agreement runs for 36 months from the start date.",
+      "value": "36 months"
+    },
+    "termination_notice": {
+      "confidence": 0.95,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 60 days prior written notice.",
+      "value": "60 days"
+    },
+    "total_fees": {
+      "confidence": 0.93,
+      "evidence": "Total fees: 57.624,48 EUR for the whole engagement.",
+      "value": 57624.48
+    }
+  },
+  "input_tokens": 2532,
+  "latency_ms": 4636,
+  "output_tokens": 785
+}

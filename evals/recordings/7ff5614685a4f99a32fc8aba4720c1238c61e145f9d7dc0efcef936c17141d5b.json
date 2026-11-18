@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"RECEIPT,\" shows a \"PAID\" stamp, lists payment by cash (Receipt no. 872618), and totals 364,27 EUR, which is proof of a completed payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 1057,
+  "latency_ms": 1265,
+  "output_tokens": 121
+}

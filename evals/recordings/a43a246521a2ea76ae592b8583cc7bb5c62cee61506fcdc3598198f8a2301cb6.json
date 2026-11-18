@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"Services Agreement\" and sets out terms between Wrenfield Medical Devices Ltd (Provider) and Ptarmigan Outfitters Inc. (Client), including term, fees, payment, confidentiality, and governing law, with signature blocks for both parties.",
+    "type": "agreement"
+  },
+  "input_tokens": 1292,
+  "latency_ms": 1208,
+  "output_tokens": 148
+}

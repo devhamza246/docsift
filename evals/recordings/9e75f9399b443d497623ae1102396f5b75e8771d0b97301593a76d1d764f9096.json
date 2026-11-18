@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"RECEIPT\", lists items with a total of CHF 88.19, shows the payment method as Mastercard, and has a receipt number, which indicates proof of a completed payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 1057,
+  "latency_ms": 1198,
+  "output_tokens": 117
+}

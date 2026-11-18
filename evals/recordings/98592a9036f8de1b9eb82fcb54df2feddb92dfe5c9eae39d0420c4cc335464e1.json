@@ -1,0 +1,176 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.95,
+      "evidence": "Amt USD",
+      "value": "USD"
+    },
+    "date": {
+      "confidence": 0.6,
+      "evidence": "Date: 03/11/2026",
+      "value": "2026-03-11"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Paperback novel\n1\n14.47",
+          "value": 14.47
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Paperback novel\n1\n14.47",
+          "value": "Paperback novel"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Paperback novel\n1\n14.47",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.96,
+          "evidence": "Tomato seedlings,\ntray of six\n4\n86.76",
+          "value": 86.76
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Tomato seedlings,\ntray of six\n4\n86.76",
+          "value": "Tomato seedlings, tray of six"
+        },
+        "quantity": {
+          "confidence": 0.93,
+          "evidence": "Tomato seedlings,\ntray of six\n4\n86.76",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Almond croissant\n3\n179.97",
+          "value": 179.97
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Almond croissant\n3\n179.97",
+          "value": "Almond croissant"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Almond croissant\n3\n179.97",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Sparkling water 750ml\n4\n70.04",
+          "value": 70.04
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Sparkling water 750ml\n4\n70.04",
+          "value": "Sparkling water 750ml"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Sparkling water 750ml\n4\n70.04",
+          "value": 4
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Batteries AA, 12 pack\n1\n118.92",
+          "value": 118.92
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Batteries AA, 12 pack\n1\n118.92",
+          "value": "Batteries AA, 12 pack"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n1\n118.92",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.97,
+          "evidence": "Vitamin C tablets\n2\n207.50",
+          "value": 207.5
+        },
+        "description": {
+          "confidence": 0.97,
+          "evidence": "Vitamin C tablets\n2\n207.50",
+          "value": "Vitamin C tablets"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets\n2\n207.50",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0,
+          "evidence": null,
+          "value": null
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.97,
+      "evidence": "Nimbus Stationery",
+      "value": "Nimbus Stationery"
+    },
+    "payment_method": {
+      "confidence": 0.97,
+      "evidence": "Paid by: Mastercard",
+      "value": "Mastercard"
+    },
+    "subtotal": {
+      "confidence": 0.98,
+      "evidence": "SUBTOTAL\n$677.66",
+      "value": 677.66
+    },
+    "tax": {
+      "confidence": 0.97,
+      "evidence": "TAX\n$0.00",
+      "value": 0
+    },
+    "total": {
+      "confidence": 0.98,
+      "evidence": "TOTAL\n$677.66",
+      "value": 677.66
+    }
+  },
+  "input_tokens": 2584,
+  "latency_ms": 11843,
+  "output_tokens": 2049
+}

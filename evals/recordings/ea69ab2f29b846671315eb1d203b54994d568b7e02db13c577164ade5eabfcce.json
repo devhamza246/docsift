@@ -1,0 +1,154 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.95,
+      "evidence": "Amount (CAD)",
+      "value": "CAD"
+    },
+    "date": {
+      "confidence": 0.97,
+      "evidence": "Date: 2025-11-15",
+      "value": "2025-11-15"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Sparkling water 750ml 2 78,26 156,52",
+          "value": 156.52
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Sparkling water 750ml 2 78,26 156,52",
+          "value": "Sparkling water 750ml"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Sparkling water 750ml 2 78,26 156,52",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Sparkling water 750ml 2 78,26 156,52",
+          "value": 78.26
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Vitamin C tablets 2 56,92 113,84",
+          "value": 113.84
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets 2 56,92 113,84",
+          "value": "Vitamin C tablets"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets 2 56,92 113,84",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Vitamin C tablets 2 56,92 113,84",
+          "value": 56.92
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Lentil soup with rye bread 1 27,93 27,93",
+          "value": 27.93
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread 1 27,93 27,93",
+          "value": "Lentil soup with rye bread"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread 1 27,93 27,93",
+          "value": 1
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Lentil soup with rye bread 1 27,93 27,93",
+          "value": 27.93
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Gel pen set (6 pack) 3 51,76 155,28",
+          "value": 155.28
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Gel pen set (6 pack) 3 51,76 155,28",
+          "value": "Gel pen set (6 pack)"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Gel pen set (6 pack) 3 51,76 155,28",
+          "value": 3
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Gel pen set (6 pack) 3 51,76 155,28",
+          "value": 51.76
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.93,
+          "evidence": "Paperback novel 2 25,49 50,98",
+          "value": 50.98
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Paperback novel 2 25,49 50,98",
+          "value": "Paperback novel"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Paperback novel 2 25,49 50,98",
+          "value": 2
+        },
+        "unit_price": {
+          "confidence": 0.93,
+          "evidence": "Paperback novel 2 25,49 50,98",
+          "value": 25.49
+        }
+      }
+    ],
+    "merchant": {
+      "confidence": 0.97,
+      "evidence": "Nimbus Stationery",
+      "value": "Nimbus Stationery"
+    },
+    "payment_method": {
+      "confidence": 0.93,
+      "evidence": "Tender: Contactless card",
+      "value": "Contactless card"
+    },
+    "subtotal": {
+      "confidence": 0.95,
+      "evidence": "Sub-total C$504,55",
+      "value": 504.55
+    },
+    "tax": {
+      "confidence": 0.95,
+      "evidence": "GST C$100,91",
+      "value": 100.91
+    },
+    "total": {
+      "confidence": 0.96,
+      "evidence": "Amount C$605,46",
+      "value": 605.46
+    }
+  },
+  "input_tokens": 3079,
+  "latency_ms": 7344,
+  "output_tokens": 1456
+}

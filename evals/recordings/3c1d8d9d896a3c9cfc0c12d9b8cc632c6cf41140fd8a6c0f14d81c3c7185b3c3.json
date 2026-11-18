@@ -1,0 +1,50 @@
+{
+  "data": {
+    "auto_renew": {
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties.",
+      "value": false
+    },
+    "effective_date": {
+      "confidence": 0.9,
+      "evidence": "It starts on May 4, 2025.",
+      "value": "2025-05-04"
+    },
+    "governing_law": {
+      "confidence": 0.9,
+      "evidence": "The laws of the State of New York apply.",
+      "value": "State of New York"
+    },
+    "parties": {
+      "confidence": 0.95,
+      "evidence": "This agreement is between Ashgrove Consulting Partners (\"Provider\") and Tidewater Cycle Co. (\"Client\").",
+      "value": [
+        "Ashgrove Consulting Partners",
+        "Tidewater Cycle Co."
+      ]
+    },
+    "payment_terms": {
+      "confidence": 0.85,
+      "evidence": "Payment terms: due within 15 days of invoice date.",
+      "value": "Net 15"
+    },
+    "term": {
+      "confidence": 0.9,
+      "evidence": "The agreement runs for 12 months from the start date.",
+      "value": "12 months"
+    },
+    "termination_notice": {
+      "confidence": 0.9,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 60 days prior written notice.",
+      "value": "60 days"
+    },
+    "total_fees": {
+      "confidence": 0.95,
+      "evidence": "Total fees: CHF 774'917.83 for the whole engagement.",
+      "value": 774917.83
+    }
+  },
+  "input_tokens": 2644,
+  "latency_ms": 2419,
+  "output_tokens": 619
+}

@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"Services Agreement\" and sets out terms between Ashgrove Consulting Partners (Provider) and Tidewater Cycle Co. (Client), including fees, term, termination, and confidentiality clauses.",
+    "type": "agreement"
+  },
+  "input_tokens": 1179,
+  "latency_ms": 1593,
+  "output_tokens": 129
+}

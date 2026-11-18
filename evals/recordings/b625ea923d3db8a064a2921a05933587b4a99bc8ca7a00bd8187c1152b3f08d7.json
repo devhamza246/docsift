@@ -1,0 +1,186 @@
+{
+  "data": {
+    "currency": {
+      "confidence": 0.98,
+      "evidence": "Net amount\n88.106,17 EUR",
+      "value": "EUR"
+    },
+    "customer": {
+      "confidence": 0.95,
+      "evidence": "Moonrake Games Studio",
+      "value": "Moonrake Games Studio"
+    },
+    "due_date": {
+      "confidence": 0.97,
+      "evidence": "Payment due: 26.06.2026",
+      "value": "2026-06-26"
+    },
+    "invoice_number": {
+      "confidence": 0.98,
+      "evidence": "Invoice No.: A-14425",
+      "value": "A-14425"
+    },
+    "issue_date": {
+      "confidence": 0.97,
+      "evidence": "Invoice date: 27.05.2026",
+      "value": "2026-05-27"
+    },
+    "line_items": [
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n18\n782,55\n14.085,90",
+          "value": 14085.9
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n18\n782,55\n14.085,90",
+          "value": "Print run, product catalogue"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n18\n782,55\n14.085,90",
+          "value": 18
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n18\n782,55\n14.085,90",
+          "value": 782.55
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\n15\n406,49\n6.097,35",
+          "value": 6097.35
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\n15\n406,49\n6.097,35",
+          "value": "Annual maintenance plan, premium tier"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\n15\n406,49\n6.097,35",
+          "value": 15
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\n15\n406,49\n6.097,35",
+          "value": 406.49
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\n9\n762,23\n6.860,07",
+          "value": 6860.07
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\n9\n762,23\n6.860,07",
+          "value": "Freight forwarding, pallet consolidation to regional depot"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\n9\n762,23\n6.860,07",
+          "value": 9
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\n9\n762,23\n6.860,07",
+          "value": 762.23
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\n14.5\n2.439,90\n35.378,55",
+          "value": 35378.55
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\n14.5\n2.439,90\n35.378,55",
+          "value": "Custom report design and layout"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\n14.5\n2.439,90\n35.378,55",
+          "value": 14.5
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\n14.5\n2.439,90\n35.378,55",
+          "value": 2439.9
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Software licence, 25 seats\n5\n2.129,18\n10.645,90",
+          "value": 10645.9
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Software licence, 25 seats\n5\n2.129,18\n10.645,90",
+          "value": "Software licence, 25 seats"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Software licence, 25 seats\n5\n2.129,18\n10.645,90",
+          "value": 5
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Software licence, 25 seats\n5\n2.129,18\n10.645,90",
+          "value": 2129.18
+        }
+      },
+      {
+        "amount": {
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\n20\n751,92\n15.038,40",
+          "value": 15038.4
+        },
+        "description": {
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\n20\n751,92\n15.038,40",
+          "value": "Data migration and verification"
+        },
+        "quantity": {
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\n20\n751,92\n15.038,40",
+          "value": 20
+        },
+        "unit_price": {
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\n20\n751,92\n15.038,40",
+          "value": 751.92
+        }
+      }
+    ],
+    "subtotal": {
+      "confidence": 0.95,
+      "evidence": "Net amount\n88.106,17 EUR",
+      "value": 88106.17
+    },
+    "tax": {
+      "confidence": 0.95,
+      "evidence": "VAT\n6.784,18 EUR",
+      "value": 6784.18
+    },
+    "total": {
+      "confidence": 0.95,
+      "evidence": "Total due\n94.890,35 EUR",
+      "value": 94890.35
+    },
+    "vendor": {
+      "confidence": 0.95,
+      "evidence": "Marrowdale Fabrication Ltd",
+      "value": "Marrowdale Fabrication Ltd"
+    }
+  },
+  "input_tokens": 3108,
+  "latency_ms": 6345,
+  "output_tokens": 2118
+}

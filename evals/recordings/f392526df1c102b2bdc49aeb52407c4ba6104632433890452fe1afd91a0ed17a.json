@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is marked \"PAID\", lists itemized purchases with a total of 911,34 EUR, and shows the payment method (Visa) and a receipt number, which indicates proof of a completed payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 918,
+  "latency_ms": 1140,
+  "output_tokens": 118
+}

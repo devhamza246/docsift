@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" (#2025/087) from Kelpie Bay Marine Ltd to Cobblestone Learning Ltd, itemizes services and goods with a subtotal, sales tax, and total of $91,282.89, and requests payment by a due date of Aug 14, 2025.",
+    "type": "invoice"
+  },
+  "input_tokens": 1012,
+  "latency_ms": 1335,
+  "output_tokens": 155
+}

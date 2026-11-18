@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"Services Agreement\" and sets out terms between Wrenfield Medical Devices Ltd (Provider) and Alderwick Community Trust (Client), including payment terms, term, renewal, and confidentiality, with signature blocks for both parties.",
+    "type": "agreement"
+  },
+  "input_tokens": 1465,
+  "latency_ms": 1329,
+  "output_tokens": 141
+}

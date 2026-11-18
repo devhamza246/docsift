@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" with invoice number INV-2026-4126, itemized charges, a grand total of CHF 70'729.40, a due date, and a request to quote the invoice number with payment, so it is a bill requesting payment.",
+    "type": "invoice"
+  },
+  "input_tokens": 1079,
+  "latency_ms": 1225,
+  "output_tokens": 133
+}

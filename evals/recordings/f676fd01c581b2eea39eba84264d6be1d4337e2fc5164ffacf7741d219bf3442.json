@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"RECEIPT,\" shows a completed Visa tender with receipt number 251668, and lists purchased items with a total of C$933,85, which is proof of a completed payment rather than a request for payment. The faded \"DUPLICATE\" watermark does not change that it is a receipt.",
+    "type": "receipt"
+  },
+  "input_tokens": 1057,
+  "latency_ms": 1371,
+  "output_tokens": 149
+}

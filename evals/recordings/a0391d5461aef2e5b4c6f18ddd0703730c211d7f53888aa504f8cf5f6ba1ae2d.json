@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" with reference INV-2026-4424, itemized charges, net/VAT totals, a balance due of \u00a336,032.60, and a request to remit payment within terms.",
+    "type": "invoice"
+  },
+  "input_tokens": 1465,
+  "latency_ms": 1150,
+  "output_tokens": 117
+}

@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"INVOICE\" and requests payment of a $59,514.80 total by a stated due date, itemizing billed services with quantities, unit prices, subtotal, and sales tax.",
+    "type": "invoice"
+  },
+  "input_tokens": 1011,
+  "latency_ms": 1186,
+  "output_tokens": 117
+}

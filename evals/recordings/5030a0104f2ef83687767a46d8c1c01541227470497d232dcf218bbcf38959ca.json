@@ -1,0 +1,9 @@
+{
+  "data": {
+    "reason": "The document is titled \"RECEIPT,\" shows a completed payment by contactless card (Tender: Contactless card) with a total of C$605.46, and is marked as a customer copy, which is proof of a completed payment rather than a request for payment.",
+    "type": "receipt"
+  },
+  "input_tokens": 1057,
+  "latency_ms": 1256,
+  "output_tokens": 131
+}
