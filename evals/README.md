@@ -13,7 +13,7 @@ real pipeline (`process_document`) over a labelled dataset and compares the stor
 | `python -m evals.generator` | Regenerates the synthetic dataset (see `evals/generator`). |
 
 Direct use: `cd backend && PYTHONPATH=.. .venv/bin/python -m evals.run --mode replay --types invoice --limit 5 --out /tmp/x.json`
-(`--ids a,b` selects documents by id; `--limit` applies after the filters, in manifest order).
+(`--ids a,b` selects documents by id; `--limit N` must be >= 1 and is applied after the filters, spread round-robin across types in manifest order).
 `python -m evals.report [results.json ...] [--md PATH]` accepts results from either mode, including aborted runs.
 
 The runner uses its own database, `docsift_eval` (created, migrated and truncated at start), and never the app
@@ -35,10 +35,10 @@ string, `line_items` a list of `{description, quantity, unit_price, amount}`. A 
 Scalar fields are every schema field except `line_items`. Comparison is exact and deterministic; **no LLM grades anything.**
 
 - Strings: casefold, collapse whitespace, strip punctuation at the edges. Amounts: equal within 0.005. Dates: ISO equality.
-  Currency: casefold equality. `list_str`: equal as sets of normalised strings. Both null: correct. One null: wrong.
+  Currency: casefold equality. (Edge punctuation is stripped, so `Acme Inc.` equals `Acme Inc`.) `list_str`: equal as sets of normalised strings. Both null: correct. One null: wrong.
 - **Accuracy** = correct scalar fields / all scalar fields. Failed and unsupported documents score every field wrong
   (never skipped), and are counted in the status table.
-- **Line-item F1**: a predicted row matches an expected row (greedy, one-to-one) when the descriptions are at least 85
+- **Line-item F1** (reported as the mean over documents with line-item truth): a predicted row matches an expected row (greedy, one-to-one) when the descriptions are at least 85
   similar (rapidfuzz ratio on normalised text) and the amounts match; precision, recall and F1 over rows. Both empty: 1.0.
 - **Accepted** field: the stored field has `review == False` and a non-null value, i.e. the product saved it without a human.
   **Auto-accepted precision** = correct accepted / accepted. **Coverage** = accepted / fields whose truth or prediction is
@@ -47,6 +47,17 @@ Scalar fields are every schema field except `line_items`. Comparison is exact an
   separately, labelled, and is never the headline.
 - Classification accuracy, escalation rate, status counts, cost (mean/p50/p95) and latency (p50/p95, nearest-rank) by path
   (`text` or `vision`), and the 10 worst documents with expected vs actual values for every wrong field.
+
+## Subset and partial runs
+
+- A run narrowed by `--limit`, `--types` or `--ids` writes `evals/results/<mode>.partial.json` unless `--out` is given,
+  so it never overwrites the full-run file. The results file records the selection and the dataset size.
+- The report prints a **SUBSET** banner (selection, `N of M documents`) whenever a selection is set or fewer documents ran than
+  the dataset holds. A **FAILED DOCUMENTS** banner appears when any document failed, was unsupported or had no recording;
+  those documents are in every accuracy figure as wrong, and are excluded from cost/latency figures (their count is shown).
+- A run that is aborted (`--max-usd`, Ctrl-C, an exception) still writes its results file, marked `aborted` with the unrun ids.
+- Classification, escalation, status, cost and latency are split into Synthetic and Real columns like accuracy.
+  A result document without a valid `source` is flagged in an **UNKNOWN SOURCE** banner and counted in neither column.
 
 ## Real documents
 

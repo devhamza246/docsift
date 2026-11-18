@@ -1,3 +1,5 @@
+import copy
+import hashlib
 import json
 import re
 from decimal import Decimal
@@ -7,8 +9,8 @@ import pytest
 from rapidfuzz import fuzz
 
 from app.config import get_settings
-from app.llm.client import LLMResult, RecordingClient, TextBlock
-from app.pipeline.text import extract_pages
+from app.llm.client import ImageBlock, LLMResult, RecordingClient, TextBlock
+from app.pipeline.text import extract_pages, render_page_png
 from app.pipeline.validators import DATE_PATTERNS, parse_amount, parse_date
 from app.schemas.registry import FIELD_KINDS
 from evals import report, run
@@ -79,7 +81,13 @@ def _field_evidence(kind: str, name: str, value, lines: list[str]) -> str | None
     return lines[i] if i is not None else None
 
 
-def _row_evidence(row: dict, lines: list[str]) -> str | None:
+def _plain_evidence(value) -> str:
+    return ", ".join(map(str, value)) if isinstance(value, list) else str(value)
+
+
+def _row_evidence(row: dict, lines: list[str] | None) -> str | None:
+    if lines is None:
+        return " ".join(str(v) for v in row.values())
     desc = _norm(row["description"])
     best = max(range(len(lines)), key=lambda k: fuzz.partial_ratio(desc, _norm(lines[k])))
     end = _line_with_amount(lines, row["amount"], best, best + 8)
@@ -91,12 +99,24 @@ class OracleClient:
 
     def __init__(self, docs: list[tuple[str, dict, bytes]]):
         self.docs = []
+        self.images: dict[str, tuple] = {}
         for doc_type, truth, pdf in docs:
             pages = extract_pages(pdf)
+            if pages[0].is_scanned:  # vision: recognise the document by the images it will be sent
+                entry = (None, doc_type, truth, None)
+                for i in range(len(pages)):
+                    for dpi in (80, None):
+                        png = render_page_png(pdf, i, dpi=dpi) if dpi else render_page_png(pdf, i)
+                        self.images[hashlib.sha256(png).hexdigest()] = entry
+                continue
             lines = [ln.strip() for p in pages for ln in p.text.splitlines() if ln.strip()]
             self.docs.append((_norm(pages[0].text)[:200], doc_type, truth, lines))
 
     def _find(self, content):
+        for b in content:
+            if isinstance(b, ImageBlock) and hashlib.sha256(b.png).hexdigest() in self.images:
+                _, doc_type, truth, _ = self.images[hashlib.sha256(b.png).hexdigest()]
+                return doc_type, truth, None
         text = _norm(" ".join(b.text for b in content if isinstance(b, TextBlock)))
         for key, doc_type, truth, lines in self.docs:
             if key in text:
@@ -119,8 +139,9 @@ class OracleClient:
                         for row in value
                     ]
                 else:
-                    data[name] = {"value": value, "confidence": 0.95, "evidence": _field_evidence(kind, name, value, lines)}
-        return LLMResult(data=data, input_tokens=1000 + len(lines), output_tokens=300, latency_ms=11)
+                    ev = _plain_evidence(value) if lines is None else _field_evidence(kind, name, value, lines)
+                    data[name] = {"value": value, "confidence": 0.95, "evidence": ev}
+        return LLMResult(data=data, input_tokens=1000 + len(lines or ()), output_tokens=300, latency_ms=11)
 
 
 def _text_docs():
@@ -282,8 +303,7 @@ def test_report_has_synthetic_and_real_columns():
     assert "Review-adjusted" in md and "not blended" in md.lower()
     results["documents"].append(_doc("real-001", "real", True))
     md = report.render(results)
-    headline = md.split("## ")[1]
-    assert "100.0%" in md and "75.0%" in md  # synthetic 3/4 and real 2/2 are separate numbers
+    assert "| **Accuracy** | 75.0% (3/4) | 100.0% (2/2) |" in md  # separate numbers, never blended
     assert "Worst documents" in md and "inv-002" in md and "total" in md
     assert "vision" in md and "text" in md
 
@@ -294,3 +314,159 @@ def test_report_handles_partial_results_and_errors():
     md = report.render(results)
     assert "PARTIAL" in md and "no recording" in md
     assert report.render({"mode": "replay", "documents": []})
+
+
+def _docs_for(ids):
+    manifest = {e["id"]: e for e in json.loads((DATASET / "manifest.json").read_text())}
+    es = [manifest[i] for i in ids]
+    return [(e["type"], json.loads((DATASET / e["truth"]).read_text()), (DATASET / e["file"]).read_bytes()) for e in es]
+
+
+class WrongOracle(OracleClient):
+    """Corrupts one invoice field and hallucinates a grounded value for a receipt field whose truth is null."""
+
+    def complete(self, *, model, system, content, tool, stage):
+        res = super().complete(model=model, system=system, content=content, tool=tool, stage=stage)
+        if stage == "classify":
+            return res
+        doc_type, truth, lines = self._find(content)
+        data = copy.deepcopy(res.data)
+        if doc_type == "invoice":
+            data["vendor"]["value"] = "Wrong Vendor Ltd"
+        if doc_type == "receipt":
+            assert truth["payment_method"] is None
+            merchant = truth["merchant"]
+            data["payment_method"] = {
+                "value": merchant, "confidence": 0.95, "evidence": next(ln for ln in lines if merchant in ln),
+            }
+        return LLMResult(data=data, input_tokens=res.input_tokens, output_tokens=res.output_tokens, latency_ms=res.latency_ms)
+
+
+def test_end_to_end_with_wrong_answers_and_a_missing_recording(tmp_path):
+    recorded_ids = ["inv-001", "rcpt-010", "agr-003"]
+    rec = tmp_path / "rec"
+    run.run_eval(mode="live", recordings_dir=rec, out=tmp_path / "live.json", ids=set(recorded_ids),
+                 client=RecordingClient(WrongOracle(_docs_for(recorded_ids)), rec), log=lambda *_: None)
+    # agr-001 was never recorded: its recording is missing
+    data = run.run_eval(mode="replay", recordings_dir=rec, out=tmp_path / "r.json",
+                        ids={*recorded_ids, "agr-001"}, log=lambda *_: None)
+    by = {d["id"]: d for d in data["documents"]}
+    assert by["agr-001"]["status"] == "failed" and "no recording" in by["agr-001"]["error"]
+    assert data["missing_recordings"] == 1
+    wrong = {(d["id"], f["name"]) for d in data["documents"] for f in d["fields"] if not f["correct"]}
+    assert wrong == {("inv-001", "vendor"), ("rcpt-010", "payment_method")} | {("agr-001", f["name"]) for f in by["agr-001"]["fields"]}
+    s = summarize(FieldScore.from_dict(f) for d in data["documents"] for f in d["fields"])
+    assert (s["total"], s["correct"]) == (32, 22)
+    assert (s["eligible"], s["accepted"], s["accepted_correct"]) == (31, 22, 21)
+    assert s["auto_accepted_precision"] == 21 / 22
+    assert s["coverage"] == 22 / 31
+    assert s["review_adjusted_correct"] == 23  # the corrupted vendor was routed to review
+    vendor = next(f for f in by["inv-001"]["fields"] if f["name"] == "vendor")
+    assert vendor["review"] and not vendor["accepted"]
+    halluc = next(f for f in by["rcpt-010"]["fields"] if f["name"] == "payment_method")
+    assert halluc["accepted"] and not halluc["correct"]  # a confident wrong answer is the dangerous case
+    md = report.render(data)
+    assert "**FAILED DOCUMENTS**: 1 of 4" in md and "1 had no recording" in md
+    assert "SUBSET" in md  # selected ids
+    assert "| **Auto-accepted precision** | 95.5% (21/22) | n/a |" in md
+    assert "| **Coverage** | 71.0% (22/31) | n/a |" in md
+    worst = md.split("## Worst documents")[1]
+    assert worst.index("agr-001") < worst.index("inv-001") < worst.index("rcpt-010")
+    assert "`vendor`: expected `Quillfeather" in worst or "`vendor`: expected" in worst and "Wrong Vendor Ltd" in worst
+    # failed documents are excluded from cost figures and counted
+    assert "1 excluded" in md
+
+
+def test_vision_document_through_the_oracle(tmp_path):
+    entry = next(e for e in json.loads((DATASET / "manifest.json").read_text()) if e["scanned"] and e["type"] == "invoice")
+    docs = _docs_for([entry["id"]])
+    rec = tmp_path / "rec"
+    run.run_eval(mode="live", recordings_dir=rec, out=tmp_path / "l.json", ids={entry["id"]},
+                 client=RecordingClient(OracleClient(docs), rec), log=lambda *_: None)
+    data = run.run_eval(mode="replay", recordings_dir=rec, out=tmp_path / "r.json", ids={entry["id"]}, log=lambda *_: None)
+    d = data["documents"][0]
+    assert d["path"] == "vision" and d["model"] == get_settings().sonnet_model and not d["escalated"]
+    assert d["type_pred"] == "invoice"
+    assert all(f["correct"] for f in d["fields"]), d["fields"]
+    md = report.render(data)
+    assert "| Synthetic | vision | 1 (0 excluded)" in md
+
+
+def test_real_source_flows_through_run_eval(recorded, tmp_path):
+    real = tmp_path / "real"
+    real.mkdir()
+    (real / "real-001.pdf").write_bytes((DATASET / "inv-001.pdf").read_bytes())
+    (real / "real-001.json").write_text((DATASET / "inv-001.json").read_text())
+    (real / "manifest.json").write_text(json.dumps([
+        {"id": "real-001", "type": "invoice", "file": "real-001.pdf", "truth": "real-001.json"}]))
+    data = run.run_eval(mode="replay", recordings_dir=recorded["dir"], out=tmp_path / "r.json", real_dir=real,
+                        ids={"inv-001", "real-001"}, log=lambda *_: None)
+    assert {d["id"]: d["source"] for d in data["documents"]} == {"inv-001": "synthetic", "real-001": "real"}
+    md = report.render(data)
+    assert "| **Accuracy** | 100.0% (9/9) | 100.0% (9/9) |" in md
+
+
+def test_limit_spreads_across_types_and_is_validated(tmp_path):
+    entries, _ = run.load_dataset()
+    picked = run._select(entries, 6, None, None)
+    assert len(picked) == 6 and {e["type"] for e in picked} == {"invoice", "receipt", "agreement"}
+    assert [e["id"] for e in picked] == sorted(e["id"] for e in picked)
+    with pytest.raises(ValueError):
+        run.run_eval(mode="replay", limit=0, out=tmp_path / "x.json", log=lambda *_: None)
+    with pytest.raises(SystemExit) as exc:
+        run.main(["--mode", "replay", "--limit", "0"])
+    assert exc.value.code == 2
+
+
+def test_narrowed_runs_do_not_overwrite_the_full_result_file(monkeypatch):
+    seen = {}
+
+    def fake(**kw):
+        seen.update(kw)
+        return {"documents": [], "missing_recordings": 0, "cost_usd_total": "0", "aborted": False}
+
+    monkeypatch.setattr(run, "run_eval", fake)
+    run.main(["--mode", "replay"])
+    assert seen["out"].name == "replay.json"
+    run.main(["--mode", "replay", "--limit", "3"])
+    assert seen["out"].name == "replay.partial.json"
+    run.main(["--mode", "replay", "--types", "invoice"])
+    assert seen["out"].name == "replay.partial.json"
+    run.main(["--mode", "replay", "--limit", "3", "--out", "/tmp/explicit.json"])
+    assert str(seen["out"]) == "/tmp/explicit.json"
+
+
+def test_interrupted_run_still_writes_an_aborted_file(recorded, tmp_path):
+    class Boom:
+        def complete(self, **kw):
+            raise KeyboardInterrupt
+
+    out = tmp_path / "i.json"
+    with pytest.raises(KeyboardInterrupt):
+        run.run_eval(mode="live", recordings_dir=tmp_path / "rec", out=out, ids=recorded["ids"], client=Boom(), log=lambda *_: None)
+    data = json.loads(out.read_text())
+    assert data["aborted"] is True and "KeyboardInterrupt" in data["abort_reason"]
+    assert len(data["not_run"]) == 3
+
+
+def test_report_subset_banner_and_per_source_breakdowns():
+    docs = [_doc("inv-001", "synthetic", True), dict(_doc("inv-002", "synthetic", True), status="failed", cost_usd="0"),
+            dict(_doc("real-001", "real", True), type_pred="receipt")]
+    results = {"mode": "replay", "dataset_size": 40, "selection": {"limit": 3, "types": None, "ids": None},
+               "review_threshold": 0.8, "documents": docs}
+    md = report.render(results)
+    assert md.split("\n")[4].startswith("> **SUBSET**") or "> **SUBSET**: selection={\"limit\": 3}, 3 of 40 documents" in md
+    # classification split by source: synthetic 2/2, real 0/1
+    assert "| Classification accuracy | 100.0% (2/2) | 0.0% (0/1) |" in md
+    assert "| Status: failed | 1 | 0 |" in md and "| Status: saved | 1 | 1 |" in md
+    assert "1 excluded" in md
+    full = report.render({**results, "dataset_size": 3, "selection": {}})
+    assert "SUBSET" not in full
+
+
+def test_report_flags_documents_without_a_source():
+    d = _doc("x-1", "synthetic", True)
+    del d["source"]
+    md = report.render({"mode": "replay", "documents": [d, _doc("inv-001", "synthetic", True)]})
+    assert "UNKNOWN SOURCE" in md and "x-1" in md
+    assert "| Documents | 1 | n/a |" in md  # the unknown one is in neither column

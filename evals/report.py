@@ -56,7 +56,7 @@ def _acc(fields: list[FieldScore]) -> str:
 
 
 def _by_source(docs: list[dict]) -> dict[str, list[dict]]:
-    return {s: [d for d in docs if d.get("source", "synthetic") == s] for s in SOURCES}
+    return {s: [d for d in docs if d.get("source") == s] for s in SOURCES}
 
 
 def _money(d: Decimal | None) -> str:
@@ -77,6 +77,20 @@ def render(results: dict, title: str = "Docsift eval report") -> str:
     if results.get("dataset_manifest_sha256"):
         meta.append(f"manifest sha256: `{results['dataset_manifest_sha256'][:12]}`")
     out += ["; ".join(meta), ""]
+    sel = {k: v for k, v in (results.get("selection") or {}).items() if v}
+    size = results.get("dataset_size")
+    if sel or (size is not None and len(docs) < size):
+        out += [f"> **SUBSET**: selection={json.dumps(sel, sort_keys=True) if sel else 'none'}, "
+                f"{len(docs)} of {size if size is not None else '?'} documents. This is NOT the full dataset result.", ""]
+    bad = [d for d in docs if d["status"] in ("failed", "unsupported")]
+    if bad:
+        miss = sum("no recording" in (d.get("error") or "") for d in docs)
+        out += [f"> **FAILED DOCUMENTS**: {len(bad)} of {len(docs)} documents failed or were unsupported"
+                f"{f' ({miss} had no recording)' if miss else ''}; figures below include them as wrong.", ""]
+    unknown = [d["id"] for d in docs if d.get("source") not in SOURCES]
+    if unknown:
+        out += [f"> **UNKNOWN SOURCE**: {len(unknown)} documents have no valid `source` and are excluded from every "
+                f"Synthetic/Real column: {', '.join(unknown[:10])}", ""]
     if results.get("aborted") or results.get("not_run"):
         out += [f"> **PARTIAL RUN**: {results.get('abort_reason') or 'incomplete'}; "
                 f"{len(results.get('not_run', []))} documents not run. Numbers below cover only the documents run.", ""]
@@ -88,7 +102,7 @@ def render(results: dict, title: str = "Docsift eval report") -> str:
             ["Scalar fields", *(str(len(_fields(src[s]))) if src[s] else "n/a" for s in SOURCES)],
             ["**Accuracy**", *(_acc(_fields(src[s])) if src[s] else "n/a" for s in SOURCES)]]
     f1 = {s: [d["line_item_f1"] for d in src[s] if d.get("line_item_f1") is not None] for s in SOURCES}
-    rows.append(["Line-item F1 (mean over documents)", *(pct(sum(f1[s]) / len(f1[s])) if f1[s] else "n/a" for s in SOURCES)])
+    rows.append(["Line-item F1 (mean over documents with line-item truth)", *(pct(sum(f1[s]) / len(f1[s])) if f1[s] else "n/a" for s in SOURCES)])
     out += [_table(["", "Synthetic", "Real"], rows), ""]
 
     out += ["## Accuracy by document type", ""]
@@ -129,32 +143,46 @@ def render(results: dict, title: str = "Docsift eval report") -> str:
     out += [_table(["", "Synthetic", "Real"], rows), ""]
 
     out += ["## Classification, escalation and status", ""]
-    ok = sum(d["type_pred"] == d["type_expected"] for d in docs)
-    rows = [["Classification accuracy", pct(ok / len(docs) if docs else None, f"{ok}/{len(docs)}")]]
-    with_ext = [d for d in docs if d["status"] not in ("failed", "unsupported")]
-    esc = sum(d["escalated"] for d in with_ext)
-    rows.append(["Escalation rate (documents with an extraction)", pct(esc / len(with_ext) if with_ext else None, f"{esc}/{len(with_ext)}")])
-    text_ext = [d for d in with_ext if d["path"] == "text"]
-    esc_t = sum(d["escalated"] for d in text_ext)
-    rows.append(["Escalation rate (text path only; scans go straight to Sonnet)", pct(esc_t / len(text_ext) if text_ext else None, f"{esc_t}/{len(text_ext)}")])
-    out += [_table(["Metric", "Value"], rows), ""]
-    counts = Counter(d["status"] for d in docs)
-    out += [_table(["Status", "Documents"], [[k, str(v)] for k, v in sorted(counts.items())]) if counts else "_no documents_", ""]
+
+    def per_source(fn) -> list[str]:
+        return [fn(src[s]) if src[s] else "n/a" for s in SOURCES]
+
+    def classif(ds):
+        ok = sum(d["type_pred"] == d["type_expected"] for d in ds)
+        return pct(ok / len(ds), f"{ok}/{len(ds)}")
+
+    def esc_rate(ds, text_only=False):
+        sel = [d for d in ds if d["status"] not in ("failed", "unsupported") and (not text_only or d["path"] == "text")]
+        n = sum(d["escalated"] for d in sel)
+        return pct(n / len(sel), f"{n}/{len(sel)}") if sel else "n/a"
+
+    rows = [["Classification accuracy", *per_source(classif)],
+            ["Escalation rate (documents with an extraction)", *per_source(esc_rate)],
+            ["Escalation rate (text path only; scans go straight to Sonnet)", *per_source(lambda ds: esc_rate(ds, True))]]
+    statuses = sorted({d["status"] for d in docs if d.get("source") in SOURCES})
+    for st in statuses:
+        rows.append([f"Status: {st}", *per_source(lambda ds, st=st: str(sum(d["status"] == st for d in ds)))])
+    out += [_table(["Metric", "Synthetic", "Real"], rows), ""]
 
     out += ["## Cost and latency by path", "",
             "Cost is computed from recorded token counts at the pricing table in the repo (replay mode spends nothing). "
-            "Percentiles are nearest-rank. Latency is the sum of LLM call latencies per document.", ""]
+            "Percentiles are nearest-rank. Latency is the sum of LLM call latencies per document. Failed and unsupported "
+            "documents are excluded from these figures (their count is shown) so they cannot pull cost down.", ""]
     rows = []
-    for path in ("text", "vision", "all"):
-        sel = [d for d in docs if path == "all" or d["path"] == path]
-        if not sel:
-            rows.append([path, "0", "n/a", "n/a", "n/a", "n/a", "n/a"])
-            continue
-        cost = [Decimal(d["cost_usd"]) for d in sel]
-        lat = [d["latency_ms"] for d in sel]
-        rows.append([path, str(len(sel)), _money(sum(cost) / len(cost)), _money(percentile(cost, 50)), _money(percentile(cost, 95)),
-                     f"{percentile(lat, 50)} ms", f"{percentile(lat, 95)} ms"])
-    out += [_table(["Path", "Docs", "Cost mean", "Cost p50", "Cost p95", "Latency p50", "Latency p95"], rows), ""]
+    for s_name in SOURCES:
+        for path in ("text", "vision", "all"):
+            allsel = [d for d in src[s_name] if path == "all" or d["path"] == path]
+            sel = [d for d in allsel if d["status"] not in ("failed", "unsupported")]
+            excl = len(allsel) - len(sel)
+            if not sel:
+                rows.append([s_name.capitalize(), path, f"0 ({excl} excluded)" if allsel else "0", "n/a", "n/a", "n/a", "n/a", "n/a"])
+                continue
+            cost = [Decimal(d["cost_usd"]) for d in sel]
+            lat = [d["latency_ms"] for d in sel]
+            rows.append([s_name.capitalize(), path, f"{len(sel)} ({excl} excluded)", _money(sum(cost) / len(cost)),
+                         _money(percentile(cost, 50)), _money(percentile(cost, 95)),
+                         f"{percentile(lat, 50)} ms", f"{percentile(lat, 95)} ms"])
+    out += [_table(["Source", "Path", "Docs (failed/unsupported excluded)", "Cost mean", "Cost p50", "Cost p95", "Latency p50", "Latency p95"], rows), ""]
 
     failed = [d for d in docs if d.get("error")]
     if failed:

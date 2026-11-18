@@ -123,7 +123,19 @@ def load_dataset(dataset_dir: Path = DATASET_DIR, real_dir: Path | None = REAL_D
 
 def _select(entries: list[dict], limit: int | None, types: set[str] | None, ids: set[str] | None) -> list[dict]:
     out = [e for e in entries if (not types or e["type"] in types) and (not ids or e["id"] in ids)]
-    return out[:limit] if limit else out
+    if limit is None:
+        return out
+    # round-robin across types, keeping manifest order inside each type, so a limited run is not one type
+    queues: dict[str, list[dict]] = {}
+    for e in out:
+        queues.setdefault(e["type"], []).append(e)
+    picked: list[dict] = []
+    while len(picked) < limit and any(queues.values()):
+        for q in queues.values():
+            if q and len(picked) < limit:
+                picked.append(q.pop(0))
+    order = {e["id"]: i for i, e in enumerate(out)}
+    return sorted(picked, key=lambda e: order[e["id"]])
 
 
 # --- one document ----------------------------------------------------------------------------
@@ -207,6 +219,8 @@ def run_eval(
     """Run the dataset through the pipeline. `client` overrides the mode's default client (tests)."""
     if mode not in ("live", "replay"):
         raise ValueError(f"unknown mode {mode!r}")
+    if limit is not None and limit < 1:
+        raise ValueError("limit must be >= 1")
     settings = get_settings()
     entries, manifest_hash = load_dataset(dataset_dir, real_dir)
     selected = _select(entries, limit, types, ids)
@@ -227,6 +241,28 @@ def run_eval(
     spent = Decimal(0)
     aborted, reason = False, None
     engine = _prepare_database()
+
+    def build() -> dict:
+        res: dict = {
+            "mode": mode,
+            "models": {"haiku": settings.haiku_model, "sonnet": settings.sonnet_model},
+            "review_threshold": settings.review_threshold,
+            "dataset_manifest_sha256": manifest_hash,
+            "dataset_size": len(entries),
+            "database": EVAL_DB,
+            "selection": {"limit": limit, "types": sorted(types) if types else None, "ids": sorted(ids) if ids else None},
+            "aborted": aborted,
+            "abort_reason": reason,
+            "not_run": not_run,
+            "missing_recordings": sum(1 for d in results if "no recording" in (d["error"] or "")),
+            "cost_usd_total": format(spent, "f"),
+            "documents": results,
+        }
+        if mode == "live":
+            res["timestamp"] = datetime.now(UTC).isoformat(timespec="seconds")
+            res["max_usd"] = max_usd
+        return res
+
     try:
         with _eval_settings():
             for n, entry in enumerate(selected):
@@ -239,30 +275,17 @@ def run_eval(
                     not_run = [e["id"] for e in selected[n + 1:]]
                     log(f"ABORTED: {reason}")
                     break
+    except BaseException as exc:  # incl. Ctrl-C: keep what was done, marked aborted
+        aborted, reason = True, f"interrupted by {type(exc).__name__}: {exc}"
+        not_run = [e["id"] for e in selected[len(results):]]
+        raise
     finally:
         engine.dispose()
-    result: dict = {
-        "mode": mode,
-        "models": {"haiku": settings.haiku_model, "sonnet": settings.sonnet_model},
-        "review_threshold": settings.review_threshold,
-        "dataset_manifest_sha256": manifest_hash,
-        "database": EVAL_DB,
-        "selection": {"limit": limit, "types": sorted(types) if types else None, "ids": sorted(ids) if ids else None},
-        "aborted": aborted,
-        "abort_reason": reason,
-        "not_run": not_run,
-        "missing_recordings": sum(1 for d in results if "no recording" in (d["error"] or "")),
-        "cost_usd_total": format(spent, "f"),
-        "documents": results,
-    }
-    if mode == "live":
-        result["timestamp"] = datetime.now(UTC).isoformat(timespec="seconds")
-        result["max_usd"] = max_usd
-    if out is not None:
-        out = Path(out)
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
-    return result
+        if out is not None:
+            out = Path(out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(build(), indent=2, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return build()
 
 
 def _no_key() -> str:
@@ -274,7 +297,7 @@ def _no_key() -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.run", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--mode", choices=["live", "replay"], required=True)
-    ap.add_argument("--limit", type=int, help="run only the first N selected documents")
+    ap.add_argument("--limit", type=int, help="run N documents, spread round-robin across types (writes a .partial.json file)")
     ap.add_argument("--types", help="comma-separated: invoice,receipt,agreement")
     ap.add_argument("--ids", help="comma-separated document ids")
     ap.add_argument("--out", type=Path, help="default evals/results/<mode>.json")
@@ -284,7 +307,11 @@ def main(argv: list[str] | None = None) -> int:
     ids = {t.strip() for t in args.ids.split(",") if t.strip()} if args.ids else None
     if args.mode == "live" and not get_settings().anthropic_api_key:
         raise SystemExit(_no_key())
-    out = args.out or RESULTS_DIR / f"{args.mode}.json"
+    if args.limit is not None and args.limit < 1:
+        ap.error("--limit must be >= 1")
+    narrowed = bool(args.limit or types or ids)
+    # a narrowed run never overwrites the full-run file unless --out says so explicitly
+    out = args.out or RESULTS_DIR / f"{args.mode}{'.partial' if narrowed else ''}.json"
     result = run_eval(mode=args.mode, out=out, limit=args.limit, types=types, ids=ids, max_usd=args.max_usd)
     print(f"wrote {out} ({len(result['documents'])} documents, cost ${result['cost_usd_total']})")
     if result["missing_recordings"]:
