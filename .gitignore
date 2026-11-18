@@ -10,3 +10,7 @@ dist/
 .pytest_cache/
 docs/private/
 evals/dataset/real/
+
+# Exported visitor corrections and model-extracted contents: never commit
+evals/corrections.jsonl
+corrections.jsonl
