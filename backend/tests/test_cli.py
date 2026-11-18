@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from dbutil import unavailable
 from sqlalchemy import func, select, update
 
 from app import cli, storage, tasks
@@ -16,7 +17,7 @@ def prefix():
     try:
         storage.ensure_bucket()
     except Exception as exc:
-        pytest.skip(f"minio unavailable: {exc}")
+        unavailable(f"minio unavailable: {exc}")
     p = f"test-{uuid.uuid4().hex}/uploads/"
     yield p
     storage.delete_prefix(p)

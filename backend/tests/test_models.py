@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.models import Document, Usage
 from conftest import TEST_DATABASE_URL
-from dbutil import alembic_upgrade, drop_database, ensure_database
+from dbutil import alembic_upgrade, drop_database, ensure_database, unavailable
 
 TABLES = {"documents", "extractions", "review_items", "corrections", "usage", "spend_days"}
 
@@ -17,7 +17,7 @@ def test_migration_creates_all_tables():
     try:
         ensure_database(url)
     except Exception as exc:
-        pytest.skip(f"database unavailable: {exc}")
+        unavailable(f"database unavailable: {exc}")
     try:
         alembic_upgrade(url)
         eng = create_engine(url)
@@ -85,7 +85,7 @@ def test_migration_0002_downgrade_upgrade_round_trip():
     try:
         ensure_database(url)
     except Exception as exc:
-        pytest.skip(f"database unavailable: {exc}")
+        unavailable(f"database unavailable: {exc}")
     try:
         alembic_upgrade(url)
         cfg = Config(str(BACKEND_DIR / "alembic.ini"))

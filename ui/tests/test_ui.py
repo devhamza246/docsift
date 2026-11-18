@@ -347,3 +347,23 @@ def test_real_context_headers_path_without_seeded_headers(app_test, stub):
     at = app_test().run()
     assert not at.exception
     assert stub.requests and all("x-forwarded-for" not in r.headers for r in stub.requests)
+
+
+def test_clamp_dpi_never_exceeds_pixel_cap():
+    assert views.clamp_dpi(612 * 792, 60) == 60
+    dpi = views.clamp_dpi(14400 * 14400, 60)
+    assert dpi is None or (14400 * 14400) * (dpi / 72) ** 2 <= views.MAX_RENDER_PIXELS
+    dpi = views.clamp_dpi(8000 * 8000, 60)
+    assert dpi is not None and 36 <= dpi < 60
+    assert (8000 * 8000) * (dpi / 72) ** 2 <= views.MAX_RENDER_PIXELS
+    assert views.clamp_dpi(0, 60) is None
+
+
+def test_render_pages_skips_a_page_too_large_to_render():
+    import pymupdf
+
+    pdf = pymupdf.open()
+    pdf.new_page(width=14400, height=14400)
+    pdf.new_page(width=595, height=842)
+    pages = views.render_pages(pdf.tobytes())
+    assert len(pages) == 1 and pages[0][:4] == b"\x89PNG"

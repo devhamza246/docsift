@@ -77,3 +77,57 @@ def test_rate_limiter_key_cap_evicts_expired_then_oldest():
     now[0] += 1
     rl.hit("h")  # nothing expired: oldest key (d) evicted, cap holds
     assert len(rl._hits) == 4 and "d" not in rl._hits and "h" in rl._hits
+
+
+def _huge_page_pdf() -> bytes:
+    import pymupdf
+
+    doc = pymupdf.open()
+    doc.new_page(width=14400, height=14400).insert_text((72, 72), "Invoice 1")
+    return doc.tobytes()
+
+
+def _huge_image_pdf() -> bytes:
+    import struct
+    import zlib
+
+    import pymupdf
+
+    def chunk(tag: bytes, body: bytes) -> bytes:
+        return struct.pack(">I", len(body)) + tag + body + struct.pack(">I", zlib.crc32(tag + body))
+
+    w = h = 6000  # 36M pixels, far above the cap; compresses to a few KB
+    raw = zlib.compress((b"\x00" + b"\xff" * w) * h, 1)
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0, 0, 0, 0))
+           + chunk(b"IDAT", raw) + chunk(b"IEND", b""))
+    doc = pymupdf.open()
+    doc.new_page().insert_image(pymupdf.Rect(50, 50, 300, 300), stream=png)
+    return doc.tobytes()
+
+
+def test_upload_rejects_oversized_page_area():
+    from app.api.guards import inspect_upload
+
+    with pytest.raises(HTTPException) as e:
+        inspect_upload(_huge_page_pdf())
+    assert e.value.status_code == 422 and e.value.detail == "Page is too large."
+
+
+def test_upload_rejects_oversized_embedded_image():
+    from app.api.guards import inspect_upload
+
+    with pytest.raises(HTTPException) as e:
+        inspect_upload(_huge_image_pdf())
+    assert e.value.status_code == 422 and e.value.detail == "Page is too large."
+
+
+def test_upload_accepts_a4_and_a0_pages(text_pdf):
+    import pymupdf
+
+    from app.api.guards import inspect_upload
+
+    doc = pymupdf.open()
+    doc.new_page(width=595, height=842)
+    doc.new_page(width=2384, height=3370)  # A0 still fits the cap at 110 dpi
+    assert inspect_upload(doc.tobytes())[1] == 2
+    assert inspect_upload(text_pdf)[1] == 2

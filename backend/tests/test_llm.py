@@ -156,3 +156,42 @@ def test_record_usage_updates_spend_day(db_session):
     day = db_session.get(SpendDay, datetime.now(UTC).date())
     db_session.refresh(day)
     assert day.usd == c1 + c2
+
+
+def test_default_timeouts_are_per_model_and_overridable():
+    block = SimpleNamespace(type="tool_use", name="extract", input={})
+    stub = _stub(_response([block]))
+    client = AnthropicClient("k", client=stub)
+    _call(client, model=HAIKU)
+    assert stub.messages.kwargs["timeout"] == 45
+    _call(client, model=SONNET)
+    assert stub.messages.kwargs["timeout"] == 90
+    stub2 = _stub(_response([block]))
+    _call(AnthropicClient("k", timeout_s=7, client=stub2), model=SONNET)
+    assert stub2.messages.kwargs["timeout"] == 7
+
+
+def test_timeout_error_carries_conservative_usage_estimate():
+    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    client = AnthropicClient("k", client=_stub(anthropic.APITimeoutError(request=req)))
+    with pytest.raises(LLMError) as ei:
+        _call(client, text="x" * 3000)
+    inp, out = ei.value.usage_estimate
+    assert inp >= 1000 + 2000 and out == 4096
+
+
+def test_connect_failure_carries_no_estimate():
+    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    exc = anthropic.APIConnectionError(request=req)
+    exc.__cause__ = httpx.ConnectError("refused")
+    with pytest.raises(LLMError) as ei:
+        _call(AnthropicClient("k", client=_stub(exc)))
+    assert ei.value.retryable and ei.value.usage_estimate is None
+
+
+def test_max_tokens_stop_reason_is_marked_truncated():
+    block = SimpleNamespace(type="tool_use", name="extract", input={"k": "v"})
+    result = _call(AnthropicClient("k", client=_stub(_response([block], "max_tokens"))))
+    assert result.truncated is True
+    ok = _call(AnthropicClient("k", client=_stub(_response([block]))))
+    assert ok.truncated is False

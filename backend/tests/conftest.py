@@ -6,7 +6,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
-from dbutil import alembic_upgrade, ensure_database
+from dbutil import alembic_upgrade, ensure_database, unavailable
 
 # Tests never touch the app database: point every Settings consumer at the
 # dedicated test database before any app module reads settings.
@@ -25,7 +25,7 @@ def _migrated_engine():
     try:
         ensure_database(TEST_DATABASE_URL)
     except Exception as exc:  # DB unreachable
-        pytest.skip(f"database unavailable: {exc}")
+        unavailable(f"database unavailable: {exc}")
     alembic_upgrade(TEST_DATABASE_URL)
     from app.db import engine
 

@@ -470,3 +470,18 @@ def test_concurrent_reviews_on_one_document(db_session, _migrated_engine, delay,
     f = db_session.scalars(select(Extraction)).one().fields
     assert f["total"]["value"] == "5" and f["currency"]["value"] == "EUR"
     assert db_session.get(Document, uuid.UUID(doc_id)).status == "reviewed"
+
+
+def test_lifespan_logs_error_for_unpriced_model(monkeypatch, caplog):
+    import logging
+
+    from fastapi.testclient import TestClient
+
+    from app.api import main as api_main
+    from app.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "haiku_model", "claude-unknown-9")
+    with caplog.at_level(logging.ERROR):
+        with TestClient(api_main.create_app()):
+            pass
+    assert "claude-unknown-9" in caplog.text

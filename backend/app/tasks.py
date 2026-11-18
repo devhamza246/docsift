@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.cli import reset_demo
 from app.db import session_scope
 from app.llm.client import AnthropicClient, LLMClient, LLMError
+from app.llm.pricing import check_pricing
 from app.models import Document
 from app.pipeline.run import process_document
 from sqlalchemy import func, update
@@ -22,6 +23,7 @@ SWEEP_EVERY_S = 300
 MSG_TIMED_OUT = "Processing timed out."
 
 settings = get_settings()
+check_pricing(settings, log)  # logged at worker start; process_document refuses unpriced models
 
 celery_app = Celery("docsift", broker=settings.redis_url)
 celery_app.conf.update(

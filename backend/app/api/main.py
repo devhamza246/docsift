@@ -27,6 +27,7 @@ from app.api.guards import RateLimiter
 from app.api.review import Invalid, coerce
 from app.config import get_settings
 from app.db import SessionLocal
+from app.llm.pricing import check_pricing
 from app.models import Correction, Document, Extraction, ReviewItem, Usage
 from app.schemas.registry import FIELD_KINDS
 from app.tasks import process_document_task
@@ -92,6 +93,7 @@ class ReviewBody(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    check_pricing(get_settings(), log)
     # A fresh MinIO has no bucket. Do not refuse to start if storage is briefly down:
     # uploads then fail with a clear 503 and the next start retries.
     try:

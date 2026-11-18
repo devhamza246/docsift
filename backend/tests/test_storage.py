@@ -1,6 +1,7 @@
 import uuid
 
 import pytest
+from dbutil import unavailable
 
 from app import storage
 
@@ -10,7 +11,7 @@ def prefix():
     try:
         storage.ensure_bucket()
     except Exception as exc:
-        pytest.skip(f"minio unavailable: {exc}")
+        unavailable(f"minio unavailable: {exc}")
     p = f"test-{uuid.uuid4().hex}/"
     yield p
     storage.delete_prefix(p)

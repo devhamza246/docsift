@@ -1,6 +1,7 @@
 """Pure helpers: turn API payloads into display rows. No Streamlit calls except page rendering."""
 
 import json
+import math
 import string
 from typing import Any
 
@@ -18,6 +19,21 @@ MAX_PAGES = 5
 PAGE_CACHE_DOCS = 5
 POLL_EVERY, POLL_MAX = 2, 120
 DPI = 60
+MAX_RENDER_PIXELS = 25_000_000  # same cap as the backend; the UI image is separate, so the logic is duplicated
+MIN_DPI = 36
+
+
+def clamp_dpi(area_pt: float, dpi: int) -> int | None:
+    """dpi lowered so a page of `area_pt` square points never renders above MAX_RENDER_PIXELS.
+
+    None when the page cannot be rendered within the cap even at MIN_DPI (or has no area).
+    """
+    if not area_pt or area_pt <= 0:
+        return None
+    if area_pt * (dpi / 72) ** 2 <= MAX_RENDER_PIXELS:
+        return dpi
+    dpi = math.floor(72 * math.sqrt(MAX_RENDER_PIXELS / area_pt))
+    return dpi if dpi >= MIN_DPI else None
 
 
 def confidence_color(conf: Any) -> str:
@@ -118,7 +134,10 @@ def render_pages(data: bytes) -> list[bytes]:
     out = []
     with pymupdf.open(stream=data, filetype="pdf") as pdf:
         for i in range(min(len(pdf), MAX_PAGES)):
-            out.append(pdf[i].get_pixmap(dpi=DPI).tobytes("png"))
+            page = pdf[i]
+            dpi = clamp_dpi(page.rect.width * page.rect.height, DPI)
+            if dpi is not None:  # a page too large to render safely is skipped, never allocated
+                out.append(page.get_pixmap(dpi=dpi).tobytes("png"))
     return out
 
 

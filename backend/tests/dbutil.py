@@ -1,5 +1,7 @@
+import os
 from pathlib import Path
 
+import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 
@@ -39,3 +41,10 @@ def alembic_upgrade(url: str) -> None:
     cfg.set_main_option("script_location", str(BACKEND_DIR / "app" / "migrations"))
     cfg.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     command.upgrade(cfg, "head")
+
+
+def unavailable(reason: str):
+    """A DB/MinIO-dependent test cannot run: fail under CI (a broken service must not look green), else skip."""
+    if os.environ.get("CI"):
+        pytest.fail(reason, pytrace=False)
+    pytest.skip(reason)

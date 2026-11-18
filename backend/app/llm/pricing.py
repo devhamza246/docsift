@@ -40,6 +40,21 @@ _apply_override(os.environ.get("PRICES_JSON"))
 
 _MILLION = Decimal(1_000_000)
 
+MSG_PRICING = "Pricing is not configured for the selected model."
+
+
+def unpriced_models(settings) -> list[str]:
+    """Configured models with no entry in PRICES (a paid call to one could not be costed)."""
+    return [m for m in (settings.haiku_model, settings.sonnet_model) if m not in PRICES]
+
+
+def check_pricing(settings, log) -> bool:
+    """Log an error naming each unpriced model; True when every configured model is priced."""
+    missing = unpriced_models(settings)
+    for m in missing:
+        log.error("no price for configured model %r: documents will be refused (add it to PRICES or PRICES_JSON)", m)
+    return not missing
+
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int) -> Decimal:
     price = PRICES[model]

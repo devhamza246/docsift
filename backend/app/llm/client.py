@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Protocol
 
 import anthropic
+import httpx
 
 
 @dataclass(frozen=True)
@@ -34,12 +35,17 @@ class LLMResult:
     input_tokens: int
     output_tokens: int
     latency_ms: int
+    truncated: bool = False  # stop_reason == "max_tokens": the tool call may be incomplete
 
 
 class LLMError(Exception):
-    def __init__(self, message: str, retryable: bool = False):
+    def __init__(
+        self, message: str, retryable: bool = False, *, usage_estimate: tuple[int, int] | None = None
+    ):
         super().__init__(message)
         self.retryable = retryable
+        # (input_tokens, output_tokens) upper-bound guess when the request was sent but no usage came back
+        self.usage_estimate = usage_estimate
 
 
 class LLMRefusal(LLMError):
@@ -69,10 +75,41 @@ def _content_blocks(content: list[Block]) -> list[dict]:
     return out
 
 
+MAX_TOKENS = 4096
+HAIKU_TIMEOUT_S = 45.0
+SONNET_TIMEOUT_S = 90.0
+CHARS_PER_TOKEN = 3  # conservative: real text averages ~4 chars per token
+IMAGE_TOKENS = 2000  # a 110 dpi page image is ~1.5k tokens; round up
+
+
+def default_timeout_s(model: str) -> float:
+    return HAIKU_TIMEOUT_S if "haiku" in model.lower() else SONNET_TIMEOUT_S
+
+
+def estimate_tokens(system: str, content: list[Block], tool: ToolSpec) -> int:
+    """Rough upper bound on the input tokens of a request, for cost accounting of calls with no usage."""
+    chars = len(system) + len(json.dumps(tool.schema))
+    images = 0
+    for b in content:
+        if isinstance(b, ImageBlock):
+            images += 1
+        else:
+            chars += len(b.text)
+    return chars // CHARS_PER_TOKEN + images * IMAGE_TOKENS
+
+
+def _request_was_sent(exc: Exception) -> bool:
+    """False only for connect-phase failures, where the provider cannot have started billing."""
+    cause = exc.__cause__
+    return not isinstance(cause, (httpx.ConnectError, httpx.ConnectTimeout))
+
+
 class AnthropicClient:
-    def __init__(self, api_key: str, timeout_s: float = 30, client=None):
+    def __init__(self, api_key: str, timeout_s: float | None = None, client=None):
+        """`timeout_s` overrides the per-model defaults (Haiku 45 s, Sonnet 90 s) for every call."""
+        self._timeout_s = timeout_s
         self._client = client or anthropic.Anthropic(
-            api_key=api_key, timeout=timeout_s, max_retries=0
+            api_key=api_key, timeout=timeout_s or SONNET_TIMEOUT_S, max_retries=0
         )
 
     def complete(
@@ -82,7 +119,8 @@ class AnthropicClient:
         try:
             resp = self._client.messages.create(
                 model=model,
-                max_tokens=4096,
+                max_tokens=MAX_TOKENS,
+                timeout=self._timeout_s or default_timeout_s(model),
                 system=system,
                 messages=[{"role": "user", "content": _content_blocks(content)}],
                 tools=[{
@@ -93,7 +131,9 @@ class AnthropicClient:
                 tool_choice={"type": "tool", "name": tool.name},
             )
         except (anthropic.APITimeoutError, anthropic.APIConnectionError) as exc:
-            raise LLMError(f"{type(exc).__name__} during {stage}", retryable=True) from exc
+            # The provider may still bill a request it received: hand the caller a conservative estimate.
+            est = (estimate_tokens(system, content, tool), MAX_TOKENS) if _request_was_sent(exc) else None
+            raise LLMError(f"{type(exc).__name__} during {stage}", retryable=True, usage_estimate=est) from exc
         except anthropic.APIStatusError as exc:
             code = exc.status_code
             retryable = code == 429 or code >= 500
@@ -108,6 +148,7 @@ class AnthropicClient:
                     input_tokens=resp.usage.input_tokens,
                     output_tokens=resp.usage.output_tokens,
                     latency_ms=latency_ms,
+                    truncated=resp.stop_reason == "max_tokens",
                 )
         raise LLMError(f"response had no {tool.name} tool call", retryable=False)
 
@@ -115,7 +156,7 @@ class AnthropicClient:
 class FakeClient:
     """Scripted client for tests: returns dicts in order, raises exceptions in order."""
 
-    def __init__(self, responses: list[dict | Exception]):
+    def __init__(self, responses: list[dict | Exception | LLMResult]):
         self._responses = list(responses)
         self.calls: list[dict] = []
 
@@ -128,6 +169,8 @@ class FakeClient:
         item = self._responses.pop(0)
         if isinstance(item, Exception):
             raise item
+        if isinstance(item, LLMResult):
+            return item
         return LLMResult(data=item, input_tokens=100, output_tokens=50, latency_ms=1)
 
 

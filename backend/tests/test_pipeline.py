@@ -3,12 +3,15 @@ import uuid
 
 import pymupdf
 import pytest
+from dbutil import unavailable
 from sqlalchemy import select
 
 from app import storage
 from app.config import get_settings
-from app.llm.client import FakeClient, ImageBlock, LLMError, LLMRefusal, TextBlock
-from app.models import Document, Extraction, ReviewItem, Usage
+from datetime import UTC, datetime
+
+from app.llm.client import FakeClient, ImageBlock, LLMError, LLMRefusal, LLMResult, TextBlock
+from app.models import Document, Extraction, ReviewItem, SpendDay, Usage
 from app.pipeline.run import process_document
 from conftest import _image_page
 
@@ -67,7 +70,7 @@ def make_doc(db_session):
     try:
         storage.ensure_bucket()
     except Exception as exc:
-        pytest.skip(f"minio unavailable: {exc}")
+        unavailable(f"minio unavailable: {exc}")
     prefix = f"test-{uuid.uuid4().hex}/"
 
     def make(data: bytes, name: str = "doc.pdf") -> Document:
@@ -571,3 +574,75 @@ def test_success_paths_still_finish_with_no_reason(db_session, make_doc):
     doc = _run(db_session, doc, FakeClient([CLASSIFY_INVOICE, unsure, unsure]))
     assert (doc.status, doc.status_reason) == ("needs_review", None)
     assert len(_extractions(db_session, doc)) == 1
+
+
+# ---- timeouts and truncation (I2) ---------------------------------------------
+
+
+def test_timed_out_call_records_estimated_usage_and_spend(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, LLMError("APITimeoutError during extract", retryable=True, usage_estimate=(3000, 4096))])
+    with pytest.raises(LLMError):
+        _run(db_session, doc, llm)
+    db_session.expire_all()
+    rows = {u.stage: u for u in _usage(db_session, doc)}
+    assert set(rows) == {"classify", "extract:timeout"}
+    est = rows["extract:timeout"]
+    assert (est.input_tokens, est.output_tokens) == (3000, 4096) and est.cost_usd > 0
+    spent = db_session.get(SpendDay, datetime.now(UTC).date()).usd
+    assert spent == sum(u.cost_usd for u in rows.values())
+
+
+def test_error_without_estimate_records_nothing(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, LLMError("HTTP 529 during extract", retryable=True)])
+    with pytest.raises(LLMError):
+        _run(db_session, doc, llm)
+    assert [u.stage for u in _usage(db_session, doc)] == ["classify"]
+
+
+def _truncated(data):
+    return LLMResult(data=data, input_tokens=100, output_tokens=4096, latency_ms=1, truncated=True)
+
+
+def test_truncated_extraction_fails_the_document_but_counts_its_cost(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, _truncated(_invoice_fields())])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "failed" and doc.status_reason == "The model could not process this document."
+    assert _extractions(db_session, doc) == []
+    assert [u.stage for u in _usage(db_session, doc)] == ["classify", "extract"]
+
+
+def test_truncated_escalation_keeps_first_pass_for_review(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    haiku = _invoice_fields(total=_f(None, None, 0))
+    llm = FakeClient([CLASSIFY_INVOICE, haiku, _truncated(_invoice_fields())])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "needs_review"
+    [ext] = _extractions(db_session, doc)
+    assert ext.escalated is False and "escalation_failed" in [i["code"] for i in ext.issues]
+
+
+# ---- unpriced model (M3) ------------------------------------------------------
+
+
+def test_unpriced_model_fails_document_before_any_llm_call(db_session, make_doc, monkeypatch):
+    monkeypatch.setattr(S, "haiku_model", "claude-unknown-9")
+    doc = make_doc(_invoice_pdf())
+    llm = FakeClient([CLASSIFY_INVOICE, _invoice_fields()])
+    doc = _run(db_session, doc, llm)
+    assert doc.status == "failed" and doc.status_reason == "Pricing is not configured for the selected model."
+    assert llm.calls == [] and _usage(db_session, doc) == []
+
+
+def test_check_pricing_logs_error_for_unpriced_model(monkeypatch, caplog):
+    import logging
+
+    from app.llm.pricing import check_pricing
+
+    assert check_pricing(S, logging.getLogger("t")) is True
+    monkeypatch.setattr(S, "sonnet_model", "claude-unknown-9")
+    with caplog.at_level(logging.ERROR, logger="t"):
+        assert check_pricing(S, logging.getLogger("t")) is False
+    assert "claude-unknown-9" in caplog.text

@@ -37,3 +37,17 @@ def test_model_and_port_defaults():
     assert ":25432/" in s.database_url
     assert ":26379/" in s.redis_url
     assert s.s3_endpoint.endswith(":29000")
+
+
+def test_unavailable_fails_under_ci_and_skips_otherwise(monkeypatch):
+    import pytest
+    from _pytest.outcomes import Failed, Skipped
+
+    from dbutil import unavailable
+
+    monkeypatch.setenv("CI", "true")
+    with pytest.raises(Failed):
+        unavailable("db down")
+    monkeypatch.delenv("CI")
+    with pytest.raises(Skipped):
+        unavailable("db down")

@@ -107,12 +107,34 @@ def _check_image(data: bytes) -> pymupdf.Pixmap:
         raise UnreadableDocument("The image could not be read.") from None
 
 
+RENDER_CHECK_DPI = 110  # the default render_page_png dpi used for extraction
+MAX_CHECKED_PAGES = 20  # upload limits reject longer documents anyway; bound the work
+
+
+def _check_render_limits(doc: pymupdf.Document) -> None:
+    """Reject pages that would render, or embed an image, above MAX_RENDER_PIXELS."""
+    try:
+        for i in range(min(doc.page_count, MAX_CHECKED_PAGES)):
+            page = doc[i]
+            area_pt = page.rect.width * page.rect.height
+            if area_pt * (RENDER_CHECK_DPI / 72) ** 2 > MAX_RENDER_PIXELS:
+                raise UnreadableDocument("Page is too large.")
+            for img in page.get_images(full=True):
+                if img[2] * img[3] > MAX_RENDER_PIXELS:
+                    raise UnreadableDocument("Page is too large.")
+    except UnreadableDocument:
+        raise
+    except Exception:
+        raise UnreadableDocument("The PDF could not be read.") from None
+
+
 def page_count(data: bytes) -> int:
     if _kind(data) != "pdf":
         _check_image(data)
         return 1
     doc = _open_pdf(data)
     try:
+        _check_render_limits(doc)
         return doc.page_count
     finally:
         doc.close()

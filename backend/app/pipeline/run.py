@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app import storage
 from app.config import get_settings
 from app.llm.client import Block, ImageBlock, LLMClient, LLMError, LLMResult, TextBlock, ToolSpec
-from app.llm.pricing import record_usage
+from app.llm.pricing import MSG_PRICING, record_usage, unpriced_models
 from app.models import Document, Extraction, ReviewItem, SpendDay
 from app.pipeline.confidence import ScoredField, route, score
 from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM
@@ -78,11 +78,24 @@ def _call_llm(
     counted even if the worker dies or the document later fails. Each call is recorded exactly once,
     so a Celery retry that repeats a call records it again only because it was paid for again.
     """
-    result = llm.complete(model=model, system=system, content=content, tool=tool, stage=stage)
+    try:
+        result = llm.complete(model=model, system=system, content=content, tool=tool, stage=stage)
+    except LLMError as exc:
+        if exc.usage_estimate is not None:
+            # Sent but unanswered (timeout): the provider may still bill it, so count a conservative estimate.
+            est = LLMResult(data={}, input_tokens=exc.usage_estimate[0], output_tokens=exc.usage_estimate[1], latency_ms=0)
+            _record(session, doc_id, f"{stage}:timeout", model, est)
+        raise
+    _record(session, doc_id, stage, model, result)
+    if result.truncated:
+        raise BadModelOutput("response truncated at max_tokens")
+    return result
+
+
+def _record(session: Session, doc_id: UUID, stage: str, model: str, result: LLMResult) -> None:
     with Session(session.get_bind()) as usage_session:
         record_usage(usage_session, doc_id, stage, model, result)
         usage_session.commit()
-    return result
 
 
 def _still_processing(session: Session, doc_id: UUID) -> bool:
@@ -341,6 +354,12 @@ def process_document(
     if spent is not None and float(spent.usd) >= get_settings().daily_spend_cap_usd:
         # The cap may have been reached while this document waited in the queue: no LLM call.
         doc.status, doc.status_reason = "failed", "The demo is paused for today (spend cap reached)."
+        session.commit()
+        return
+    if unpriced_models(get_settings()):
+        # A paid call we cannot cost would escape the spend cap: refuse before any LLM call.
+        doc.status, doc.status_reason = "failed", MSG_PRICING
+        doc.status_changed_at = datetime.now(UTC)
         session.commit()
         return
     doc.status, doc.status_reason = "processing", None
