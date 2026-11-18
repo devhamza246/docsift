@@ -1,0 +1,45 @@
+import boto3
+from botocore.client import Config
+from botocore.exceptions import ClientError
+
+from app.config import get_settings
+
+
+def _client():
+    s = get_settings()
+    return boto3.client(
+        "s3",
+        endpoint_url=s.s3_endpoint,
+        aws_access_key_id=s.s3_access_key,
+        aws_secret_access_key=s.s3_secret_key,
+        region_name="us-east-1",
+        config=Config(s3={"addressing_style": "path"}, signature_version="s3v4"),
+    )
+
+
+def ensure_bucket() -> None:
+    client, bucket = _client(), get_settings().s3_bucket
+    try:
+        client.head_bucket(Bucket=bucket)
+    except ClientError:
+        client.create_bucket(Bucket=bucket)
+
+
+def put(key: str, data: bytes) -> None:
+    _client().put_object(Bucket=get_settings().s3_bucket, Key=key, Body=data)
+
+
+def get(key: str) -> bytes:
+    return _client().get_object(Bucket=get_settings().s3_bucket, Key=key)["Body"].read()
+
+
+def delete_prefix(prefix: str) -> int:
+    """Delete every object whose key starts with `prefix`; return the count removed."""
+    client, bucket = _client(), get_settings().s3_bucket
+    removed = 0
+    for page in client.get_paginator("list_objects_v2").paginate(Bucket=bucket, Prefix=prefix):
+        keys = [{"Key": o["Key"]} for o in page.get("Contents", [])]
+        if keys:
+            client.delete_objects(Bucket=bucket, Delete={"Objects": keys})
+            removed += len(keys)
+    return removed

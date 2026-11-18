@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://docsift:docsift@127.0.0.1:25432/docsift"
+    test_database_url: str = "postgresql+psycopg://docsift:docsift@127.0.0.1:25432/docsift_test"
     redis_url: str = "redis://127.0.0.1:26379/0"
     s3_endpoint: str = "http://127.0.0.1:29000"
     s3_bucket: str = "docsift"
