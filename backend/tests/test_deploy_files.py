@@ -91,7 +91,8 @@ def test_compose_postgres_and_redis_images():
     s = compose()["services"]
     assert s["postgres"]["image"] == "postgres:16-alpine"
     assert s["redis"]["image"] == "redis:7-alpine"
-    assert "allkeys-lru" in s["redis"]["command"]
+    assert "noeviction" in s["redis"]["command"]  # Celery broker: the queue must never be evicted
+    assert "allkeys-lru" not in s["redis"]["command"]
 
 
 def test_deploy_script_uses_project_docsift_demo():

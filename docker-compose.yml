@@ -21,6 +21,8 @@ x-backend-env: &backend-env
   MAX_PENDING_RUNS: ${MAX_PENDING_RUNS:-12}
   TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
   DEMO_RESET_INTERVAL_H: ${DEMO_RESET_INTERVAL_H:-6}
+  CORRECTIONS_ARCHIVE_PATH: ${CORRECTIONS_ARCHIVE_PATH:-}
+  STALE_AFTER_MIN: ${STALE_AFTER_MIN:-30}
 
 services:
   api:
@@ -107,7 +109,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
     mem_limit: 192m
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]

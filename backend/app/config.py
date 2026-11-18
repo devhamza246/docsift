@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     haiku_model: str = "claude-haiku-5-5"
     sonnet_model: str = "claude-sonnet-5-5"
     demo_reset_interval_h: int = 6
+    corrections_archive_path: str = ""  # reset appends deleted documents' corrections here when set
+    stale_after_min: int = 30  # the sweeper fails queued/processing documents older than this
 
 
 @lru_cache

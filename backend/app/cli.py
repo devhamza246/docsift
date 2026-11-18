@@ -6,6 +6,8 @@ Neither command logs or prints document names or contents; only counts.
 
 import argparse
 import json
+import logging
+import os
 import re
 import sys
 import uuid
@@ -13,12 +15,15 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app import storage
+from app.config import get_settings
 from app.db import session_scope
 from app.models import Correction, Document, Extraction
+
+log = logging.getLogger(__name__)
 
 UPLOAD_PREFIX = "uploads/"
 IN_FLIGHT = ("queued", "processing")
@@ -45,12 +50,15 @@ def _doc_id_of(key: str, prefix: str) -> uuid.UUID | None:
 
 
 def reset_demo(
-    session: Session, *, force: bool = False, prefix: str = UPLOAD_PREFIX, orphan_grace_s: int | None = None
+    session: Session, *, force: bool = False, prefix: str = UPLOAD_PREFIX, orphan_grace_s: int | None = None,
+    archive_path: Path | str | None = None,
 ) -> ResetResult:
     """Delete documents (cascading to their rows) and their stored objects; keep spend_days.
 
     Without `force`, queued/processing documents and their objects are left alone. Objects under
-    `prefix` that match no document row are removed as orphans.
+    `prefix` that match no document row are removed as orphans. Corrections of the deleted documents are
+    first appended to `archive_path` (default: CORRECTIONS_ARCHIVE_PATH) when one is set; if that write
+    fails nothing is deleted. Without an archive, the number of corrections lost is logged.
     """
     if orphan_grace_s is None:
         orphan_grace_s = 0 if force else ORPHAN_GRACE_S
@@ -59,6 +67,13 @@ def reset_demo(
         stmt = stmt.where(Document.status.not_in(IN_FLIGHT))
     doomed = set(session.scalars(stmt))
     if doomed:
+        archive = archive_path if archive_path is not None else get_settings().corrections_archive_path
+        if archive:
+            archive_corrections(session, doomed, Path(archive))
+        else:
+            lost = session.scalar(select(func.count()).select_from(Correction).where(Correction.document_id.in_(doomed)))
+            if lost:
+                log.warning("reset deletes %d corrections; set CORRECTIONS_ARCHIVE_PATH to keep them", lost)
         session.execute(delete(Document).where(Document.id.in_(doomed)))
     session.commit()
     live = set(session.scalars(select(Document.id)))
@@ -77,19 +92,32 @@ def reset_demo(
 
 # --- corrections export -------------------------------------------------------
 
+EXPORT_NOTICE = (
+    "Each line is a reviewed document. Only `truth` holds values a human corrected; `unverified` is model output "
+    "nobody checked. Hand-verify a line (every field) before joining it to the eval set."
+)
+
+
+def default_export() -> Path:
+    """evals/corrections.jsonl in a source checkout; ./corrections.jsonl where that is not writable (the image)."""
+    evals_dir = Path(__file__).resolve().parents[2] / "evals"
+    if evals_dir.is_dir() and os.access(evals_dir, os.W_OK):
+        return evals_dir / "corrections.jsonl"
+    return Path.cwd() / "corrections.jsonl"
+
+
+DEFAULT_EXPORT = default_export()
+
 
 def _plain(cell):
     return cell.get("value") if isinstance(cell, dict) else cell
 
 
-def _truth(fields: dict) -> dict:
-    out = {}
-    for name, cell in (fields or {}).items():
-        value = _plain(cell)
-        if isinstance(value, list):
-            value = [{c: _plain(v) for c, v in row.items()} if isinstance(row, dict) else row for row in value]
-        out[name] = value
-    return out
+def _plain_value(cell):
+    value = _plain(cell)
+    if isinstance(value, list):
+        value = [{c: _plain(v) for c, v in row.items()} if isinstance(row, dict) else row for row in value]
+    return value
 
 
 def _safe_filename(name: str) -> str:
@@ -98,43 +126,76 @@ def _safe_filename(name: str) -> str:
     return base[:120] or "upload"
 
 
+def _corrected_docs(session: Session, only: set[uuid.UUID] | None = None) -> list[Document]:
+    stmt = select(Document).where(Document.id.in_(select(Correction.document_id)))
+    if only is not None:
+        stmt = stmt.where(Document.id.in_(only))
+    return list(session.scalars(stmt.order_by(Document.created_at, Document.id)).all())
+
+
+def _export_record(session: Session, doc: Document) -> str:
+    """One JSON line: `truth` = only what a human corrected, `unverified` = everything else."""
+    ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
+    corrections = session.scalars(
+        select(Correction).where(Correction.document_id == doc.id).order_by(Correction.at, Correction.id)
+    ).all()
+    truth: dict = {}
+    for c in corrections:  # the last correction of a field wins
+        if isinstance(c.corrected, dict):
+            truth[c.field] = _plain_value(c.corrected.get("value"))
+    unverified = {
+        name: _plain_value(cell) for name, cell in ((ex.fields if ex is not None else None) or {}).items()
+        if name not in truth
+    }
+    return json.dumps({
+        "document_id": str(doc.id), "type": doc.type, "original_name": doc.original_name,
+        "truth": truth, "unverified": unverified, "corrected_fields": sorted({c.field for c in corrections}),
+    }, ensure_ascii=False)
+
+
+def _header_line() -> str:
+    return json.dumps({"_notice": EXPORT_NOTICE})
+
+
 def export_corrections(session: Session, out: Path, *, files_dir: Path | None = None) -> tuple[int, int]:
-    """Write one JSON line per document with corrections to `out` (overwritten).
+    """Write a notice line, then one JSON line per document with corrections, to `out` (overwritten).
 
     Returns (exported, skipped). With `files_dir`, a document whose original object is missing
     is skipped (not exported) rather than aborting the export.
     """
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    docs = session.scalars(
-        select(Document).where(Document.id.in_(select(Correction.document_id))).order_by(Document.created_at, Document.id)
-    ).all()
     lines, skipped = [], 0
-    for doc in docs:
-        ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
-        truth = _truth(ex.fields) if ex is not None else {}
-        corrections = session.scalars(
-            select(Correction).where(Correction.document_id == doc.id).order_by(Correction.at, Correction.id)
-        ).all()
-        for c in corrections:
-            if c.field not in truth and isinstance(c.corrected, dict):
-                truth[c.field] = c.corrected.get("value")
+    for doc in _corrected_docs(session):
         if files_dir is not None:
             try:
                 data = storage.get(doc.s3_key)
             except Exception:
                 skipped += 1
                 continue
-        lines.append(json.dumps({
-            "document_id": str(doc.id), "type": doc.type, "original_name": doc.original_name,
-            "truth": truth, "corrected_fields": sorted({c.field for c in corrections}),
-        }, ensure_ascii=False))
+        lines.append(_export_record(session, doc))
         if files_dir is not None:
             dest = Path(files_dir) / str(doc.id) / _safe_filename(doc.original_name)
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
-    out.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
+    out.write_text("".join(line + "\n" for line in [_header_line(), *lines]), encoding="utf-8")
     return len(lines), skipped
+
+
+def archive_corrections(session: Session, doc_ids: set[uuid.UUID], path: Path) -> int:
+    """Append export lines of the given documents to `path` (parent dirs created); returns how many."""
+    docs = _corrected_docs(session, doc_ids)
+    if not docs:
+        return 0
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists() or path.stat().st_size == 0
+    with path.open("a", encoding="utf-8") as fh:
+        if new:
+            fh.write(_header_line() + "\n")
+        for doc in docs:
+            fh.write(_export_record(session, doc) + "\n")
+    return len(docs)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -143,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     reset = sub.add_parser("reset-demo", help="delete documents and uploads; keep spend history")
     reset.add_argument("--force", action="store_true", help="also delete queued/processing documents")
     exp = sub.add_parser("export-corrections", help="write corrected documents as JSON lines")
-    exp.add_argument("--out", type=Path, default=DEFAULT_EXPORT)
+    exp.add_argument("--out", type=Path, default=None, help="default: evals/corrections.jsonl, else ./corrections.jsonl")
     exp.add_argument("--files-dir", type=Path, default=None)
     args = parser.parse_args(argv)
 
@@ -155,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
         print(res.summary())
         return 0
     with session_scope() as session:
-        n, skipped = export_corrections(session, args.out, files_dir=args.files_dir)
+        n, skipped = export_corrections(session, args.out or default_export(), files_dir=args.files_dir)
     if skipped:
         print(f"WARNING: skipped {skipped} documents whose original file is missing.", file=sys.stderr)
     print(f"exported {n} documents")

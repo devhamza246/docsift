@@ -184,13 +184,16 @@ def test_export_corrections_writes_jsonl_with_corrected_values(db_session, prefi
     assert cli.export_corrections(db_session, out) == (1, 0)
     assert cli.export_corrections(db_session, out) == (1, 0)  # idempotent overwrite
     lines = out.read_text().splitlines()
-    assert len(lines) == 1
-    row = json.loads(lines[0])
+    assert len(lines) == 2  # notice + one document
+    assert "hand-verify" in json.loads(lines[0])["_notice"].lower()
+    row = json.loads(lines[1])
     assert row["document_id"] == str(doc.id) and row["type"] == "invoice"
     assert row["original_name"] == "a/b c.pdf"
     assert row["corrected_fields"] == ["total"]
-    assert row["truth"] == {
-        "vendor": "Acme", "total": "120.50", "date": "2026-01-02",
+    # only the human-corrected field is truth; model output nobody checked is labelled unverified
+    assert row["truth"] == {"total": "120.50"}
+    assert row["unverified"] == {
+        "vendor": "Acme", "date": "2026-01-02",
         "line_items": [{"description": "Widget", "amount": "120.50"}],
     }
 
@@ -209,7 +212,72 @@ def test_export_command_default_out_and_args(db_session, prefix, tmp_path, capsy
     out = tmp_path / "x.jsonl"
     assert cli.main(["export-corrections", "--out", str(out), "--files-dir", str(tmp_path / "f")]) == 0
     assert out.exists()
-    assert str(cli.DEFAULT_EXPORT).endswith("evals/corrections.jsonl")
+
+
+def test_default_export_falls_back_to_cwd_when_evals_dir_not_writable(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli.os, "access", lambda *_: False)
+    assert cli.default_export() == tmp_path / "corrections.jsonl"
+    monkeypatch.undo()
+    assert str(cli.default_export()).endswith("evals/corrections.jsonl")  # source checkout
+
+
+def test_export_line_items_correction_is_plain_truth(db_session, prefix, tmp_path):
+    doc = make_doc(db_session, prefix)
+    db_session.add(Extraction(document_id=doc.id, model="m", fields={"total": cell("5")}))
+    rows = [{"description": cell("Gadget"), "amount": cell("9")}]
+    db_session.add(Correction(document_id=doc.id, field="line_items", original=None, corrected={"value": rows}))
+    db_session.commit()
+    out = tmp_path / "c.jsonl"
+    cli.export_corrections(db_session, out)
+    row = json.loads(out.read_text().splitlines()[1])
+    assert row["truth"] == {"line_items": [{"description": "Gadget", "amount": "9"}]}
+    assert row["unverified"] == {"total": "5"}
+
+
+# ---- reset keeps corrections when an archive is configured -----------------------
+
+
+def test_reset_archives_corrections_before_deleting(db_session, prefix, tmp_path):
+    doc = corrected_doc(db_session, prefix)
+    make_doc(db_session, prefix, name="clean.pdf")
+    archive = tmp_path / "deep" / "archive.jsonl"
+    cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0, archive_path=archive)
+    assert count(db_session, Document) == 0 and count(db_session, Correction) == 0
+    lines = [json.loads(line) for line in archive.read_text().splitlines()]
+    assert "_notice" in lines[0] and [r["document_id"] for r in lines[1:]] == [str(doc.id)]
+    assert lines[1]["truth"] == {"total": "120.50"}
+    again = corrected_doc(db_session, prefix)  # a second reset appends, one notice only
+    cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0, archive_path=archive)
+    lines = [json.loads(line) for line in archive.read_text().splitlines()]
+    assert sum("_notice" in r for r in lines) == 1 and lines[-1]["document_id"] == str(again.id)
+
+
+def test_reset_uses_configured_archive_setting(db_session, prefix, tmp_path, monkeypatch):
+    corrected_doc(db_session, prefix)
+    archive = tmp_path / "a.jsonl"
+    monkeypatch.setattr(get_settings(), "corrections_archive_path", str(archive))
+    cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0)
+    assert len(archive.read_text().splitlines()) == 2
+
+
+def test_reset_aborts_without_deleting_when_archive_write_fails(db_session, prefix, tmp_path):
+    corrected_doc(db_session, prefix)
+    blocker = tmp_path / "file"
+    blocker.write_text("x")
+    with pytest.raises(OSError):
+        cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0, archive_path=blocker / "sub" / "a.jsonl")
+    db_session.rollback()
+    assert count(db_session, Document) == 1 and count(db_session, Correction) == 2
+
+
+def test_reset_without_archive_warns_about_lost_corrections(db_session, prefix, caplog):
+    import logging
+
+    corrected_doc(db_session, prefix)
+    with caplog.at_level(logging.WARNING, logger="app.cli"):
+        cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0)
+    assert "reset deletes 2 corrections" in caplog.text
 
 
 def test_export_skips_document_with_missing_object(db_session, prefix, tmp_path, capsys, monkeypatch):
@@ -218,6 +286,6 @@ def test_export_skips_document_with_missing_object(db_session, prefix, tmp_path,
     storage.delete_keys([gone.s3_key])
     out = tmp_path / "o.jsonl"
     assert cli.export_corrections(db_session, out, files_dir=tmp_path / "f") == (1, 1)
-    assert [json.loads(line)["document_id"] for line in out.read_text().splitlines()] == [str(ok.id)]
+    assert [json.loads(line).get("document_id") for line in out.read_text().splitlines()[1:]] == [str(ok.id)]
     assert cli.main(["export-corrections", "--out", str(out), "--files-dir", str(tmp_path / "f")]) == 0
     assert "skipped 1 documents" in capsys.readouterr().err
