@@ -27,35 +27,44 @@ class Issue:
     message: str
 
 
+def _finite(v: Decimal, x) -> Decimal:
+    if not v.is_finite():
+        raise ValueError(f"not an amount: {x!r}")
+    return v
+
+
 def parse_amount(x: "str | int | float | Decimal") -> Decimal:
     if isinstance(x, bool):
         raise ValueError(f"not an amount: {x!r}")
     if isinstance(x, Decimal):
-        return x
+        return _finite(x, x)
     if isinstance(x, int):
         return Decimal(x)
     if isinstance(x, float):
         try:
-            return Decimal(str(x))
+            return _finite(Decimal(str(x)), x)
         except InvalidOperation as e:
             raise ValueError(f"not an amount: {x!r}") from e
     if not isinstance(x, str):
         raise ValueError(f"not an amount: {x!r}")
-    s = x.strip()
-    neg = s.startswith("(") and s.endswith(")") or s.startswith("-") or s.endswith("-")
-    s = re.sub(r"[^\d.,\s  ']", "", s)
-    s = re.sub(r"[\s  ']", "", s)
+    s = re.sub(r"[^\d.,\s\u00a0\u202f'()\-]", "", x).strip()
+    neg = (s.startswith("(") and s.endswith(")")) or s.startswith("-") or s.endswith("-")
+    s = s.strip("()-").strip()
+    if "-" in s or "(" in s or ")" in s:
+        raise ValueError(f"not an amount: {x!r}")
+    s = re.sub(r"[\s\u00a0\u202f']", "", s)
     if not re.search(r"\d", s):
         raise ValueError(f"not an amount: {x!r}")
     dot, comma = s.rfind("."), s.rfind(",")
     if dot >= 0 and comma >= 0:
-        dec, thou = ("." , ",") if dot > comma else (",", ".")
+        dec, thou = (".", ",") if dot > comma else (",", ".")
         s = s.replace(thou, "").replace(dec, ".")
     elif dot >= 0 or comma >= 0:
         sep = "." if dot >= 0 else ","
         parts = s.split(sep)
+        # A lone "1.234" / "1,234" is read as thousands (1234), not a 3-decimal number.
         if len(parts) > 2 or len(parts[-1]) == 3 and len(parts[0]) <= 3 and parts[0] != "0" and parts[0] != "":
-            s = "".join(parts)  # thousands separator
+            s = "".join(parts)
         else:
             s = ".".join(parts)
     try:
@@ -65,7 +74,7 @@ def parse_amount(x: "str | int | float | Decimal") -> Decimal:
     return -v if neg else v
 
 
-_NUM = re.compile(r"(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})")
+_NUM = re.compile(r"(?<!\d)(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?!\d)")
 _YMD = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
 
 
@@ -176,13 +185,14 @@ def run_validators(doc_type: str, fields: dict[str, ExtractedField]) -> list[Iss
         vals, ok = [], True
         for row in li.value:
             cell = row.get("amount") if isinstance(row, dict) else None
-            if cell is None or _empty(cell.value):
+            raw = getattr(cell, "value", cell)
+            if _empty(raw):
                 ok = False
                 break
             try:
-                vals.append(parse_amount(cell.value))
+                vals.append(parse_amount(raw))
             except (ValueError, TypeError):
-                issues.append(Issue("bad_amount", ["line_items"], f"Cannot read line amount {cell.value!r}"))
+                issues.append(Issue("bad_amount", ["line_items"], f"Cannot read line amount {raw!r}"))
                 ok = False
                 break
         if ok and abs(sum(vals, Decimal(0)) - sub) > TOLERANCE:

@@ -108,3 +108,58 @@ def test_none_everywhere_tolerated():
 
 def test_clean_invoice_has_no_issues():
     assert run_validators("invoice", invoice()) == []
+
+
+@pytest.mark.parametrize("ev,expected", [
+    ("2010-03-04", False), ("Issued 2026-03-04", False), ("31.12.2026", False),
+    ("12/12/2026", False), ("03/04/2026", True),
+])
+def test_date_ambiguity_evidence_cases(ev, expected):
+    iss = run_validators("invoice", invoice(issue_date=f("2026-03-04", ev)))
+    assert ("date_ambiguous" in codes(iss)) is expected
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), Decimal("NaN"), "NaN", "Infinity"])
+def test_non_finite_amounts_are_bad_amount(bad):
+    with pytest.raises(ValueError):
+        parse_amount(bad)
+    for name in ("subtotal", "tax", "total"):
+        iss = run_validators("invoice", invoice(**{name: f(bad)}))
+        assert any(i.code == "bad_amount" and i.fields == [name] for i in iss)
+    li = f([{"amount": f(bad)}])
+    assert "bad_amount" in codes(run_validators("invoice", invoice(line_items=li)))
+
+
+def test_lone_separator_is_thousands():
+    assert parse_amount("1.234") == Decimal(1234)
+    assert parse_amount("1,234") == Decimal(1234)
+
+
+def test_amount_signs_and_garbage():
+    assert parse_amount("(1,234.56)") == Decimal("-1234.56")
+    assert parse_amount("-1.234,56") == Decimal("-1234.56")
+    assert parse_amount("12-") == Decimal(-12)
+    for s in ["1-5", "", "   "]:
+        with pytest.raises(ValueError):
+            parse_amount(s)
+
+
+def test_tolerance_boundaries():
+    assert "total_mismatch" not in codes(run_validators("invoice", invoice(total=f("110.01"))))
+    assert "total_mismatch" in codes(run_validators("invoice", invoice(total=f("110.02"))))
+    ok = f([{"amount": f("60.01")}, {"amount": f(40)}])
+    bad = f([{"amount": f("60.02")}, {"amount": f(40)}])
+    assert "line_items_mismatch" not in codes(run_validators("invoice", invoice(line_items=ok)))
+    assert "line_items_mismatch" in codes(run_validators("invoice", invoice(line_items=bad)))
+
+
+def test_raw_line_cells_tolerated():
+    li = f([{"amount": 60}, {"amount": 40}])
+    assert run_validators("invoice", invoice(line_items=li)) == []
+
+
+def test_wrong_typed_values_do_not_raise():
+    iss = run_validators("invoice", invoice(
+        total=f({"a": 1}), subtotal=f(True), issue_date=f({"d": 1}), currency=f(True)))
+    c = codes(iss)
+    assert "bad_amount" in c and "bad_date" in c and "bad_currency" in c
