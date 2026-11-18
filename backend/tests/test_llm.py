@@ -195,3 +195,119 @@ def test_max_tokens_stop_reason_is_marked_truncated():
     assert result.truncated is True
     ok = _call(AnthropicClient("k", client=_stub(_response([block]))))
     assert ok.truncated is False
+
+
+# --- tool_choice: forced where supported, auto elsewhere -------------------------------------------
+
+from app.llm import client as llm_client  # noqa: E402
+from app.llm.client import AUTO_TOOL_SUFFIX, recording_key  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _reset_auto_models():
+    llm_client._AUTO_TOOL_CHOICE_MODELS.clear()
+    yield
+    llm_client._AUTO_TOOL_CHOICE_MODELS.clear()
+
+
+class _SeqMessages:
+    def __init__(self, outcomes):
+        self.outcomes, self.calls = list(outcomes), []
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        out = self.outcomes.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+
+def _seq(*outcomes):
+    return SimpleNamespace(messages=_SeqMessages(outcomes))
+
+
+def _tool_block():
+    return SimpleNamespace(type="tool_use", name="extract", input={"k": "v"})
+
+
+def _status_error_msg(code, message):
+    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    resp = httpx.Response(code, request=req)
+    return anthropic.APIStatusError(message, response=resp, body={"error": {"message": message}})
+
+
+TC_MSG = 'tool_choice: type "tool" and "any" are not supported for this model.'
+
+
+def test_forced_tool_choice_for_haiku():
+    stub = _seq(_response([_tool_block()]))
+    _call(AnthropicClient("k", client=stub), model=HAIKU)
+    kw = stub.messages.calls[0]
+    assert kw["tool_choice"] == {"type": "tool", "name": "extract"}
+    assert kw["system"] == "sys"
+
+
+def test_auto_tool_choice_for_sonnet_with_system_suffix():
+    stub = _seq(_response([_tool_block()]))
+    _call(AnthropicClient("k", client=stub), model=SONNET)
+    kw = stub.messages.calls[0]
+    assert kw["tool_choice"] == {"type": "auto"}
+    assert kw["system"] == "sys\n\n" + AUTO_TOOL_SUFFIX
+    assert AUTO_TOOL_SUFFIX == (
+        "You must respond by calling the provided tool exactly once; do not answer in plain text."
+    )
+
+
+def test_tool_choice_400_retries_once_with_auto_and_remembers_model():
+    stub = _seq(_status_error_msg(400, TC_MSG), _response([_tool_block()]), _response([_tool_block()]))
+    client = AnthropicClient("k", client=stub)
+    first = _call(client, model=HAIKU)
+    calls = stub.messages.calls
+    assert len(calls) == 2
+    assert calls[0]["tool_choice"]["type"] == "tool" and calls[0]["system"] == "sys"
+    assert calls[1]["tool_choice"] == {"type": "auto"}
+    assert calls[1]["system"].endswith(AUTO_TOOL_SUFFIX)
+    # usage comes only from the accepted request
+    assert (first.input_tokens, first.output_tokens) == (11, 7)
+    _call(client, model=HAIKU)
+    assert len(calls) == 3 and calls[2]["tool_choice"] == {"type": "auto"}
+
+
+def test_tool_choice_400_retry_happens_only_once():
+    stub = _seq(_status_error_msg(400, TC_MSG), _status_error_msg(400, TC_MSG))
+    with pytest.raises(LLMError) as ei:
+        _call(AnthropicClient("k", client=stub), model=HAIKU)
+    assert ei.value.retryable is False
+    assert len(stub.messages.calls) == 2
+
+
+def test_unrelated_400_does_not_retry():
+    stub = _seq(_status_error_msg(400, "messages: invalid image"))
+    with pytest.raises(LLMError) as ei:
+        _call(AnthropicClient("k", client=stub), model=HAIKU)
+    assert ei.value.retryable is False
+    assert len(stub.messages.calls) == 1
+    assert HAIKU not in llm_client._AUTO_TOOL_CHOICE_MODELS
+
+
+def test_leading_text_block_then_tool_use_returns_tool_input():
+    stub = _seq(_response([SimpleNamespace(type="text", text="Sure."), _tool_block()]))
+    assert _call(AnthropicClient("k", client=stub), model=SONNET).data == {"k": "v"}
+
+
+def test_text_only_response_in_auto_mode_is_non_retryable():
+    stub = _seq(_response([SimpleNamespace(type="text", text="hi")], "end_turn"))
+    with pytest.raises(LLMError) as ei:
+        _call(AnthropicClient("k", client=stub), model=SONNET)
+    assert ei.value.retryable is False
+    assert len(stub.messages.calls) == 1
+
+
+def test_recording_key_unaffected_by_auto_suffix(tmp_path):
+    content = [TextBlock("hello"), ImageBlock(b"\x89PNG")]
+    stub = _seq(_response([_tool_block()]))
+    rec = RecordingClient(AnthropicClient("k", client=stub), tmp_path)
+    rec.complete(model=SONNET, system="sys", content=content, tool=TOOL, stage="classify")
+    assert stub.messages.calls[0]["system"].endswith(AUTO_TOOL_SUFFIX)
+    key = recording_key(SONNET, "classify", "sys", content)
+    assert [p.stem for p in tmp_path.glob("*.json")] == [key]

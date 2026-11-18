@@ -20,7 +20,7 @@ demo is not deployed yet (see [Deployment](#deployment)).
 | Upload | PDF up to 5 MB and 5 pages through the API or the Streamlit UI. The file goes to MinIO, a job row to Postgres, a task to Celery. |
 | Classify | Haiku reads page 1 (text, or an 80 dpi image if page 1 is a scan) and answers `invoice`, `receipt`, `agreement` or `other`. `other` ends as `unsupported`. |
 | Read | PyMuPDF text for text pages. Scanned pages are rendered as images; a document with any scanned page goes straight to Sonnet vision. |
-| Extract | One forced tool call per type fills a Pydantic schema: each field has a value, a model confidence and a verbatim quote from the document. |
+| Extract | One tool call per type (forced tool choice where the model supports it, automatic elsewhere) fills a Pydantic schema: each field has a value, a model confidence and a verbatim quote from the document. |
 | Validate | Deterministic checks: totals against line items, date order and ambiguity, currency, required fields. |
 | Score | Per-field confidence from the model score, evidence grounding, a value-in-quote check and the validators (see Design decisions). |
 | Route | Fields under the review threshold (0.8 by default) open review items. A required-field problem or a blocking validator issue makes the whole document `needs_review`; otherwise it is `saved`. |

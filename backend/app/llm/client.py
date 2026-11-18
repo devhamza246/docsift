@@ -104,6 +104,22 @@ def _request_was_sent(exc: Exception) -> bool:
     return not isinstance(cause, (httpx.ConnectError, httpx.ConnectTimeout))
 
 
+# Model-id prefixes whose API rejects tool_choice type "tool"/"any" (only "auto" is accepted).
+NO_FORCED_TOOL_CHOICE_PREFIXES = ("claude-sonnet-5",)
+# Models learned at runtime (from a tool_choice 400) to need "auto"; process-level.
+_AUTO_TOOL_CHOICE_MODELS: set[str] = set()
+AUTO_TOOL_SUFFIX = "You must respond by calling the provided tool exactly once; do not answer in plain text."
+
+
+def _supports_forced_tool_choice(model: str) -> bool:
+    return model not in _AUTO_TOOL_CHOICE_MODELS and not model.startswith(NO_FORCED_TOOL_CHOICE_PREFIXES)
+
+
+def _is_tool_choice_error(exc: anthropic.APIStatusError) -> bool:
+    text = f"{getattr(exc, 'message', '')} {exc} {getattr(exc, 'body', '')}"
+    return "tool_choice" in text
+
+
 class AnthropicClient:
     def __init__(self, api_key: str, timeout_s: float | None = None, client=None):
         """`timeout_s` overrides the per-model defaults (Haiku 45 s, Sonnet 90 s) for every call."""
@@ -112,24 +128,40 @@ class AnthropicClient:
             api_key=api_key, timeout=timeout_s or SONNET_TIMEOUT_S, max_retries=0
         )
 
+    def _create(self, *, model, system, content, tool, stage, forced: bool):
+        return self._client.messages.create(
+            model=model,
+            max_tokens=MAX_TOKENS,
+            timeout=self._timeout_s or default_timeout_s(model),
+            # Appended here, after the caller computed any recording key, so replay keys stay stable.
+            system=system if forced else f"{system}\n\n{AUTO_TOOL_SUFFIX}",
+            messages=[{"role": "user", "content": _content_blocks(content)}],
+            tools=[{
+                "name": tool.name,
+                "description": f"Return the {stage} result.",
+                "input_schema": tool.schema,
+            }],
+            tool_choice={"type": "tool", "name": tool.name} if forced else {"type": "auto"},
+        )
+
     def complete(
         self, *, model: str, system: str, content: list[Block], tool: ToolSpec, stage: str
     ) -> LLMResult:
         start = time.monotonic()
+        forced = _supports_forced_tool_choice(model)
         try:
-            resp = self._client.messages.create(
-                model=model,
-                max_tokens=MAX_TOKENS,
-                timeout=self._timeout_s or default_timeout_s(model),
-                system=system,
-                messages=[{"role": "user", "content": _content_blocks(content)}],
-                tools=[{
-                    "name": tool.name,
-                    "description": f"Return the {stage} result.",
-                    "input_schema": tool.schema,
-                }],
-                tool_choice={"type": "tool", "name": tool.name},
-            )
+            try:
+                resp = self._create(
+                    model=model, system=system, content=content, tool=tool, stage=stage, forced=forced
+                )
+            except anthropic.APIStatusError as exc:
+                if not (forced and exc.status_code == 400 and _is_tool_choice_error(exc)):
+                    raise
+                # A rejected 400 request is not billed: remember the model and retry once with auto.
+                _AUTO_TOOL_CHOICE_MODELS.add(model)
+                resp = self._create(
+                    model=model, system=system, content=content, tool=tool, stage=stage, forced=False
+                )
         except (anthropic.APITimeoutError, anthropic.APIConnectionError) as exc:
             # The provider may still bill a request it received: hand the caller a conservative estimate.
             est = (estimate_tokens(system, content, tool), MAX_TOKENS) if _request_was_sent(exc) else None
