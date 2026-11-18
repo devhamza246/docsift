@@ -7,20 +7,21 @@ from botocore.exceptions import ClientError
 from app.config import get_settings
 
 
-def _client():
+def _client(*, bounded: bool = False):
     s = get_settings()
+    extra = {"connect_timeout": 3, "read_timeout": 5, "retries": {"max_attempts": 2}} if bounded else {}
     return boto3.client(
         "s3",
         endpoint_url=s.s3_endpoint,
         aws_access_key_id=s.s3_access_key,
         aws_secret_access_key=s.s3_secret_key,
         region_name="us-east-1",
-        config=Config(s3={"addressing_style": "path"}, signature_version="s3v4"),
+        config=Config(s3={"addressing_style": "path"}, signature_version="s3v4", **extra),
     )
 
 
 def ensure_bucket() -> None:
-    client, bucket = _client(), get_settings().s3_bucket
+    client, bucket = _client(bounded=True), get_settings().s3_bucket
     try:
         client.head_bucket(Bucket=bucket)
     except ClientError:

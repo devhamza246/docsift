@@ -39,9 +39,10 @@ one browser session open on the UI):
 | minio | 210 MiB | 512 m |
 | **Total** | **about 685 MiB** | |
 
-A real extraction run (PDF rendering plus model call) uses more in the worker than this idle-plus-one-failure figure.
 
-Check that the host has about that much memory free. Limits: api 768 m, worker 768 m, ui 512 m, postgres 384 m,
+
+These are idle measurements. A real 5-page scan extraction needs more worker memory, and the 768 m worker limit is an
+assumption still to be verified on the real host. Check that the host has about that much memory free. Limits: api 768 m, worker 768 m, ui 512 m, postgres 384 m,
 redis 192 m, minio 512 m.
 
 ## 2. Configure `.env`
@@ -53,6 +54,8 @@ cp deploy.env.example deploy.env            # git-ignored, non-secret overrides
 cp docker-compose.override.example.yml docker-compose.override.yml   # git-ignored, see section 4
 ```
 
+`deploy.sh` refuses to run without `.env`: the compose fallbacks for `POSTGRES_PASSWORD` and the S3 credentials
+(`docsift`, `docsift-secret`) exist only for local throwaway checks and must never be used on the public instance.
 `.env.example` lists the app settings for local development (loopback addresses). In the deployed stack
 `docker-compose.yml` supplies the container addresses itself, so only set what you want to change. Edit `.env`:
 
@@ -121,15 +124,15 @@ services:
       docsift: {}
       ingress_default:
         aliases: [docsift-ui]
-  api:
-    networks:
-      docsift: {}
-      ingress_default:
-        aliases: [docsift-api]     # debugging only; nginx does not route it
 networks:
   ingress_default:
     external: true
 ```
+
+Only `ui` joins `ingress_default`; never attach `api` there (it is unauthenticated, and with
+`TRUST_PROXY_HEADERS=true` any container that can reach it could spoof `CF-Connecting-IP` to dodge the rate limit).
+`ingress_default` must contain only trusted containers: `docsift.conf` trusts `CF-Connecting-IP` on port 80 exactly
+like Stacklight's.
 
 `deploy.sh` picks the override up automatically; re-run `./deploy.sh`.
 

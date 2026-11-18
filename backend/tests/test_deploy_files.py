@@ -115,6 +115,28 @@ def test_example_files_are_committed_and_match_spec():
     ov = yaml.safe_load((ROOT / "docker-compose.override.example.yml").read_text())
     assert ov["services"]["ui"]["networks"]["ingress_default"]["aliases"] == ["docsift-ui"]
     assert ov["networks"]["ingress_default"]["external"] is True
+    assert set(ov["services"]) == {"ui"}
+
+
+def test_api_is_never_on_ingress_network():
+    local = ROOT / "docker-compose.override.yml"
+    files = [ROOT / "docker-compose.override.example.yml"] + ([local] if local.exists() else [])
+    for f in files:
+        ov = yaml.safe_load(f.read_text())
+        assert set(ov["services"]) == {"ui"}, f
+        assert "docsift-api" not in f.read_text(), f
+    assert "ingress_default" not in str(compose()["services"]["api"])
+    assert "docsift-api" not in (ROOT / "docs/deploy.md").read_text()
+    if local.exists():
+        assert yaml.safe_load(local.read_text()) == yaml.safe_load(
+            (ROOT / "docker-compose.override.example.yml").read_text()
+        )
+
+
+def test_deploy_script_refuses_without_env_file():
+    text = (ROOT / "deploy.sh").read_text()
+    assert '[[ ! -f .env ]]' in text and "exit 1" in text
+    assert text.index("exit 1") < text.index("exec docker compose")
 
 
 def test_dockerfiles_run_unprivileged_and_dockerignore_present():
@@ -160,3 +182,25 @@ def test_api_startup_survives_storage_outage(monkeypatch):
     monkeypatch.setattr(storage, "ensure_bucket", boom)
     with TestClient(api_main.create_app()) as c:
         assert c.get("/health").status_code == 200
+
+
+def test_ensure_bucket_is_bounded_when_storage_blackholed(monkeypatch):
+    import time
+
+    monkeypatch.setenv("S3_ENDPOINT", "http://10.255.255.1:9000")
+    from app.config import get_settings
+
+    get_settings.cache_clear()
+    try:
+        t = time.monotonic()
+        try:
+            storage.ensure_bucket()
+        except Exception:
+            pass
+        assert time.monotonic() - t < 15
+        t = time.monotonic()
+        with TestClient(api_main.create_app()) as c:
+            assert c.get("/health").status_code == 200
+        assert time.monotonic() - t < 15
+    finally:
+        get_settings.cache_clear()

@@ -8,8 +8,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+if [[ ! -f .env ]]; then
+  echo "deploy.sh: .env is missing. Create it from .env.example and set POSTGRES_PASSWORD, ANTHROPIC_API_KEY, S3_ACCESS_KEY and S3_SECRET_KEY (see docs/deploy.md). Refusing to deploy with the throwaway compose defaults." >&2
+  exit 1
+fi
+
 args=(-p docsift-demo)
-[[ -f .env ]] && args+=(--env-file .env)
+args+=(--env-file .env)
 [[ -f deploy.env ]] && args+=(--env-file deploy.env)
 args+=(-f docker-compose.yml)
 [[ -f docker-compose.override.yml ]] && args+=(-f docker-compose.override.yml)
