@@ -3,6 +3,7 @@
 import json
 import math
 import string
+from pathlib import Path
 from typing import Any
 
 GREEN, AMBER, RED = "#1a7f37", "#b7791f", "#cf222e"
@@ -144,3 +145,18 @@ def render_pages(data: bytes) -> list[bytes]:
 def safe_md(text: str) -> str:
     """Backslash-escape every ASCII punctuation char so Streamlit markdown renders it literally."""
     return "".join("\\" + c if c in string.punctuation else c for c in text)
+
+
+SAMPLES_DIR = Path(__file__).parent / "samples"
+# key -> (file name, short label, one-line description)
+SAMPLES = {
+    "invoice": ("sample-invoice.pdf", "Invoice (text PDF)", "A typed invoice: vendor, dates, line items and totals."),
+    "receipt": ("sample-scanned-receipt.pdf", "Scanned receipt", "A scanned receipt: goes through the vision model."),
+    "agreement": ("sample-service-agreement.pdf", "Service agreement", "A short agreement: parties, dates and term."),
+}
+
+
+def load_sample(key: str) -> tuple[str, bytes]:
+    """(file name, bytes) of a bundled sample. Raises OSError if the file is missing."""
+    name = SAMPLES[key][0]
+    return name, (SAMPLES_DIR / name).read_bytes()

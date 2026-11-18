@@ -117,7 +117,7 @@ def test_queue_full_message(app_test, stub):
     stub.set("POST", "/documents", status=503, json={"detail": "queue_full"})
     at = app_test().run()
     at.file_uploader(key="uploader").upload("a.png", PNG, "image/png").run()
-    at.button[0].click().run()
+    at.button(key="upload_btn").click().run()
     assert any(r.method == "POST" and r.url.path == "/documents" for r in stub.requests)
     assert any("queue is full" in w.value for w in at.warning)
 
@@ -279,7 +279,7 @@ def test_polling_reaches_terminal_status(app_test, stub, monkeypatch):
 
     stub.routes[("GET", f"/documents/{DOC_ID}")] = doc
     at = start_upload(app_test)
-    at.button[0].click().run()
+    at.button(key="upload_btn").click().run()
     assert not at.exception and n["c"] >= 3
     assert "$0.012000" in texts(at)
 
@@ -288,7 +288,7 @@ def test_polling_timeout_shows_info(app_test, stub, monkeypatch):
     poll_setup(monkeypatch, stub, max_s=0.05)
     stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="processing"))
     at = start_upload(app_test)
-    at.button[0].click().run()
+    at.button(key="upload_btn").click().run()
     assert any("Still processing" in i.value for i in at.info)
     assert "pending_poll" not in at.session_state
 
@@ -305,7 +305,7 @@ def test_polling_tolerates_transient_errors_then_succeeds(app_test, stub, monkey
 
     stub.routes[("GET", f"/documents/{DOC_ID}")] = doc
     at = start_upload(app_test)
-    at.button[0].click().run()
+    at.button(key="upload_btn").click().run()
     assert not at.exception and "$0.012000" in texts(at)
 
 
@@ -313,7 +313,7 @@ def test_polling_error_mid_poll_shown_without_crash(app_test, stub, monkeypatch)
     poll_setup(monkeypatch, stub)
     stub.set("GET", f"/documents/{DOC_ID}", status=503, json={"detail": "boom"})
     at = start_upload(app_test)
-    at.button[0].click().run()
+    at.button(key="upload_btn").click().run()
     assert not at.exception and len(at.error) == 1
     assert "pending_poll" not in at.session_state
 

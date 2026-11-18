@@ -12,6 +12,7 @@ import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
 import api  # noqa: E402
+import guide  # noqa: E402
 import views  # noqa: E402
 
 NOTICE = (
@@ -80,6 +81,15 @@ def show_result(doc: dict) -> None:
         st.text(f"Cost: ${doc.get('total_cost_usd', '0')}   Latency: {doc.get('total_latency_ms', 0)} ms")
 
 
+def record_result(doc: dict) -> None:
+    rows = views.field_rows(((doc.get("extraction") or {}).get("fields")))
+    guide.record_result(
+        st.session_state, doc.get("status", ""), sum(1 for r in rows if r["Review"]),
+        doc.get("total_cost_usd"), doc.get("total_latency_ms"),
+    )
+    guide.record_event(st.session_state, guide.RESULT_SHOWN)
+
+
 def wait_for(doc_id: str) -> dict | None:
     """Poll every POLL_EVERY s up to POLL_MAX s; returns the document once terminal, else None.
 
@@ -109,32 +119,58 @@ def wait_for(doc_id: str) -> dict | None:
         time.sleep(views.POLL_EVERY)
 
 
-def upload_tab() -> None:
+def submit_upload(name: str, data: bytes, mime: str | None) -> None:
+    """Shared by user uploads and bundled samples: POST, then arm polling for the result."""
+    try:
+        res = api.upload(name, data, mime)
+    except api.ApiError as e:
+        st.session_state.pop("doc_id", None)
+        show_error(e)
+    else:
+        st.session_state["doc_id"] = res["id"]
+        st.session_state["pending_poll"] = True
+        st.session_state.pop("poll_started", None)
+        guide.record_event(st.session_state, guide.SUBMITTED)
+        if res.get("duplicate"):
+            st.info("This document was already processed, showing the result.")
+
+
+def sample_row() -> None:
+    st.subheader("Try a sample")
+    key = st.radio(
+        "Sample document", list(views.SAMPLES), key="sample_pick", horizontal=True,
+        format_func=lambda k: views.SAMPLES[k][1], label_visibility="collapsed",
+    )
+    st.caption(views.SAMPLES[key][2])
+    st.caption("Sample documents are synthetic (generated, no real people or companies).")
+    if st.button("Use this sample", key="use_sample"):
+        try:
+            name, data = views.load_sample(key)
+        except OSError:
+            st.error("That sample file is not available.")
+            return
+        submit_upload(name, data, "application/pdf")
+
+
+def upload_tab(slot) -> None:
     st.info(NOTICE)
     status_banner()
-    f = st.file_uploader("Document", type=["pdf", "png", "jpg", "jpeg"], key="uploader")
-    if st.button("Upload", disabled=f is None) and f is not None:
-        try:
-            res = api.upload(f.name, f.getvalue(), f.type)
-        except api.ApiError as e:
-            st.session_state.pop("doc_id", None)
-            show_error(e)
-        else:
-            st.session_state["doc_id"] = res["id"]
-            st.session_state["pending_poll"] = True
-            st.session_state.pop("poll_started", None)
-            if res.get("duplicate"):
-                st.info("This document was already uploaded; showing the existing result.")
+    sample_row()
+    f = st.file_uploader("Or upload your own document", type=["pdf", "png", "jpg", "jpeg"], key="uploader")
+    if st.button("Upload", key="upload_btn", disabled=f is None) and f is not None:
+        submit_upload(f.name, f.getvalue(), f.type)
     doc_id = st.session_state.get("doc_id")
     if doc_id:
         try:
             if st.session_state.get("pending_poll"):
+                guide.render_guide(slot, interactive=False)
                 doc = wait_for(doc_id)
                 st.session_state.pop("pending_poll", None)
                 st.session_state.pop("poll_started", None)
                 if doc is None:
                     st.info("Still processing. Check the History tab in a moment.")
                     return
+                record_result(doc)
             else:
                 doc = api.get_document(doc_id)
         except api.ApiError as e:
@@ -201,12 +237,14 @@ def review_item(it: dict) -> None:
         except api.ApiError as e:
             show_error(e)
         else:
+            guide.record_event(st.session_state, guide.REVIEW_SAVED)
             st.session_state["review_flash"] = f"Saved {views.safe_md(str(it['field']))}."
             st.rerun()
 
 
 def history_tab() -> None:
     if st.button("Refresh", key="history_refresh"):
+        guide.record_event(st.session_state, guide.HISTORY_OPENED)
         st.rerun()
     try:
         docs = api.list_documents()
@@ -220,6 +258,7 @@ def history_tab() -> None:
     labels = {d["id"]: views.safe_md(f"{d.get('original_name') or ''} ({d.get('created_at', '')})") for d in docs}
     pick = st.selectbox("View a document", [None, *labels], format_func=lambda i: "Select..." if i is None else labels[i])
     if pick:
+        guide.record_event(st.session_state, guide.HISTORY_OPENED)
         try:
             show_result(api.get_document(pick))
         except api.ApiError as e:
@@ -228,14 +267,17 @@ def history_tab() -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Docsift", layout="wide")
-    st.title("Docsift")
+    head, btn = st.columns([5, 1])
+    head.title("Docsift")
+    btn.button("Guided walkthrough", key="guide_open", on_click=guide.restart, args=(st.session_state,))
+    slot = st.empty()
     up, rev, hist = st.tabs(["Upload", "Review queue", "History"])
     with up:
-        upload_tab()
+        upload_tab(slot)
     with rev:
         review_tab()
     with hist:
         history_tab()
-
+    guide.render_guide(slot)  # last, so events recorded during this run are reflected
 
 main()

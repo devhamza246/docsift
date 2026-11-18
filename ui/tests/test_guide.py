@@ -1,0 +1,262 @@
+from pathlib import Path
+
+import httpx
+import pytest
+
+import guide
+import views
+from conftest import PNG
+from test_ui import DOC_ID, doc_payload, review_item, texts
+
+ROOT = Path(__file__).resolve().parents[2]
+SAMPLES = Path(__file__).resolve().parents[1] / "samples"
+
+
+# ---- pure state machine ----
+
+def test_steps_shape():
+    assert guide.N == 6
+    assert [s.event for s in guide.STEPS] == [None, guide.SUBMITTED, guide.RESULT_SHOWN, None, guide.REVIEW_SAVED, None]
+
+
+def test_clamp_and_back_next_edges():
+    st = {}
+    guide.restart(st)
+    guide.back(st)
+    assert st["guide_step"] == 0
+    for _ in range(10):
+        guide.next(st)
+    assert st["guide_step"] == guide.N - 1
+    guide.back(st)
+    assert st["guide_step"] == guide.N - 2
+
+
+def test_first_visit_is_prompt_and_start_goes_to_step_2():
+    st = {}
+    assert guide.should_show(st) and st["guide_mode"] == "prompt"
+    guide.start(st)
+    assert st["guide_mode"] == "active" and st["guide_step"] == 1
+
+
+def test_event_advances_only_when_matching_current_step():
+    st = {}
+    guide.restart(st)  # step 0
+    guide.record_event(st, guide.SUBMITTED)  # not the current step's event
+    assert st["guide_step"] == 0
+    guide.next(st)  # now step 1; stale event must not complete it
+    assert st["guide_step"] == 1
+    guide.record_event(st, guide.RESULT_SHOWN)  # step 2's event, we are on step 1
+    assert st["guide_step"] == 1
+    guide.record_event(st, guide.SUBMITTED)
+    assert st["guide_step"] == 2
+
+
+def test_events_never_move_backwards_or_past_end():
+    st = {}
+    guide.restart(st)
+    st["guide_step"] = 5
+    guide.record_event(st, guide.SUBMITTED)
+    guide.record_event(st, guide.HISTORY_OPENED)
+    assert st["guide_step"] == 5
+    assert guide.auto_advance({guide.SUBMITTED}, 5) == 5
+    assert guide.auto_advance({guide.SUBMITTED}, 1) == 2
+    assert guide.auto_advance(set(), 1) == 1
+
+
+def test_start_clears_events_recorded_before():
+    st = {}
+    guide.record_event(st, guide.SUBMITTED)
+    guide.record_event(st, guide.RESULT_SHOWN)
+    guide.start(st)
+    assert st["guide_events"] == set() and st["guide_step"] == 1
+
+
+def test_events_not_advancing_when_guide_dismissed():
+    st = {}
+    guide.skip(st)
+    guide.record_event(st, guide.SUBMITTED)
+    assert st["guide_step"] == 0 and not guide.should_show(st)
+
+
+def test_skip_and_finish_persist_and_restart_resets():
+    st = {}
+    guide.skip(st)
+    assert not guide.should_show(st)
+    guide.init(st)  # idempotent across reruns
+    assert not guide.should_show(st)
+    guide.restart(st)
+    assert guide.should_show(st) and st["guide_step"] == 0
+    guide.finish(st)
+    assert st["guide_done"] and not guide.should_show(st)
+
+
+def test_result_text_uses_only_constants_and_numbers():
+    st = {}
+    guide.record_result(st, "<script>", 3, "<b>1</b>", "x")
+    r = st["guide_result"]
+    assert r == {"status": "", "review_count": 3, "cost": "", "latency_ms": None}
+    guide.record_result(st, "needs_review", 2, "0.012000", 2300)
+    text, _ = guide.step_text(3, st["guide_result"])
+    assert "Needs review" in text and "2 fields" in text and "$0.012000" in text and "2300 ms" in text
+    assert "0.8 and above" in text and "0.5 to 0.8" in text and "below 0.5" in text
+
+
+def test_step5_variants():
+    review, _ = guide.step_text(4, {"status": "needs_review", "review_count": 2})
+    assert "2 fields" in review and "Review queue" in review and "Save" in review
+    none, _ = guide.step_text(4, {"status": "saved", "review_count": 0})
+    assert "scanned receipt" in none
+
+
+def test_welcome_and_numbers_text():
+    w, _ = guide.step_text(0, None)
+    assert "visible to other visitors" in w and "third-party model API" in w and "wiped periodically" in w
+    n, _ = guide.step_text(5, None)
+    assert guide.MEASURED_ACCURACY in n and "40 synthetic documents" in n
+
+
+def test_readme_matches_measured_accuracy():
+    readme = (ROOT / "README.md").read_text()
+    results = readme.split("## Results", 1)[1].split("\n## ", 1)[0]
+    assert f"{guide.MEASURED_ACCURACY} (320/321)" in results
+
+
+# ---- samples ----
+
+def test_sample_files_exist_valid_and_small():
+    total = 0
+    for name, *_ in views.SAMPLES.values():
+        data = (SAMPLES / name).read_bytes()
+        assert data[:4] == b"%PDF"
+        import pymupdf
+        with pymupdf.open(stream=data, filetype="pdf") as pdf:
+            assert len(pdf) >= 1
+        total += len(data)
+    assert total < 100_000
+    assert len(list(SAMPLES.iterdir())) == 3
+
+
+# ---- through the real app ----
+
+def btn(at, key):
+    return at.button(key=key)
+
+
+def step_line(at):
+    return next((c.value for c in at.caption if c.value.startswith("Guided walkthrough: step")), "")
+
+
+def fresh(app_test):
+    return app_test().run()
+
+
+def poll_fast(monkeypatch, stub):
+    monkeypatch.setattr(views, "POLL_EVERY", 0.01)
+    monkeypatch.setattr(views, "POLL_MAX", 0.5)
+    stub.set("POST", "/documents", status=202, json={"id": DOC_ID})
+
+
+def test_first_visit_shows_prompt(app_test):
+    at = fresh(app_test)
+    assert not at.exception
+    assert any(guide.PROMPT_TITLE in m.value for m in at.markdown)
+    assert btn(at, "guide_start") and btn(at, "guide_nothanks") and btn(at, "guide_open")
+
+
+def test_start_leads_to_step_2(app_test):
+    at = fresh(app_test)
+    btn(at, "guide_start").click().run()
+    assert "step 2 of 6" in step_line(at)
+    assert "Use this sample" in texts(at)
+
+
+def test_sample_submit_to_saved_result_advances_to_step_4(app_test, stub, monkeypatch):
+    poll_fast(monkeypatch, stub)
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extraction={"fields": {}, "issues": []}))
+    at = fresh(app_test)
+    btn(at, "guide_start").click().run()
+    btn(at, "use_sample").click().run()
+    assert not at.exception
+    post = [r for r in stub.requests if r.method == "POST"][0]
+    assert b"sample-invoice.pdf" in post.content and b"%PDF" in post.content
+    assert "step 4 of 6" in step_line(at)
+    assert "Saved: every required field was confident" in texts(at)
+    assert "0 fields sent to review" in texts(at)
+
+
+def test_sample_upload_forwards_visitor_ip(app_test, stub, monkeypatch):
+    poll_fast(monkeypatch, stub)
+    stub.headers = {"X-Forwarded-For": "203.0.113.9"}
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved"))
+    at = fresh(app_test)
+    btn(at, "use_sample").click().run()
+    post = [r for r in stub.requests if r.method == "POST"][0]
+    assert post.headers["x-forwarded-for"] == "203.0.113.9"
+
+
+def test_needs_review_gives_step5_instruction_and_save_completes(app_test, stub, monkeypatch):
+    poll_fast(monkeypatch, stub)
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="needs_review"))
+    stub.set("GET", "/review", json=[review_item()])
+    stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
+    stub.set("POST", "/review/22222222-2222-2222-2222-222222222222", json={"ok": True})
+    at = fresh(app_test)
+    btn(at, "guide_start").click().run()
+    btn(at, "use_sample").click().run()
+    assert "step 4 of 6" in step_line(at) and "1 field sent to review" in texts(at)
+    btn(at, "guide_next").click().run()
+    assert "step 5 of 6" in step_line(at)
+    assert "1 field needs a person" in texts(at)
+    btn(at, "save_22222222-2222-2222-2222-222222222222").click().run()
+    assert "step 6 of 6" in step_line(at)
+
+
+def test_duplicate_response_says_already_processed(app_test, stub, monkeypatch):
+    poll_fast(monkeypatch, stub)
+    stub.set("POST", "/documents", status=200, json={"id": DOC_ID, "duplicate": True})
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved"))
+    at = fresh(app_test)
+    btn(at, "use_sample").click().run()
+    assert any("already processed, showing the result" in i.value for i in at.info)
+
+
+def test_missing_sample_shows_error_not_exception(app_test, monkeypatch):
+    monkeypatch.setattr(views, "SAMPLES_DIR", Path("/nonexistent-samples"))
+    at = fresh(app_test)
+    btn(at, "use_sample").click().run()
+    assert not at.exception
+    assert any("not available" in e.value for e in at.error)
+
+
+def test_skip_hides_guide_and_rerun_keeps_it_hidden(app_test):
+    at = fresh(app_test)
+    btn(at, "guide_start").click().run()
+    btn(at, "guide_skip").click().run()
+    assert step_line(at) == "" and not any(guide.PROMPT_TITLE in m.value for m in at.markdown)
+    at.run()
+    assert step_line(at) == "" and not any(guide.PROMPT_TITLE in m.value for m in at.markdown)
+
+
+def test_no_thanks_stays_dismissed(app_test):
+    at = fresh(app_test)
+    btn(at, "guide_nothanks").click().run()
+    at.run()
+    assert not any(guide.PROMPT_TITLE in m.value for m in at.markdown)
+
+
+def test_header_button_reopens_at_step_1(app_test):
+    at = fresh(app_test)
+    btn(at, "guide_nothanks").click().run()
+    btn(at, "guide_open").click().run()
+    assert "step 1 of 6" in step_line(at)
+
+
+def test_receipt_button_preselects_sample(app_test, stub, monkeypatch):
+    poll_fast(monkeypatch, stub)
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extraction={"fields": {}, "issues": []}))
+    at = fresh(app_test)
+    btn(at, "guide_start").click().run()
+    btn(at, "use_sample").click().run()
+    btn(at, "guide_next").click().run()
+    btn(at, "guide_receipt").click().run()
+    assert at.session_state["sample_pick"] == "receipt"

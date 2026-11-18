@@ -18,6 +18,8 @@ The expected values are in the matching `.json` files (`inv-001.json` and so on)
 review item on the scan, try `inv-003.pdf` or `rcpt-009.pdf` (also scans). Which fields end up in review depends on the
 model on the day; do not promise one on camera.
 
+The guided walkthrough and the one-click samples make the first 30 seconds self-explanatory for a visitor.
+
 ## Time-coded script
 
 | Time | Show | Say |
