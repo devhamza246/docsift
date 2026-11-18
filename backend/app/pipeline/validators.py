@@ -1,0 +1,192 @@
+"""Cross-field validators and amount/date parsing. Pure, never raises on bad model output."""
+
+import re
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
+
+from app.schemas.registry import FIELD_KINDS, REQUIRED, ExtractedField
+
+TOLERANCE = Decimal("0.01")
+
+ISO_4217 = frozenset(
+    """AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD
+CAD CDF CHF CLP CNY COP CRC CUP CVE CZK DJF DKK DOP DZD EGP ERN ETB EUR FJD FKP GBP GEL GHS GIP GMD GNF
+GTQ GYD HKD HNL HRK HTG HUF IDR ILS INR IQD IRR ISK JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK
+LBP LKR LRD LSL LYD MAD MDL MGA MKD MMK MNT MOP MRU MUR MVR MWK MXN MYR MZN NAD NGN NIO NOK NPR NZD OMR
+PAB PEN PGK PHP PKR PLN PYG QAR RON RSD RUB RWF SAR SBD SCR SDG SEK SGD SHP SLE SOS SRD SSP STN SVC SYP
+SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XOF XPF YER ZAR ZMW
+ZWL""".split()
+)
+
+
+@dataclass
+class Issue:
+    code: str
+    fields: list[str]
+    message: str
+
+
+def parse_amount(x: "str | int | float | Decimal") -> Decimal:
+    if isinstance(x, bool):
+        raise ValueError(f"not an amount: {x!r}")
+    if isinstance(x, Decimal):
+        return x
+    if isinstance(x, int):
+        return Decimal(x)
+    if isinstance(x, float):
+        try:
+            return Decimal(str(x))
+        except InvalidOperation as e:
+            raise ValueError(f"not an amount: {x!r}") from e
+    if not isinstance(x, str):
+        raise ValueError(f"not an amount: {x!r}")
+    s = x.strip()
+    neg = s.startswith("(") and s.endswith(")") or s.startswith("-") or s.endswith("-")
+    s = re.sub(r"[^\d.,\s  ']", "", s)
+    s = re.sub(r"[\s  ']", "", s)
+    if not re.search(r"\d", s):
+        raise ValueError(f"not an amount: {x!r}")
+    dot, comma = s.rfind("."), s.rfind(",")
+    if dot >= 0 and comma >= 0:
+        dec, thou = ("." , ",") if dot > comma else (",", ".")
+        s = s.replace(thou, "").replace(dec, ".")
+    elif dot >= 0 or comma >= 0:
+        sep = "." if dot >= 0 else ","
+        parts = s.split(sep)
+        if len(parts) > 2 or len(parts[-1]) == 3 and len(parts[0]) <= 3 and parts[0] != "0" and parts[0] != "":
+            s = "".join(parts)  # thousands separator
+        else:
+            s = ".".join(parts)
+    try:
+        v = Decimal(s)
+    except InvalidOperation as e:
+        raise ValueError(f"not an amount: {x!r}") from e
+    return -v if neg else v
+
+
+_NUM = re.compile(r"(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})")
+_YMD = re.compile(r"(\d{4})-(\d{1,2})-(\d{1,2})")
+
+
+def _mk(y: int, m: int, d: int) -> date:
+    if y < 100:
+        y += 2000
+    return date(y, m, d)  # ValueError if invalid
+
+
+def parse_date(text: str, *, day_first: bool | None = None) -> tuple[date, bool]:
+    """Return (date, ambiguous). Numeric d/m/y is ambiguous when both parts <= 12 and differ."""
+    s = str(text).strip()
+    m = _YMD.search(s)
+    if m:
+        return _mk(int(m[1]), int(m[2]), int(m[3])), False
+    m = _NUM.search(s)
+    if m:
+        a, b, y = int(m[1]), int(m[2]), int(m[3])
+        if a > 12:
+            return _mk(y, b, a), False
+        if b > 12:
+            return _mk(y, a, b), False
+        ambiguous = a != b and day_first is None
+        if day_first is False:
+            return _mk(y, a, b), False
+        return _mk(y, b, a), ambiguous
+    from datetime import datetime
+
+    for fmt in ("%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y"):
+        try:
+            return datetime.strptime(re.sub(r"\s+", " ", s), fmt).date(), False
+        except ValueError:
+            pass
+    raise ValueError(f"no date found in {text!r}")
+
+
+def _empty(v) -> bool:
+    return v is None or (isinstance(v, str) and not v.strip()) or (isinstance(v, list) and not v)
+
+
+def _amount(fields, name, issues):
+    fld = fields.get(name)
+    if fld is None or _empty(fld.value):
+        return None
+    try:
+        return parse_amount(fld.value)
+    except (ValueError, TypeError):
+        issues.append(Issue("bad_amount", [name], f"Cannot read {name} as an amount: {fld.value!r}"))
+        return None
+
+
+def _iso(value) -> date | None:
+    try:
+        if not isinstance(value, str) or not _YMD.fullmatch(value.strip()):
+            return None
+        d, _ = parse_date(value)
+    except ValueError:
+        return None
+    return d if 1990 <= d.year <= 2100 else None
+
+
+def run_validators(doc_type: str, fields: dict[str, ExtractedField]) -> list[Issue]:
+    issues: list[Issue] = []
+    for name in sorted(REQUIRED.get(doc_type, ())):
+        fld = fields.get(name)
+        if fld is None or _empty(fld.value):
+            issues.append(Issue("missing_required", [name], f"Required field {name} is missing"))
+
+    kinds = FIELD_KINDS.get(doc_type, {})
+    dates: dict[str, date] = {}
+    for name, kind in kinds.items():
+        fld = fields.get(name)
+        if fld is None or _empty(fld.value):
+            continue
+        if kind == "date":
+            d = _iso(fld.value)
+            if d is None:
+                issues.append(Issue("bad_date", [name], f"{name} is not a plausible date: {fld.value!r}"))
+                continue
+            dates[name] = d
+            if fld.evidence:
+                m = _NUM.search(fld.evidence)
+                if m:
+                    try:
+                        if parse_date(m[0])[1]:
+                            issues.append(
+                                Issue("date_ambiguous", [name], f"{name} {m[0]!r} could be day/month or month/day")
+                            )
+                    except ValueError:
+                        pass
+        elif kind == "currency":
+            if not isinstance(fld.value, str) or fld.value.strip().upper() not in ISO_4217:
+                issues.append(Issue("bad_currency", [name], f"{fld.value!r} is not an ISO 4217 currency code"))
+
+    if doc_type == "invoice" and "issue_date" in dates and "due_date" in dates:
+        if dates["due_date"] < dates["issue_date"]:
+            issues.append(Issue("date_order", ["issue_date", "due_date"], "Due date is before issue date"))
+
+    amounts = {n: _amount(fields, n, issues) for n, k in kinds.items() if k == "amount" and n != "line_items"}
+    sub, tax, total = (amounts.get(n) for n in ("subtotal", "tax", "total"))
+    if sub is not None and tax is not None and total is not None and abs(sub + tax - total) > TOLERANCE:
+        issues.append(
+            Issue("total_mismatch", ["subtotal", "tax", "total"], f"subtotal {sub} + tax {tax} != total {total}")
+        )
+
+    li = fields.get("line_items")
+    if li is not None and isinstance(li.value, list) and li.value and sub is not None:
+        vals, ok = [], True
+        for row in li.value:
+            cell = row.get("amount") if isinstance(row, dict) else None
+            if cell is None or _empty(cell.value):
+                ok = False
+                break
+            try:
+                vals.append(parse_amount(cell.value))
+            except (ValueError, TypeError):
+                issues.append(Issue("bad_amount", ["line_items"], f"Cannot read line amount {cell.value!r}"))
+                ok = False
+                break
+        if ok and abs(sum(vals, Decimal(0)) - sub) > TOLERANCE:
+            issues.append(
+                Issue("line_items_mismatch", ["line_items", "subtotal"], f"line items sum {sum(vals)} != subtotal {sub}")
+            )
+    return issues
