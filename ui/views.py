@@ -1,6 +1,7 @@
 """Pure helpers: turn API payloads into display rows. No Streamlit calls except page rendering."""
 
 import json
+import string
 from typing import Any
 
 GREEN, AMBER, RED = "#1a7f37", "#b7791f", "#cf222e"
@@ -14,6 +15,8 @@ STATUS_COLOR = {
     "processing": "blue", "unsupported": "red", "failed": "red",
 }
 MAX_PAGES = 5
+PAGE_CACHE_DOCS = 5
+POLL_EVERY, POLL_MAX = 2, 120
 DPI = 60
 
 
@@ -117,3 +120,8 @@ def render_pages(data: bytes) -> list[bytes]:
         for i in range(min(len(pdf), MAX_PAGES)):
             out.append(pdf[i].get_pixmap(dpi=DPI).tobytes("png"))
     return out
+
+
+def safe_md(text: str) -> str:
+    """Backslash-escape every ASCII punctuation char so Streamlit markdown renders it literally."""
+    return "".join("\\" + c if c in string.punctuation else c for c in text)

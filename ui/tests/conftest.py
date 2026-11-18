@@ -9,6 +9,8 @@ sys.path.insert(0, str(UI))
 
 import api  # noqa: E402
 
+ORIG_REQUEST_HEADERS = api._request_headers
+
 # 1x1 PNG
 PNG = bytes.fromhex(
     "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489"

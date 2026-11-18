@@ -14,8 +14,6 @@ import streamlit as st  # noqa: E402
 import api  # noqa: E402
 import views  # noqa: E402
 
-POLL_EVERY, POLL_MAX = 2, 120
-
 NOTICE = (
     "Uploaded documents are visible to other visitors of this demo and are wiped periodically. "
     "Do not upload sensitive or real personal documents. "
@@ -32,9 +30,9 @@ def show_error(e: api.ApiError) -> None:
         wait = f" Try again in {e.retry_after} seconds." if e.retry_after else ""
         st.warning("Too many requests." + wait)
     elif isinstance(e, api.Rejected):
-        st.error(e.message or "That request was rejected.")
+        st.error(views.safe_md(e.message or "That request was rejected."))
     else:
-        st.error(e.message or "Something went wrong. Please try again.")
+        st.error(views.safe_md(e.message or "Something went wrong. Please try again."))
 
 
 def status_banner() -> None:
@@ -45,7 +43,7 @@ def status_banner() -> None:
     if s.get("status") == "demo_paused":
         st.error(
             "The demo is paused: today's spending cap has been reached. "
-            f"It resets at {s.get('resets_at', 'midnight UTC')}."
+            f"It resets at {views.safe_md(str(s.get('resets_at', 'midnight UTC')))}."
         )
 
 
@@ -65,7 +63,8 @@ def show_result(doc: dict) -> None:
     st.text(f"File: {doc.get('original_name') or ''}")
     st.text(f"Type: {doc.get('type') or 'unknown'}   Pages: {doc.get('pages') or '-'}")
     if status in ("unsupported", "failed"):
-        st.warning(doc.get("status_reason") or "This document could not be processed.")
+        st.warning("This document could not be processed.")
+        st.text(doc.get("status_reason") or "")
     ex = doc.get("extraction")
     if ex:
         rows = views.field_rows(ex.get("fields"))
@@ -76,26 +75,38 @@ def show_result(doc: dict) -> None:
             st.text("Line items")
             st.dataframe(pd.DataFrame(items), hide_index=True, width="stretch")
         for issue in ex.get("issues") or []:
-            st.warning(f"Issue: {issue}" if isinstance(issue, str) else f"Issue: {views.fmt_value(issue)}")
+            st.text(f"Issue: {issue if isinstance(issue, str) else views.fmt_value(issue)}")
     if status in views.TERMINAL:
         st.text(f"Cost: ${doc.get('total_cost_usd', '0')}   Latency: {doc.get('total_latency_ms', 0)} ms")
 
 
 def wait_for(doc_id: str) -> dict | None:
-    """Poll every 2 s up to 120 s; returns the document once terminal, else None."""
+    """Poll every POLL_EVERY s up to POLL_MAX s; returns the document once terminal, else None.
+
+    Up to 3 consecutive transient errors are tolerated; the start time survives reruns."""
     bar = st.progress(0.0, text="Processing...")
-    start = time.monotonic()
+    start = st.session_state.setdefault("poll_started", time.monotonic())
+    failures = 0
     while True:
-        doc = api.get_document(doc_id)
-        if doc["status"] in views.TERMINAL:
+        try:
+            doc = api.get_document(doc_id)
+            failures = 0
+        except (api.Unavailable, api.RateLimited):
+            failures += 1
+            if failures >= 3:
+                bar.empty()
+                raise
+            doc = None
+        if doc is not None and doc["status"] in views.TERMINAL:
             bar.empty()
             return doc
         elapsed = time.monotonic() - start
-        if elapsed >= POLL_MAX:
+        if elapsed >= views.POLL_MAX:
             bar.empty()
             return None
-        bar.progress(min(elapsed / POLL_MAX, 1.0), text=f"Processing ({views.STATUS_LABEL.get(doc['status'])})...")
-        time.sleep(POLL_EVERY)
+        label = views.STATUS_LABEL.get(doc["status"], "Processing") if doc else "Retrying"
+        bar.progress(min(elapsed / views.POLL_MAX, 1.0), text=f"Processing ({label})...")
+        time.sleep(views.POLL_EVERY)
 
 
 def upload_tab() -> None:
@@ -111,19 +122,24 @@ def upload_tab() -> None:
         else:
             st.session_state["doc_id"] = res["id"]
             st.session_state["pending_poll"] = True
+            st.session_state.pop("poll_started", None)
             if res.get("duplicate"):
                 st.info("This document was already uploaded; showing the existing result.")
     doc_id = st.session_state.get("doc_id")
     if doc_id:
         try:
-            if st.session_state.pop("pending_poll", False):
+            if st.session_state.get("pending_poll"):
                 doc = wait_for(doc_id)
+                st.session_state.pop("pending_poll", None)
+                st.session_state.pop("poll_started", None)
                 if doc is None:
                     st.info("Still processing. Check the History tab in a moment.")
                     return
             else:
                 doc = api.get_document(doc_id)
         except api.ApiError as e:
+            st.session_state.pop("pending_poll", None)
+            st.session_state.pop("poll_started", None)
             show_error(e)
             return
         show_result(doc)
@@ -149,6 +165,8 @@ def review_tab() -> None:
             try:
                 if doc_id not in cache:
                     cache[doc_id] = views.render_pages(api.get_file(doc_id))
+                    while len(cache) > views.PAGE_CACHE_DOCS:
+                        cache.pop(next(iter(cache)))
                 for png in cache[doc_id]:
                     st.image(png)
             except Exception:
@@ -163,7 +181,7 @@ def review_item(it: dict) -> None:
     if it.get("evidence"):
         st.text(f"Evidence: {it['evidence']}")
     text, is_json = views.review_prefill(it.get("value"))
-    label = f"Corrected value for {it['field']}"
+    label = f"Corrected value for {views.safe_md(str(it['field']))}"
     if is_json:
         entry = st.text_area(label, value=text, key=f"in_{iid}", height=200)
     else:
@@ -179,11 +197,11 @@ def review_item(it: dict) -> None:
         except api.AlreadyReviewed:
             st.warning("Already reviewed by someone else.")
         except api.Rejected as e:
-            st.error(e.message)
+            st.error(views.safe_md(e.message))
         except api.ApiError as e:
             show_error(e)
         else:
-            st.session_state["review_flash"] = f"Saved {it['field']}."
+            st.session_state["review_flash"] = f"Saved {views.safe_md(str(it['field']))}."
             st.rerun()
 
 
@@ -199,7 +217,7 @@ def history_tab() -> None:
         st.info("No documents yet.")
         return
     st.dataframe(pd.DataFrame(views.history_rows(docs)), hide_index=True, width="stretch")
-    labels = {d["id"]: f"{d.get('original_name') or ''} ({d.get('created_at', '')})" for d in docs}
+    labels = {d["id"]: views.safe_md(f"{d.get('original_name') or ''} ({d.get('created_at', '')})") for d in docs}
     pick = st.selectbox("View a document", [None, *labels], format_func=lambda i: "Select..." if i is None else labels[i])
     if pick:
         try:

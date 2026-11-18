@@ -88,7 +88,7 @@ def test_review_422_detail_shown_inline(app_test, stub):
     stub.set("POST", f"/review/{ITEM_ID}", status=422, json={"detail": "Not a valid amount."})
     at = app_test().run()
     at.button(key=f"save_{ITEM_ID}").click().run()
-    assert any(e.value == "Not a valid amount." for e in at.error)
+    assert any(e.value == views.safe_md("Not a valid amount.") for e in at.error)
 
 
 def test_review_409_shows_already_reviewed(app_test, stub):
@@ -128,7 +128,7 @@ def test_result_view_shows_fields_status_and_issues(app_test, stub):
     at.session_state["doc_id"] = DOC_ID
     at.run()
     assert not at.exception
-    assert any("Totals mismatch" in w.value for w in at.warning)
+    assert any("Totals mismatch" in w.value for w in at.text)
     assert "$0.012000" in texts(at) and "2300 ms" in texts(at)
     assert len(at.dataframe) >= 2
 
@@ -139,7 +139,7 @@ def test_unsupported_shows_status_reason(app_test, stub):
     at = app_test()
     at.session_state["doc_id"] = DOC_ID
     at.run()
-    assert any("Not an invoice or receipt." in w.value for w in at.warning)
+    assert "Not an invoice or receipt." in " ".join(t.value for t in at.text)
 
 
 def test_markup_in_values_and_filenames_not_rendered_as_html(app_test, stub):
@@ -217,3 +217,133 @@ def test_render_pages_caps_pdf_at_five_and_passes_images_through():
     pages = views.render_pages(pdf.tobytes())
     assert len(pages) == 5 and pages[0][:4] == b"\x89PNG"
     assert views.render_pages(PNG) == [PNG]
+
+
+PAYLOAD = "![x](http://evil/x.png) [x](javascript:alert(1))"
+
+
+def md_rendering_text(at):
+    out = []
+    for kind in ("markdown", "warning", "error", "info", "success", "caption", "title", "header", "subheader"):
+        out += [e.value for e in getattr(at, kind)]
+    return " ".join(out)
+
+
+def test_issue_and_status_reason_not_rendered_as_markdown(app_test, stub):
+    payload = doc_payload(status_reason=PAYLOAD, status="failed")
+    payload["extraction"]["issues"] = [f"Bad value {PAYLOAD}"]
+    stub.set("GET", f"/documents/{DOC_ID}", json=payload)
+    at = app_test()
+    at.session_state["doc_id"] = DOC_ID
+    at.run()
+    assert not at.exception
+    assert "evil" not in md_rendering_text(at) and "javascript" not in md_rendering_text(at)
+    assert any(PAYLOAD in t.value for t in at.text)
+
+
+def test_review_error_and_field_text_is_escaped(app_test, stub):
+    stub.set("GET", "/review", json=[review_item(field=PAYLOAD)])
+    stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
+    stub.set("POST", f"/review/{ITEM_ID}", status=422, json={"detail": PAYLOAD})
+    at = app_test().run()
+    at.button(key=f"save_{ITEM_ID}").click().run()
+    assert "![x](" not in md_rendering_text(at)
+    assert "[x](" not in md_rendering_text(at)
+
+
+def test_safe_md_escapes_all_punctuation():
+    assert views.safe_md(PAYLOAD) == "".join("\\" + c if c in "!()[]:/." else c for c in PAYLOAD)
+    assert views.safe_md("plain 123") == "plain 123"
+
+
+def poll_setup(monkeypatch, stub, every=0.01, max_s=0.5):
+    monkeypatch.setattr(views, "POLL_EVERY", every)
+    monkeypatch.setattr(views, "POLL_MAX", max_s)
+    stub.set("POST", "/documents", status=202, json={"id": DOC_ID})
+
+
+def start_upload(app_test):
+    at = app_test().run()
+    at.file_uploader(key="uploader").upload("a.png", PNG, "image/png").run()
+    return at
+
+
+def test_polling_reaches_terminal_status(app_test, stub, monkeypatch):
+    poll_setup(monkeypatch, stub)
+    n = {"c": 0}
+
+    def doc(_req):
+        n["c"] += 1
+        status = "processing" if n["c"] < 3 else "saved"
+        return httpx.Response(200, json=doc_payload(status=status))
+
+    stub.routes[("GET", f"/documents/{DOC_ID}")] = doc
+    at = start_upload(app_test)
+    at.button[0].click().run()
+    assert not at.exception and n["c"] >= 3
+    assert "$0.012000" in texts(at)
+
+
+def test_polling_timeout_shows_info(app_test, stub, monkeypatch):
+    poll_setup(monkeypatch, stub, max_s=0.05)
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="processing"))
+    at = start_upload(app_test)
+    at.button[0].click().run()
+    assert any("Still processing" in i.value for i in at.info)
+    assert "pending_poll" not in at.session_state
+
+
+def test_polling_tolerates_transient_errors_then_succeeds(app_test, stub, monkeypatch):
+    poll_setup(monkeypatch, stub)
+    n = {"c": 0}
+
+    def doc(_req):
+        n["c"] += 1
+        if n["c"] <= 2:
+            return httpx.Response(503, json={"detail": "x"})
+        return httpx.Response(200, json=doc_payload(status="saved"))
+
+    stub.routes[("GET", f"/documents/{DOC_ID}")] = doc
+    at = start_upload(app_test)
+    at.button[0].click().run()
+    assert not at.exception and "$0.012000" in texts(at)
+
+
+def test_polling_error_mid_poll_shown_without_crash(app_test, stub, monkeypatch):
+    poll_setup(monkeypatch, stub)
+    stub.set("GET", f"/documents/{DOC_ID}", status=503, json={"detail": "boom"})
+    at = start_upload(app_test)
+    at.button[0].click().run()
+    assert not at.exception and len(at.error) == 1
+    assert "pending_poll" not in at.session_state
+
+
+def test_polling_resumes_on_rerun(app_test, stub, monkeypatch):
+    poll_setup(monkeypatch, stub)
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved"))
+    at = app_test()
+    at.session_state["doc_id"] = DOC_ID
+    at.session_state["pending_poll"] = True
+    at.run()
+    assert "$0.012000" in texts(at) and "pending_poll" not in at.session_state
+
+
+def test_page_cache_is_bounded(app_test, stub):
+    ids = [f"00000000-0000-0000-0000-00000000000{i}" for i in range(7)]
+    stub.set("GET", "/review", json=[review_item(id=f"{i:032x}", document_id=d) for i, d in enumerate(ids)])
+    for d in ids:
+        stub.set("GET", f"/documents/{d}/file", content=PNG)
+    at = app_test().run()
+    assert not at.exception
+    assert len(at.session_state["page_cache"]) == views.PAGE_CACHE_DOCS
+
+
+def test_real_context_headers_path_without_seeded_headers(app_test, stub):
+    # AppTest cannot seed st.context.headers, so only the unseeded real path is exercised:
+    # it must not crash and must not invent an X-Forwarded-For.
+    import conftest
+
+    api._request_headers = conftest.ORIG_REQUEST_HEADERS
+    at = app_test().run()
+    assert not at.exception
+    assert stub.requests and all("x-forwarded-for" not in r.headers for r in stub.requests)
