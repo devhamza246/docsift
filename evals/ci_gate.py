@@ -4,7 +4,9 @@ Compares a fresh replay run with the committed baseline. Exit codes:
   0  pass (also when there is no baseline yet: prints a ::notice:: and passes)
   1  regression: scalar-field accuracy for synthetic or real documents dropped by more than the
      tolerance (default 0.01 = 1 percentage point), or a document that was not failed in the baseline
-     now failed (or vanished from the results)
+     now failed; also when the results are not a complete replay run (aborted, narrowed selection, mode other
+     than replay) or any baseline document is missing from them
+  An aborted, narrowed or non-replay baseline is invalid input (exit 2)
   2  unusable input (missing results file, malformed JSON, unexpected shape)
 Synthetic and real documents are gated separately and never blended; a source absent from both files is skipped.
 """
@@ -23,6 +25,17 @@ class GateInputError(Exception):
     pass
 
 
+def _check_docs(docs: list, where: str) -> None:
+    for i, d in enumerate(docs):
+        if not isinstance(d, dict) or not isinstance(d.get("id"), str):
+            raise GateInputError(f"{where}: document #{i} is not an object with a string 'id'")
+        if "status" in d and not isinstance(d["status"], str):
+            raise GateInputError(f"{where}: document {d['id']} has a non-string 'status'")
+        fields = d.get("fields", [])
+        if not isinstance(fields, list) or not all(isinstance(f, dict) and isinstance(f.get("correct"), bool) for f in fields):
+            raise GateInputError(f"{where}: document {d['id']} has malformed 'fields' (need a list of objects with boolean 'correct')")
+
+
 def _load(path: Path, label: str) -> dict:
     try:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -30,10 +43,25 @@ def _load(path: Path, label: str) -> dict:
         raise GateInputError(f"cannot read {label} {path}: {exc}") from exc
     except ValueError as exc:
         raise GateInputError(f"{label} {path} is not valid JSON: {exc}") from exc
-    docs = data.get("documents") if isinstance(data, dict) else None
-    if not isinstance(docs, list) or not all(isinstance(d, dict) and "id" in d for d in docs):
-        raise GateInputError(f"{label} {path} has no 'documents' list of objects with ids")
+    if not isinstance(data, dict) or not isinstance(data.get("documents"), list):
+        raise GateInputError(f"{label} {path} has no 'documents' list")
+    if "selection" in data and not isinstance(data["selection"], dict | None):
+        raise GateInputError(f"{label} {path} has a malformed 'selection'")
+    _check_docs(data["documents"], f"{label} {path}")
     return data
+
+
+def _run_problems(data: dict) -> list[str]:
+    """Reasons a results/baseline file is not a complete full replay run."""
+    out = []
+    if data.get("mode") != "replay":
+        out.append(f"mode is {data.get('mode')!r}, expected 'replay'")
+    if data.get("aborted"):
+        out.append(f"run was aborted ({data.get('abort_reason') or 'no reason recorded'})")
+    narrowed = {k: v for k, v in (data.get("selection") or {}).items() if v}
+    if narrowed:
+        out.append(f"run used a narrowed selection {narrowed}, not the full dataset")
+    return out
 
 
 def _accuracy(docs: list[dict], source: str) -> tuple[float | None, int, int]:
@@ -44,7 +72,7 @@ def _accuracy(docs: list[dict], source: str) -> tuple[float | None, int, int]:
 
 def compare(baseline: dict, results: dict, tolerance: float) -> list[str]:
     """Human-readable regression messages; empty means the gate passes."""
-    problems: list[str] = []
+    problems: list[str] = [f"results: {p}" for p in _run_problems(results)]
     b_docs, r_docs = baseline["documents"], results["documents"]
     for source in SOURCES:
         b_acc, _, _ = _accuracy(b_docs, source)
@@ -60,12 +88,10 @@ def compare(baseline: dict, results: dict, tolerance: float) -> list[str]:
             )
     now = {d["id"]: d for d in r_docs}
     for d in b_docs:
-        if d.get("status") == "failed":
-            continue
         cur = now.get(d["id"])
         if cur is None:
             problems.append(f"document {d['id']} is in the baseline but missing from the replay results")
-        elif cur.get("status") == "failed":
+        elif d.get("status") != "failed" and cur.get("status") == "failed":
             problems.append(f"document {d['id']} was OK in the baseline but failed now: {cur.get('error') or 'no error recorded'}")
     return problems
 
@@ -84,6 +110,11 @@ def main(argv: list[str] | None = None) -> int:
         results = _load(args.results, "results")
     except GateInputError as exc:
         print(f"::error::eval gate: {exc}")
+        return 2
+    invalid = _run_problems(baseline)
+    if invalid:
+        for p in invalid:
+            print(f"::error::eval gate: invalid baseline {args.baseline}: {p}")
         return 2
     problems = compare(baseline, results, args.tolerance)
     for p in problems:

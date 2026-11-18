@@ -82,7 +82,7 @@ jobs:
         working-directory: backend
         run: |
           shopt -s nullglob
-          files=(../evals/results/*.json)
+          files=(../evals/results/live*.json)
           if [ ${#files[@]} -gt 0 ]; then
             PYTHONPATH=.. python -m evals.report "${files[@]}" --md ../report.md
           fi
@@ -93,6 +93,6 @@ jobs:
           name: live-eval
           if-no-files-found: warn
           path: |
-            evals/results/*.json
+            evals/results/live*.json
             report.md
             evals/recordings

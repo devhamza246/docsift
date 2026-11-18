@@ -67,8 +67,8 @@ jobs:
             echo "::notice::replay eval gate skipped: evals/results/baseline.json is not committed yet"
             exit 0
           fi
-          if [ ! -d ../evals/recordings ]; then
-            echo "::notice::replay eval gate skipped: evals/recordings is not committed yet"
+          if [ ! -d ../evals/recordings ] || [ -z "$(ls -A ../evals/recordings)" ]; then
+            echo "::notice::replay eval gate skipped: evals/recordings is missing or empty"
             exit 0
           fi
           PYTHONPATH=.. python -m evals.run --mode replay

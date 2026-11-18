@@ -13,14 +13,16 @@ def _doc(doc_id: str, source: str = "synthetic", correct: int = 10, wrong: int =
             "fields": [_field(True)] * correct + [_field(False)] * wrong}
 
 
-def _write(path, docs):
-    path.write_text(json.dumps({"mode": "replay", "documents": docs}), encoding="utf-8")
+def _write(path, docs, **extra):
+    data = {"mode": "replay", "aborted": False, "selection": {"limit": None, "types": None, "ids": None}, "documents": docs}
+    data.update(extra)
+    path.write_text(json.dumps(data), encoding="utf-8")
     return path
 
 
-def _run(tmp_path, baseline_docs, results_docs, *extra):
-    b = _write(tmp_path / "baseline.json", baseline_docs)
-    r = _write(tmp_path / "replay.json", results_docs)
+def _run(tmp_path, baseline_docs, results_docs, *extra, results_meta=None, baseline_meta=None):
+    b = _write(tmp_path / "baseline.json", baseline_docs, **(baseline_meta or {}))
+    r = _write(tmp_path / "replay.json", results_docs, **(results_meta or {}))
     return ci_gate.main(["--baseline", str(b), "--results", str(r), *extra])
 
 
@@ -105,3 +107,52 @@ def test_wrong_shape_is_exit_2(tmp_path):
     b.write_text("[1, 2]", encoding="utf-8")
     r = _write(tmp_path / "replay.json", [_doc("a")])
     assert ci_gate.main(["--baseline", str(b), "--results", str(r)]) == 2
+
+
+def test_boundary_exactly_one_point_passes_and_a_bit_more_fails(tmp_path):
+    base = [_doc("a", correct=1000)]
+    assert _run(tmp_path, base, [_doc("a", correct=990, wrong=10)]) == 0
+    assert _run(tmp_path, base, [_doc("a", correct=989, wrong=11)]) == 1
+
+
+def test_aborted_results_fail(tmp_path, capsys):
+    docs = [_doc("a")]
+    assert _run(tmp_path, docs, docs, results_meta={"aborted": True}) == 1
+    assert "aborted" in capsys.readouterr().out
+
+
+def test_narrowed_selection_fails(tmp_path, capsys):
+    docs = [_doc("a")]
+    for sel in ({"limit": 5}, {"types": ["invoice"]}, {"ids": ["a"]}):
+        meta = {"selection": {"limit": None, "types": None, "ids": None, **sel}}
+        assert _run(tmp_path, docs, docs, results_meta=meta) == 1
+    assert "selection" in capsys.readouterr().out
+
+
+def test_wrong_mode_fails(tmp_path, capsys):
+    docs = [_doc("a")]
+    assert _run(tmp_path, docs, docs, results_meta={"mode": "live"}) == 1
+    assert "mode" in capsys.readouterr().out
+
+
+def test_fewer_documents_than_baseline_fails_even_if_dropped_ones_were_failed(tmp_path, capsys):
+    base = [_doc("a"), _doc("b", correct=0, status="failed")]
+    assert _run(tmp_path, base, [_doc("a")]) == 1
+    assert "b" in capsys.readouterr().out
+
+
+def test_aborted_or_subset_baseline_is_invalid(tmp_path):
+    docs = [_doc("a")]
+    assert _run(tmp_path, docs, docs, baseline_meta={"aborted": True}) == 2
+    assert _run(tmp_path, docs, docs, baseline_meta={"selection": {"limit": 3, "types": None, "ids": None}}) == 2
+    assert _run(tmp_path, docs, docs, baseline_meta={"mode": "live"}) == 2
+
+
+def test_malformed_documents_are_exit_2_not_traceback(tmp_path):
+    good = [_doc("a")]
+    for bad in ([{"id": "a", "source": "synthetic", "status": "done", "fields": "nope"}],
+                [{"id": "a", "source": "synthetic", "status": "done", "fields": [1]}],
+                [{"id": "a", "source": "synthetic", "status": "done", "fields": [{"name": "f"}]}],
+                ["x"], [{"source": "real"}]):
+        assert _run(tmp_path, good, bad) == 2
+        assert _run(tmp_path, bad, good) == 2
