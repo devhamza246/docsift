@@ -180,8 +180,8 @@ def test_export_corrections_writes_jsonl_with_corrected_values(db_session, prefi
     doc = corrected_doc(db_session, prefix)
     make_doc(db_session, prefix, name="clean.pdf")  # no corrections: not exported
     out = tmp_path / "deep" / "c.jsonl"
-    assert cli.export_corrections(db_session, out) == 1
-    assert cli.export_corrections(db_session, out) == 1  # idempotent overwrite
+    assert cli.export_corrections(db_session, out) == (1, 0)
+    assert cli.export_corrections(db_session, out) == (1, 0)  # idempotent overwrite
     lines = out.read_text().splitlines()
     assert len(lines) == 1
     row = json.loads(lines[0])
@@ -209,3 +209,14 @@ def test_export_command_default_out_and_args(db_session, prefix, tmp_path, capsy
     assert cli.main(["export-corrections", "--out", str(out), "--files-dir", str(tmp_path / "f")]) == 0
     assert out.exists()
     assert str(cli.DEFAULT_EXPORT).endswith("evals/corrections.jsonl")
+
+
+def test_export_skips_document_with_missing_object(db_session, prefix, tmp_path, capsys, monkeypatch):
+    ok = corrected_doc(db_session, prefix)
+    gone = corrected_doc(db_session, prefix)
+    storage.delete_keys([gone.s3_key])
+    out = tmp_path / "o.jsonl"
+    assert cli.export_corrections(db_session, out, files_dir=tmp_path / "f") == (1, 1)
+    assert [json.loads(line)["document_id"] for line in out.read_text().splitlines()] == [str(ok.id)]
+    assert cli.main(["export-corrections", "--out", str(out), "--files-dir", str(tmp_path / "f")]) == 0
+    assert "skipped 1 documents" in capsys.readouterr().err

@@ -518,3 +518,56 @@ def test_worker_skips_llm_when_spend_cap_reached(db_session, make_doc, text_pdf)
     assert doc.status == "failed"
     assert doc.status_reason == "The demo is paused for today (spend cap reached)."
     assert db_session.scalars(select(Usage)).all() == []
+
+
+# ---- sweeper race -----------------------------------------------------------
+
+
+class SweepingClient(FakeClient):
+    """Runs the stuck-document sweep (in its own session) right after a given stage's call."""
+
+    def __init__(self, responses, *, after_stage, engine):
+        super().__init__(responses)
+        self._stage, self._engine = after_stage, engine
+
+    def complete(self, **kw):
+        result = super().complete(**kw)
+        if kw["stage"] == self._stage:
+            from datetime import UTC, datetime, timedelta
+
+            from sqlalchemy.orm import Session
+
+            from app.tasks import sweep_stuck
+
+            with Session(self._engine) as other:
+                assert sweep_stuck(other, now=datetime.now(UTC) + timedelta(hours=1)) == 1
+        return result
+
+
+@pytest.mark.parametrize("responses,stage", [
+    ([CLASSIFY_INVOICE, _invoice_fields()], "extract"),
+    ([CLASSIFY_INVOICE, _invoice_fields(total=_f(None, None, 0))], "extract"),
+    ([{"type": "other", "reason": "x"}], "classify"),
+])
+def test_sweeper_failed_document_is_not_overwritten_by_late_worker(db_session, make_doc, responses, stage):
+    doc = make_doc(_invoice_pdf())
+    llm = SweepingClient(responses + [_invoice_fields()], after_stage=stage, engine=db_session.get_bind())
+    doc = _run(db_session, doc, llm)
+    assert (doc.status, doc.status_reason) == ("failed", "Processing timed out.")
+    assert _extractions(db_session, doc) == [] and _reviews(db_session, doc) == []
+    assert len(_usage(db_session, doc)) >= 1  # paid calls stay recorded
+
+
+def test_late_failure_does_not_overwrite_sweeper_failure(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    llm = SweepingClient([CLASSIFY_INVOICE, RuntimeError("boom")], after_stage="classify", engine=db_session.get_bind())
+    doc = _run(db_session, doc, llm)
+    assert (doc.status, doc.status_reason) == ("failed", "Processing timed out.")
+
+
+def test_success_paths_still_finish_with_no_reason(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    unsure = _invoice_fields(total=_f(None, None, 0))
+    doc = _run(db_session, doc, FakeClient([CLASSIFY_INVOICE, unsure, unsure]))
+    assert (doc.status, doc.status_reason) == ("needs_review", None)
+    assert len(_extractions(db_session, doc)) == 1

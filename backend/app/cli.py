@@ -98,14 +98,18 @@ def _safe_filename(name: str) -> str:
     return base[:120] or "upload"
 
 
-def export_corrections(session: Session, out: Path, *, files_dir: Path | None = None) -> int:
-    """Write one JSON line per document with corrections to `out` (overwritten); return the count."""
+def export_corrections(session: Session, out: Path, *, files_dir: Path | None = None) -> tuple[int, int]:
+    """Write one JSON line per document with corrections to `out` (overwritten).
+
+    Returns (exported, skipped). With `files_dir`, a document whose original object is missing
+    is skipped (not exported) rather than aborting the export.
+    """
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     docs = session.scalars(
         select(Document).where(Document.id.in_(select(Correction.document_id))).order_by(Document.created_at, Document.id)
     ).all()
-    lines = []
+    lines, skipped = [], 0
     for doc in docs:
         ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
         truth = _truth(ex.fields) if ex is not None else {}
@@ -115,6 +119,12 @@ def export_corrections(session: Session, out: Path, *, files_dir: Path | None = 
         for c in corrections:
             if c.field not in truth and isinstance(c.corrected, dict):
                 truth[c.field] = c.corrected.get("value")
+        if files_dir is not None:
+            try:
+                data = storage.get(doc.s3_key)
+            except Exception:
+                skipped += 1
+                continue
         lines.append(json.dumps({
             "document_id": str(doc.id), "type": doc.type, "original_name": doc.original_name,
             "truth": truth, "corrected_fields": sorted({c.field for c in corrections}),
@@ -122,9 +132,9 @@ def export_corrections(session: Session, out: Path, *, files_dir: Path | None = 
         if files_dir is not None:
             dest = Path(files_dir) / str(doc.id) / _safe_filename(doc.original_name)
             dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(storage.get(doc.s3_key))
+            dest.write_bytes(data)
     out.write_text("".join(line + "\n" for line in lines), encoding="utf-8")
-    return len(lines)
+    return len(lines), skipped
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -145,7 +155,9 @@ def main(argv: list[str] | None = None) -> int:
         print(res.summary())
         return 0
     with session_scope() as session:
-        n = export_corrections(session, args.out, files_dir=args.files_dir)
+        n, skipped = export_corrections(session, args.out, files_dir=args.files_dir)
+    if skipped:
+        print(f"WARNING: skipped {skipped} documents whose original file is missing.", file=sys.stderr)
     print(f"exported {n} documents")
     return 0
 

@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import storage
@@ -59,6 +60,10 @@ class DocumentFailed(Exception):
         self.reason = reason
 
 
+class Superseded(Exception):
+    """The document is no longer `processing` (the sweeper failed it): write nothing."""
+
+
 class BadModelOutput(Exception):
     """The model returned something that does not fit the tool schema."""
 
@@ -78,6 +83,18 @@ def _call_llm(
         record_usage(usage_session, doc_id, stage, model, result)
         usage_session.commit()
     return result
+
+
+def _still_processing(session: Session, doc_id: UUID) -> bool:
+    """Lock the document row and report whether it is still `processing` in the database.
+
+    The lock is held until the commit, so the sweeper cannot fail the document between this
+    check and the final write.
+    """
+    status = session.scalar(
+        select(Document.status).where(Document.id == doc_id).with_for_update().execution_options(populate_existing=True)
+    )
+    return status == "processing"
 
 
 # --- stages ------------------------------------------------------------------
@@ -213,6 +230,8 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
 
     doc_type = classify(llm, session, doc.id, pages, data=data)
     if doc_type == "other":
+        if not _still_processing(session, doc.id):
+            raise Superseded
         doc.status, doc.status_reason = "unsupported", MSG_NOT_SUPPORTED
         return
     doc.type = doc_type
@@ -249,6 +268,8 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
                 issues = [*issues, Issue("escalation_failed", [], ESCALATION_FAILED_MESSAGE)]
                 routing.status = "needs_review"
 
+    if not _still_processing(session, doc.id):
+        raise Superseded
     review = set(routing.review_fields)
     fields = _fields_json(doc_type, scored, review, source_text, is_vision)
     session.add(Extraction(
@@ -256,7 +277,7 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
     ))
     for name in routing.review_fields:
         session.add(ReviewItem(document_id=doc.id, field=name, original=fields.get(name), status="open"))
-    doc.status = routing.status
+    doc.status, doc.status_reason = routing.status, None
 
 
 def _user_reason(exc: Exception) -> str:
@@ -270,7 +291,13 @@ def _user_reason(exc: Exception) -> str:
 
 
 def _set_status(session: Session, doc_id: UUID, info: dict, status: str, reason: str | None) -> None:
-    doc = session.get(Document, doc_id)
+    doc = session.scalars(
+        select(Document).where(Document.id == doc_id).with_for_update().execution_options(populate_existing=True)
+    ).first()
+    if doc is None or doc.status != "processing":
+        # Failed by the sweeper (or otherwise finished) meanwhile: never overwrite that outcome.
+        session.rollback()
+        return
     doc.status, doc.status_reason = status, reason
     doc.status_changed_at = datetime.now(UTC)
     if "pages" in info:
@@ -324,6 +351,9 @@ def process_document(
     try:
         _work(doc, llm, session, store, info)
         session.commit()  # Extraction + ReviewItems + final status, all or nothing
+    except Superseded:
+        session.rollback()
+        log.warning("document %s: no longer processing (timed out); discarding result", doc_id)
     except Exception as exc:
         if isinstance(exc, LLMError) and exc.retryable and not final_attempt:
             log.warning("document %s: retryable %s, requeueing", doc_id, type(exc).__name__)
