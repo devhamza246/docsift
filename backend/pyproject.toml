@@ -1,0 +1,34 @@
+[project]
+name = "docsift"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.163.2",
+  "uvicorn==0.54.0",
+  "sqlalchemy==2.1.9",
+  "psycopg[binary]==3.3.9",
+  "alembic==1.20.1",
+  "celery==5.7.0",
+  "redis==8.1.0",
+  "boto3==1.44.5",
+  "pydantic==2.14.3",
+  "pydantic-settings==2.16.3",
+  "pymupdf==2.1",
+  "anthropic==2.10.0",
+  "rapidfuzz==3.14.6",
+  "python-multipart==0.0.34",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "httpx==0.28.1"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "../evals/tests"]
+pythonpath = [".."]

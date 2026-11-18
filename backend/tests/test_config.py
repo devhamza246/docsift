@@ -1,0 +1,30 @@
+from pathlib import Path
+
+from app.config import Settings, get_settings
+
+SECRETS = {"s3_access_key", "s3_secret_key", "anthropic_api_key"}
+ENV_EXAMPLE = Path(__file__).resolve().parents[2] / ".env.example"
+
+
+def _env_keys() -> set[str]:
+    keys = set()
+    for line in ENV_EXAMPLE.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            keys.add(line.split("=", 1)[0].lower())
+    return keys
+
+
+def test_env_example_matches_settings():
+    fields = set(Settings.model_fields)
+    keys = _env_keys()
+    assert keys <= fields
+    assert (fields - SECRETS) <= keys
+
+
+def test_defaults():
+    s = get_settings()
+    assert s.review_threshold == 0.8
+    assert s.max_upload_mb == 5
+    assert s.max_pages == 5
+    assert s.trust_proxy_headers is False
