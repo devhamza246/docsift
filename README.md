@@ -11,8 +11,8 @@ It is built for finance and ops teams, logistics, legal-tech and insurance found
 and need rows they can trust, and who want to see how the accuracy was measured before believing a number.
 
 **Status: measured on a synthetic set (99.7% scalar-field accuracy after one tuning round; 88.5% before it), not yet on
-real documents.** See [Results](#results) for both runs and the caveats. The live demo is not deployed yet (see
-[Deployment](#deployment)).
+real documents.** See [Results](#results) for both runs and the caveats. The live demo is at
+<https://docsift.hamzacodes.dev> (see [Deployment](#deployment)).
 
 ## What it does
 
@@ -220,7 +220,10 @@ Same structure as Stacklight: `deploy.sh` runs the stack as the compose project 
 `ingress_default`. Only the UI joins that network (alias `docsift-ui`); the unauthenticated API is never routed
 through nginx. The server block is `docs/ingress/docsift.conf`. Full steps and rollback: [docs/deploy.md](docs/deploy.md).
 
-**The live demo is not deployed yet.** Planned URL: `https://docsift.hamzacodes.dev` (planned, not live).
+**Live demo:** <https://docsift.hamzacodes.dev>, deployed on 2026-11-18 as the `docsift-demo` compose project. It has no
+login, a daily spend cap, per-IP rate limits and a bounded queue; uploads are visible to other visitors and wiped
+periodically, so do not upload sensitive documents. Smoke-tested end to end after deploy (upload, extraction, review
+queue UI over the Cloudflare tunnel and nginx WebSocket path).
 
 ## Roadmap (v2)
 
