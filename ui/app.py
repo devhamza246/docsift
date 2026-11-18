@@ -1,0 +1,223 @@
+"""Docsift demo UI: upload, review queue, history. Layout only; rules live in the API."""
+
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import json  # noqa: E402
+
+import pandas as pd  # noqa: E402
+import streamlit as st  # noqa: E402
+
+import api  # noqa: E402
+import views  # noqa: E402
+
+POLL_EVERY, POLL_MAX = 2, 120
+
+NOTICE = (
+    "Uploaded documents are visible to other visitors of this demo and are wiped periodically. "
+    "Do not upload sensitive or real personal documents. "
+    "Documents are processed by a third-party model API (Anthropic)."
+)
+
+
+def show_error(e: api.ApiError) -> None:
+    if isinstance(e, api.QueueFull):
+        st.warning("The queue is full right now. Please try again in a minute.")
+    elif isinstance(e, api.DemoPaused):
+        st.error("The demo is paused: today's spending cap has been reached.")
+    elif isinstance(e, api.RateLimited):
+        wait = f" Try again in {e.retry_after} seconds." if e.retry_after else ""
+        st.warning("Too many requests." + wait)
+    elif isinstance(e, api.Rejected):
+        st.error(e.message or "That request was rejected.")
+    else:
+        st.error(e.message or "Something went wrong. Please try again.")
+
+
+def status_banner() -> None:
+    try:
+        s = api.get_status()
+    except api.ApiError:
+        return
+    if s.get("status") == "demo_paused":
+        st.error(
+            "The demo is paused: today's spending cap has been reached. "
+            f"It resets at {s.get('resets_at', 'midnight UTC')}."
+        )
+
+
+def styled_fields(rows: list[dict]):
+    df = pd.DataFrame([{k: v for k, v in r.items() if k != "_conf"} for r in rows])
+    colors = [views.confidence_color(r["_conf"]) for r in rows]
+
+    def paint(col):
+        return [f"color: {c}; font-weight: 600" if col.name == "Confidence" else "" for c in colors]
+
+    return df.style.apply(paint, axis=0)
+
+
+def show_result(doc: dict) -> None:
+    status = doc.get("status", "")
+    st.badge(views.STATUS_LABEL.get(status, status), color=views.STATUS_COLOR.get(status, "gray"))
+    st.text(f"File: {doc.get('original_name') or ''}")
+    st.text(f"Type: {doc.get('type') or 'unknown'}   Pages: {doc.get('pages') or '-'}")
+    if status in ("unsupported", "failed"):
+        st.warning(doc.get("status_reason") or "This document could not be processed.")
+    ex = doc.get("extraction")
+    if ex:
+        rows = views.field_rows(ex.get("fields"))
+        if rows:
+            st.dataframe(styled_fields(rows), hide_index=True, width="stretch")
+        items = views.line_item_rows(ex.get("fields"))
+        if items:
+            st.text("Line items")
+            st.dataframe(pd.DataFrame(items), hide_index=True, width="stretch")
+        for issue in ex.get("issues") or []:
+            st.warning(f"Issue: {issue}" if isinstance(issue, str) else f"Issue: {views.fmt_value(issue)}")
+    if status in views.TERMINAL:
+        st.text(f"Cost: ${doc.get('total_cost_usd', '0')}   Latency: {doc.get('total_latency_ms', 0)} ms")
+
+
+def wait_for(doc_id: str) -> dict | None:
+    """Poll every 2 s up to 120 s; returns the document once terminal, else None."""
+    bar = st.progress(0.0, text="Processing...")
+    start = time.monotonic()
+    while True:
+        doc = api.get_document(doc_id)
+        if doc["status"] in views.TERMINAL:
+            bar.empty()
+            return doc
+        elapsed = time.monotonic() - start
+        if elapsed >= POLL_MAX:
+            bar.empty()
+            return None
+        bar.progress(min(elapsed / POLL_MAX, 1.0), text=f"Processing ({views.STATUS_LABEL.get(doc['status'])})...")
+        time.sleep(POLL_EVERY)
+
+
+def upload_tab() -> None:
+    st.info(NOTICE)
+    status_banner()
+    f = st.file_uploader("Document", type=["pdf", "png", "jpg", "jpeg"], key="uploader")
+    if st.button("Upload", disabled=f is None) and f is not None:
+        try:
+            res = api.upload(f.name, f.getvalue(), f.type)
+        except api.ApiError as e:
+            st.session_state.pop("doc_id", None)
+            show_error(e)
+        else:
+            st.session_state["doc_id"] = res["id"]
+            st.session_state["pending_poll"] = True
+            if res.get("duplicate"):
+                st.info("This document was already uploaded; showing the existing result.")
+    doc_id = st.session_state.get("doc_id")
+    if doc_id:
+        try:
+            if st.session_state.pop("pending_poll", False):
+                doc = wait_for(doc_id)
+                if doc is None:
+                    st.info("Still processing. Check the History tab in a moment.")
+                    return
+            else:
+                doc = api.get_document(doc_id)
+        except api.ApiError as e:
+            show_error(e)
+            return
+        show_result(doc)
+
+
+def review_tab() -> None:
+    if st.button("Refresh", key="review_refresh"):
+        st.rerun()
+    if msg := st.session_state.pop("review_flash", None):
+        st.success(msg)
+    try:
+        items = api.list_review()
+    except api.ApiError as e:
+        show_error(e)
+        return
+    if not items:
+        st.info("No open review items.")
+        return
+    cache = st.session_state.setdefault("page_cache", {})
+    for doc_id, name, group in views.group_review(items):
+        with st.container(border=True):
+            st.text(name)
+            try:
+                if doc_id not in cache:
+                    cache[doc_id] = views.render_pages(api.get_file(doc_id))
+                for png in cache[doc_id]:
+                    st.image(png)
+            except Exception:
+                st.caption("Preview unavailable.")
+            for it in group:
+                review_item(it)
+
+
+def review_item(it: dict) -> None:
+    iid = it["id"]
+    st.text(f"Field: {it['field']}  (confidence {views.fmt_conf(it.get('confidence')) or 'n/a'})")
+    if it.get("evidence"):
+        st.text(f"Evidence: {it['evidence']}")
+    text, is_json = views.review_prefill(it.get("value"))
+    label = f"Corrected value for {it['field']}"
+    if is_json:
+        entry = st.text_area(label, value=text, key=f"in_{iid}", height=200)
+    else:
+        entry = st.text_input(label, value=text, key=f"in_{iid}")
+    if st.button("Save", key=f"save_{iid}"):
+        try:
+            value = json.loads(entry) if is_json else entry
+        except ValueError:
+            st.error("That is not valid JSON.")
+            return
+        try:
+            api.submit_review(iid, value)
+        except api.AlreadyReviewed:
+            st.warning("Already reviewed by someone else.")
+        except api.Rejected as e:
+            st.error(e.message)
+        except api.ApiError as e:
+            show_error(e)
+        else:
+            st.session_state["review_flash"] = f"Saved {it['field']}."
+            st.rerun()
+
+
+def history_tab() -> None:
+    if st.button("Refresh", key="history_refresh"):
+        st.rerun()
+    try:
+        docs = api.list_documents()
+    except api.ApiError as e:
+        show_error(e)
+        return
+    if not docs:
+        st.info("No documents yet.")
+        return
+    st.dataframe(pd.DataFrame(views.history_rows(docs)), hide_index=True, width="stretch")
+    labels = {d["id"]: f"{d.get('original_name') or ''} ({d.get('created_at', '')})" for d in docs}
+    pick = st.selectbox("View a document", [None, *labels], format_func=lambda i: "Select..." if i is None else labels[i])
+    if pick:
+        try:
+            show_result(api.get_document(pick))
+        except api.ApiError as e:
+            show_error(e)
+
+
+def main() -> None:
+    st.set_page_config(page_title="Docsift", layout="wide")
+    st.title("Docsift")
+    up, rev, hist = st.tabs(["Upload", "Review queue", "History"])
+    with up:
+        upload_tab()
+    with rev:
+        review_tab()
+    with hist:
+        history_tab()
+
+
+main()

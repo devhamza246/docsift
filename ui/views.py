@@ -1,0 +1,119 @@
+"""Pure helpers: turn API payloads into display rows. No Streamlit calls except page rendering."""
+
+import json
+from typing import Any
+
+GREEN, AMBER, RED = "#1a7f37", "#b7791f", "#cf222e"
+TERMINAL = {"saved", "needs_review", "reviewed", "unsupported", "failed"}
+STATUS_LABEL = {
+    "queued": "Queued", "processing": "Processing", "saved": "Saved", "needs_review": "Needs review",
+    "reviewed": "Reviewed", "unsupported": "Unsupported", "failed": "Failed",
+}
+STATUS_COLOR = {
+    "saved": "green", "reviewed": "green", "needs_review": "orange", "queued": "gray",
+    "processing": "blue", "unsupported": "red", "failed": "red",
+}
+MAX_PAGES = 5
+DPI = 60
+
+
+def confidence_color(conf: Any) -> str:
+    if not isinstance(conf, (int, float)) or isinstance(conf, bool):
+        return "gray"
+    if conf >= 0.8:
+        return GREEN
+    if conf >= 0.5:
+        return AMBER
+    return RED
+
+
+def fmt_value(v: Any) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (list, dict)):
+        return json.dumps(plain(v), ensure_ascii=False)
+    return str(v)
+
+
+def fmt_conf(c: Any) -> str:
+    return f"{c:.2f}" if isinstance(c, (int, float)) and not isinstance(c, bool) else ""
+
+
+def plain(v: Any) -> Any:
+    """Collapse per-cell dicts ({value, confidence, ...}) to bare values for editing/display."""
+    if isinstance(v, list):
+        return [plain(x) for x in v]
+    if isinstance(v, dict):
+        if "value" in v and ("confidence" in v or "evidence" in v):
+            return plain(v["value"])
+        return {k: plain(x) for k, x in v.items()}
+    return v
+
+
+def line_items_of(fields: dict) -> list[dict]:
+    li = (fields or {}).get("line_items")
+    if isinstance(li, dict):
+        li = li.get("value")
+    return [r for r in li if isinstance(r, dict)] if isinstance(li, list) else []
+
+
+def field_rows(fields: dict) -> list[dict]:
+    rows = []
+    for name, f in (fields or {}).items():
+        if name == "line_items":
+            continue
+        f = f if isinstance(f, dict) else {"value": f}
+        rows.append({
+            "Field": name,
+            "Value": fmt_value(f.get("value")),
+            "Confidence": fmt_conf(f.get("confidence")),
+            "Evidence": fmt_value(f.get("evidence")),
+            "Flags": ", ".join(str(x) for x in (f.get("flags") or [])),
+            "Review": "needs review" if f.get("review") else "",
+            "_conf": f.get("confidence"),
+        })
+    return rows
+
+
+def line_item_rows(fields: dict) -> list[dict]:
+    return [{col: fmt_value(plain(cell)) for col, cell in row.items()} for row in line_items_of(fields)]
+
+
+def history_rows(docs: list[dict]) -> list[dict]:
+    return [
+        {
+            "Name": d.get("original_name") or "", "Type": d.get("type") or "",
+            "Status": STATUS_LABEL.get(d.get("status"), str(d.get("status"))),
+            "Cost (USD)": d.get("total_cost_usd") or "", "Created": d.get("created_at") or "",
+        }
+        for d in docs
+    ]
+
+
+def review_prefill(value: Any) -> tuple[str, bool]:
+    """(text for the input, is_json)."""
+    if isinstance(value, (list, dict)):
+        return json.dumps(plain(value), ensure_ascii=False, indent=2), True
+    return fmt_value(value), False
+
+
+def group_review(items: list[dict]) -> list[tuple[str, str, list[dict]]]:
+    groups: dict[str, tuple[str, list[dict]]] = {}
+    for it in items:
+        groups.setdefault(it["document_id"], (it.get("original_name") or "", []))[1].append(it)
+    return [(doc_id, name, its) for doc_id, (name, its) in groups.items()]
+
+
+def render_pages(data: bytes) -> list[bytes]:
+    """PNG bytes per page: images pass through, PDFs are rendered at low dpi (max 5 pages)."""
+    if data[:4] != b"%PDF":
+        return [data]
+    import pymupdf
+
+    out = []
+    with pymupdf.open(stream=data, filetype="pdf") as pdf:
+        for i in range(min(len(pdf), MAX_PAGES)):
+            out.append(pdf[i].get_pixmap(dpi=DPI).tobytes("png"))
+    return out
