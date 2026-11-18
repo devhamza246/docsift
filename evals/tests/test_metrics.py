@@ -155,3 +155,16 @@ def test_auto_accepted_precision_and_coverage():
     assert s["review_adjusted_accuracy"] == 8 / 9  # a human fixes every reviewed field
     assert summarize([])["accuracy"] is None
     assert summarize([_fs(True)])["auto_accepted_precision"] is None
+
+
+def test_leading_article_is_equivalent_on_both_sides():
+    assert field_match("str", "the State of Delaware", "State of Delaware")
+    assert field_match("str", "State of Delaware", "The State of Delaware")
+    assert field_match("list_str", ["the Acme Corp", "A Beta LLC"], ["Acme Corp", "Beta LLC"])
+
+
+def test_article_normalisation_does_not_merge_different_names():
+    assert not field_match("str", "the State of Delaware", "State of New York")
+    assert not field_match("str", "Theta Corp", "Corp")
+    assert field_match("str", "Bank of the West", "bank of the west")
+    assert not field_match("str", "Bank of the West", "Bank of West")

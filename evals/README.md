@@ -35,7 +35,7 @@ string, `line_items` a list of `{description, quantity, unit_price, amount}`. A 
 Scalar fields are every schema field except `line_items`. Comparison is exact and deterministic; **no LLM grades anything.**
 
 - Strings: casefold, collapse whitespace, strip punctuation at the edges. Amounts: equal within 0.005. Dates: ISO equality.
-  Currency: casefold equality. (Edge punctuation is stripped, so `Acme Inc.` equals `Acme Inc`.) `list_str`: equal as sets of normalised strings. Both null: correct. One null: wrong.
+  Currency: casefold equality. (Edge punctuation is stripped, so `Acme Inc.` equals `Acme Inc`. One leading article (`the`, `a`, `an`) is also dropped on both sides, so `the State of Delaware` equals `State of Delaware`; articles inside a name are untouched. This is a symmetric equivalence definition, not a tolerance.) `list_str`: equal as sets of normalised strings. Both null: correct. One null: wrong.
 - **Accuracy** = correct scalar fields / all scalar fields. Failed and unsupported documents score every field wrong
   (never skipped), and are counted in the status table.
 - **Line-item F1** (reported as the mean over documents with line-item truth): a predicted row matches an expected row (greedy, one-to-one) when the descriptions are at least 85

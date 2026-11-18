@@ -31,6 +31,14 @@ def norm_text(s: Any) -> str:
     return re.sub(r"\s+", " ", str(s).replace(" ", " ").casefold()).strip(_PUNCT)
 
 
+_ARTICLE = re.compile(r"^(?:the|an|a) (?=\S)")
+
+
+def norm_str(s: Any) -> str:
+    """norm_text plus one leading English article removed, so "the State of X" equals "State of X"."""
+    return _ARTICLE.sub("", norm_text(s), count=1)
+
+
 def _dec(v: Any) -> Decimal | None:
     if isinstance(v, bool):
         return None
@@ -49,7 +57,7 @@ def field_match(kind: str, expected: Any, actual: Any) -> bool:
     if is_null(expected) or is_null(actual):
         return False
     if kind == "str":
-        return norm_text(expected) == norm_text(actual)
+        return norm_str(expected) == norm_str(actual)
     if kind == "amount":
         a, b = _dec(expected), _dec(actual)
         return a is not None and b is not None and abs(a - b) <= AMOUNT_TOLERANCE
@@ -67,7 +75,7 @@ def field_match(kind: str, expected: Any, actual: Any) -> bool:
     if kind == "list_str":
         if not isinstance(expected, (list, tuple)) or not isinstance(actual, (list, tuple)):
             return False
-        return {norm_text(x) for x in expected} == {norm_text(x) for x in actual}
+        return {norm_str(x) for x in expected} == {norm_str(x) for x in actual}
     raise ValueError(f"unknown field kind {kind!r}")
 
 
