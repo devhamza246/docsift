@@ -13,6 +13,7 @@ import streamlit as st  # noqa: E402
 
 import api  # noqa: E402
 import guide  # noqa: E402
+from tour import run_tour, tour_button  # noqa: E402
 import views  # noqa: E402
 
 NOTICE = (
@@ -266,8 +267,10 @@ def history_tab() -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Docsift", layout="wide")
-    head, btn = st.columns([6, 1])
+    head, tourbtn, btn = st.columns([5, 1, 1])
     head.title("Docsift")
+    with tourbtn:
+        tour_button("Take the tour")
     btn.button("Guide", key="guide_open", help="Guided walkthrough", on_click=guide.restart, args=(st.session_state,))
     slot = st.empty()
     up, rev, hist = st.tabs(["Upload", "Review queue", "History"])
@@ -280,3 +283,18 @@ def main() -> None:
     guide.render_guide(slot)  # last, so events recorded during this run are reflected
 
 main()
+
+run_tour("docsift", [
+    {"title": "Welcome to Docsift", "body": "Docsift reads messy documents (invoices, receipts, agreements) and turns them into clean database rows, "
+     "with a confidence score and the exact quote behind every value. Use Next, or press Esc to skip."},
+    {"sel": '[data-testid="stRadio"]', "title": "1. Pick a sample document",
+     "body": "These are synthetic documents, so you can try it without uploading anything private."},
+    {"sel": 'button', "text": "Use this sample", "title": "2. Run it",
+     "body": "Click to extract the data. It takes a few seconds; a progress bar shows what the system is doing."},
+    {"sel": '[data-testid="stFileUploader"]', "title": "Or upload your own",
+     "body": "PDF, PNG or JPG. Uploads are visible to other visitors and wiped periodically, so avoid anything sensitive."},
+    {"sel": '[role="tab"]', "text": "Review queue", "title": "3. People handle the doubtful fields",
+     "body": "When a value is not confident enough, the document waits here for a person to check and correct it instead of silently entering bad data."},
+    {"sel": '[role="tab"]', "text": "History", "title": "4. Everything is kept",
+     "body": "Every document you processed, with its status and the extracted values."},
+])
