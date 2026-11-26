@@ -107,7 +107,7 @@ and `docker compose -p docsift-check down -v` afterwards.
 
 ## 4. Join the ingress network and install the nginx server block
 
-The shared nginx (`my_portfolio_nginx`, in `~/docker/services/ingress`) terminates TLS and the Cloudflare tunnel
+The shared nginx (`my_portfolio_nginx`, in `/mnt/Data/Github/homelab/services/ingress`) terminates TLS and the Cloudflare tunnel
 reaches it. It routes by hostname to containers on `ingress_default`. Only the **UI** is routed; the API is never
 published through nginx.
 
@@ -142,13 +142,13 @@ nginx, so no Cloudflare change is needed. The server block is `docs/ingress/docs
 `docsift_`-prefixed map variables so they cannot collide with other conf files). Install it:
 
 ```bash
-cp docs/ingress/docsift.conf ~/docker/services/ingress/nginx/conf.d/docsift.conf
+cp docs/ingress/docsift.conf /mnt/Data/Github/homelab/services/ingress/nginx/conf.d/docsift.conf
 docker exec my_portfolio_nginx nginx -t              # must print "syntax is ok" and "test is successful"
 docker exec my_portfolio_nginx nginx -s reload       # graceful; existing connections are kept
-cd ~/docker && git add services/ingress/nginx/conf.d/docsift.conf && git commit -m "ingress: add docsift.hamzacodes.dev"
+cd /mnt/Data/Github/homelab && git add services/ingress/nginx/conf.d/docsift.conf && git commit -m "ingress: add docsift.hamzacodes.dev"
 ```
 
-If `nginx -t` fails, delete the copied file (`rm ~/docker/services/ingress/nginx/conf.d/docsift.conf`) and do not
+If `nginx -t` fails, delete the copied file (`rm /mnt/Data/Github/homelab/services/ingress/nginx/conf.d/docsift.conf`) and do not
 reload. nginx resolves `docsift-ui` at request time, so it starts and reloads fine while the demo is down (visitors
 get a 502 until the UI is up).
 
@@ -197,9 +197,9 @@ documents fail or be swept as stuck.
 ```bash
 # Take the demo offline but keep data:
 docker compose -p docsift-demo stop                  # or: make down-demo (removes containers, keeps volumes)
-# Remove the public route: delete ~/docker/services/ingress/nginx/conf.d/docsift.conf, run
+# Remove the public route: delete /mnt/Data/Github/homelab/services/ingress/nginx/conf.d/docsift.conf, run
 #   docker exec my_portfolio_nginx nginx -t && docker exec my_portfolio_nginx nginx -s reload
-# and commit that in ~/docker. Do this first if you suspect abuse.
+# and commit that in /mnt/Data/Github/homelab. Do this first if you suspect abuse.
 # Remove everything INCLUDING the database and stored uploads (volumes pgdata, miniodata; this DELETES DATA):
 docker compose -p docsift-demo down -v
 ```

@@ -223,7 +223,7 @@ hand before adding it to the eval set. Stop with `make down` (dev services) or
 ## Deployment
 
 Same structure as Stacklight: `deploy.sh` runs the stack as the compose project `docsift-demo`; the shared nginx
-(`my_portfolio_nginx`, `~/docker/services/ingress`) terminates TLS and routes by hostname to containers on
+(`my_portfolio_nginx`, `/mnt/Data/Github/homelab/services/ingress`) terminates TLS and routes by hostname to containers on
 `ingress_default`. Only the UI joins that network (alias `docsift-ui`); the unauthenticated API is never routed
 through nginx. The server block is `docs/ingress/docsift.conf`. Full steps and rollback: [docs/deploy.md](docs/deploy.md).
 
