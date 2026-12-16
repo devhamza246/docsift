@@ -300,6 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit", type=int, help="run N documents, spread round-robin across types (writes a .partial.json file)")
     ap.add_argument("--types", help="comma-separated: invoice,receipt,agreement")
     ap.add_argument("--ids", help="comma-separated document ids")
+    ap.add_argument("--source", choices=["synthetic", "real"], help="run only one source (writes a .partial.json file)")
     ap.add_argument("--out", type=Path, help="default evals/results/<mode>.json")
     ap.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="live mode spend cap (default 3.00)")
     args = ap.parse_args(argv)
@@ -309,6 +310,10 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(_no_key())
     if args.limit is not None and args.limit < 1:
         ap.error("--limit must be >= 1")
+    if args.source:
+        ids = {e["id"] for e in load_dataset()[0] if e["source"] == args.source} & (ids or {e["id"] for e in load_dataset()[0]})
+        if not ids:
+            ap.error(f"no {args.source} documents found (real documents go in evals/dataset/real/, see evals/README.md)")
     narrowed = bool(args.limit or types or ids)
     # a narrowed run never overwrites the full-run file unless --out says so explicitly
     out = args.out or RESULTS_DIR / f"{args.mode}{'.partial' if narrowed else ''}.json"
