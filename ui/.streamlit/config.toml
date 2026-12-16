@@ -3,6 +3,52 @@ headless = true
 maxUploadSize = 5
 enableCORS = false
 enableXsrfProtection = true
+# Serves ui/static at /app/static (self-hosted fonts, no third-party font CDN).
+enableStaticServing = true
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#14213D"
+backgroundColor = "#E8ECEE"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#14213D"
+borderColor = "#14213D"
+baseRadius = "3px"
+font = "Schibsted Grotesk"
+codeFont = "Spline Sans Mono"
+
+[[theme.fontFaces]]
+family = "Schibsted Grotesk"
+url = "app/static/fonts/schibsted-grotesk-latin-400-normal.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Schibsted Grotesk"
+url = "app/static/fonts/schibsted-grotesk-latin-500-normal.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Schibsted Grotesk"
+url = "app/static/fonts/schibsted-grotesk-latin-700-normal.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "Schibsted Grotesk"
+url = "app/static/fonts/schibsted-grotesk-latin-900-normal.woff2"
+weight = 900
+
+[[theme.fontFaces]]
+family = "Spline Sans Mono"
+url = "app/static/fonts/spline-sans-mono-latin-400-normal.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Spline Sans Mono"
+url = "app/static/fonts/spline-sans-mono-latin-500-normal.woff2"
+weight = 500

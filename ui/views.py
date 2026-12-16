@@ -1,5 +1,6 @@
 """Pure helpers: turn API payloads into display rows. No Streamlit calls except page rendering."""
 
+import html
 import json
 import math
 import string
@@ -160,3 +161,44 @@ def load_sample(key: str) -> tuple[str, bytes]:
     """(file name, bytes) of a bundled sample. Raises OSError if the file is missing."""
     name = SAMPLES[key][0]
     return name, (SAMPLES_DIR / name).read_bytes()
+
+
+def _evidence_html(value: str, evidence: str) -> str:
+    """Evidence quote with the extracted value picked out inside it, all text escaped."""
+    if not evidence:
+        return ""
+    i = evidence.find(value) if value else -1
+    if i < 0:
+        return html.escape(evidence)
+    return (html.escape(evidence[:i]) + "<mark>" + html.escape(value) + "</mark>"
+            + html.escape(evidence[i + len(value):]))
+
+
+def fields_table_html(rows: list[dict]) -> str:
+    """The extracted fields as one escaped HTML table: value, confidence bar and the quote it came from."""
+    out = [
+        '<div class="ds-sheet" role="region" aria-label="Extracted fields" tabindex="0"><table class="ds-fields">',
+        "<thead><tr><th>Field</th><th>Value</th><th>Confidence</th><th>Evidence</th></tr></thead><tbody>",
+    ]
+    for r in rows:
+        conf = r.get("_conf")
+        ok = isinstance(conf, (int, float)) and not isinstance(conf, bool)
+        pct = round(max(0.0, min(float(conf), 1.0)) * 100) if ok else 0
+        tone = {GREEN: "hi", AMBER: "mid", RED: "lo"}.get(confidence_color(conf), "na")
+        flags = html.escape(r["Flags"]) if r.get("Flags") else ""
+        review = '<span class="ds-flag">needs review</span>' if r.get("Review") else ""
+        meter = (
+            f'<span class="ds-meter ds-{tone}" aria-hidden="true"><i style="width:{pct}%"></i></span>'
+            f'<span class="ds-num">{html.escape(r["Confidence"]) or "n/a"}</span>'
+        )
+        out.append(
+            f'<tr class="{"ds-review" if r.get("Review") else ""}">'
+            f'<th scope="row" data-label="Field">{html.escape(r["Field"])}</th>'
+            f'<td data-label="Value" class="ds-val">{html.escape(r["Value"])}</td>'
+            f'<td data-label="Confidence"><span class="ds-conf">{meter}</span>{review}</td>'
+            f'<td data-label="Evidence" class="ds-ev">{_evidence_html(r["Value"], r["Evidence"])}'
+            + (f'<span class="ds-flags">{flags}</span>' if flags else "")
+            + "</td></tr>"
+        )
+    out.append("</tbody></table></div>")
+    return "".join(out)

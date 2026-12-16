@@ -130,7 +130,10 @@ def test_result_view_shows_fields_status_and_issues(app_test, stub):
     assert not at.exception
     assert any("Totals mismatch" in w.value for w in at.text)
     assert "$0.012000" in texts(at) and "2300 ms" in texts(at)
-    assert len(at.dataframe) >= 2
+    assert len(at.dataframe) >= 1  # line items
+    table = next(h for h in at.get("html") if "ds-fields" in h.proto.body)
+    assert "<script>" not in table.proto.body and "&lt;script&gt;" in table.proto.body
+    assert "needs review" in table.proto.body
 
 
 def test_unsupported_shows_status_reason(app_test, stub):
@@ -367,3 +370,10 @@ def test_render_pages_skips_a_page_too_large_to_render():
     pdf.new_page(width=595, height=842)
     pages = views.render_pages(pdf.tobytes())
     assert len(pages) == 1 and pages[0][:4] == b"\x89PNG"
+
+
+def test_fields_table_html_escapes_and_marks_evidence():
+    rows = views.field_rows({"vendor": {"value": "A<b>", "confidence": 0.3, "evidence": "from A<b> Ltd", "flags": ["low"], "review": True}})
+    out = views.fields_table_html(rows)
+    assert "<b>" not in out and "<mark>A&lt;b&gt;</mark>" in out
+    assert 'class="ds-review"' in out and "0.30" in out

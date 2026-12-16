@@ -13,6 +13,7 @@ import streamlit as st  # noqa: E402
 
 import api  # noqa: E402
 import guide  # noqa: E402
+import style  # noqa: E402
 from tour import run_tour, tour_button  # noqa: E402
 import views  # noqa: E402
 
@@ -49,19 +50,9 @@ def status_banner() -> None:
         )
 
 
-def styled_fields(rows: list[dict]):
-    df = pd.DataFrame([{k: v for k, v in r.items() if k != "_conf"} for r in rows])
-    colors = [views.confidence_color(r["_conf"]) for r in rows]
-
-    def paint(col):
-        return [f"color: {c}; font-weight: 600" if col.name == "Confidence" else "" for c in colors]
-
-    return df.style.apply(paint, axis=0)
-
-
 def show_result(doc: dict) -> None:
     status = doc.get("status", "")
-    st.badge(views.STATUS_LABEL.get(status, status), color=views.STATUS_COLOR.get(status, "gray"))
+    st.html(style.stamp(views.STATUS_LABEL.get(status, status), views.STATUS_COLOR.get(status, "gray")))
     st.text(f"File: {doc.get('original_name') or ''}")
     st.text(f"Type: {doc.get('type') or 'unknown'}   Pages: {doc.get('pages') or '-'}")
     if status in ("unsupported", "failed"):
@@ -71,7 +62,7 @@ def show_result(doc: dict) -> None:
     if ex:
         rows = views.field_rows(ex.get("fields"))
         if rows:
-            st.dataframe(styled_fields(rows), hide_index=True, width="stretch")
+            st.html(views.fields_table_html(rows))
         items = views.line_item_rows(ex.get("fields"))
         if items:
             st.text("Line items")
@@ -198,19 +189,22 @@ def review_tab() -> None:
         return
     cache = st.session_state.setdefault("page_cache", {})
     for doc_id, name, group in views.group_review(items):
-        with st.container(border=True):
+        with st.container(border=True, key=f"sheet_{doc_id}"):
             st.text(name)
-            try:
-                if doc_id not in cache:
-                    cache[doc_id] = views.render_pages(api.get_file(doc_id))
-                    while len(cache) > views.PAGE_CACHE_DOCS:
-                        cache.pop(next(iter(cache)))
-                for png in cache[doc_id]:
-                    st.image(png)
-            except Exception:
-                st.caption("Preview unavailable.")
-            for it in group:
-                review_item(it)
+            preview, edits = st.columns([4, 5], gap="large")
+            with preview:
+                try:
+                    if doc_id not in cache:
+                        cache[doc_id] = views.render_pages(api.get_file(doc_id))
+                        while len(cache) > views.PAGE_CACHE_DOCS:
+                            cache.pop(next(iter(cache)))
+                    for png in cache[doc_id]:
+                        st.image(png)
+                except Exception:
+                    st.caption("Preview unavailable.")
+            with edits:
+                for it in group:
+                    review_item(it)
 
 
 def review_item(it: dict) -> None:
@@ -267,11 +261,13 @@ def history_tab() -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Docsift", layout="wide")
-    head, tourbtn, btn = st.columns([5, 1, 1])
-    head.title("Docsift")
-    with tourbtn:
-        tour_button("Take the tour")
-    btn.button("Guide", key="guide_open", help="Guided walkthrough", on_click=guide.restart, args=(st.session_state,))
+    style.inject()
+    with st.container(key="masthead"):
+        head, tourbtn, btn = st.columns([6, 1.3, 1], vertical_alignment="bottom")
+        head.html(style.masthead_brand())
+        with tourbtn:
+            tour_button("Take the tour")
+        btn.button("Guide", key="guide_open", help="Guided walkthrough", on_click=guide.restart, args=(st.session_state,))
     slot = st.empty()
     up, rev, hist = st.tabs(["Upload", "Review queue", "History"])
     with up:

@@ -31,19 +31,19 @@ _JS = r"""
 
   const css = D.createElement("style"); css.id = "tour-css";
   css.textContent = `
-  #tour-root{position:fixed;inset:0;z-index:2147483000;pointer-events:none;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+  #tour-root{position:fixed;inset:0;z-index:2147483000;pointer-events:none;font-family:"Schibsted Grotesk",system-ui,sans-serif}
   #tour-block{position:fixed;inset:0;pointer-events:auto}
-  #tour-hole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,14,25,.62),0 0 0 3px #6ee7b7;transition:all .25s ease;pointer-events:none}
-  #tour-card{position:fixed;width:min(340px,calc(100vw - 24px));background:#fff;color:#111827;border-radius:14px;padding:16px 16px 12px;
+  #tour-hole{position:fixed;border-radius:3px;box-shadow:0 0 0 9999px rgba(20,33,61,.7),0 0 0 4px #FFE14D;transition:all .25s ease;pointer-events:none}
+  #tour-card{position:fixed;width:min(340px,calc(100vw - 24px));background:#fff;color:#14213D;border-radius:3px;border:2px solid #14213D;border-left:10px solid #FFE14D;padding:16px 16px 12px;
     box-shadow:0 12px 40px rgba(0,0,0,.35);pointer-events:auto;line-height:1.45}
-  #tour-card h4{margin:0 0 6px;font-size:16px}
-  #tour-card p{margin:0 0 12px;font-size:14px;color:#374151}
+  #tour-card h4{margin:0 0 6px;font-size:17px;font-weight:800}
+  #tour-card p{margin:0 0 12px;font-size:14px;color:#2B3750}
   #tour-bar{display:flex;align-items:center;gap:8px}
-  #tour-bar .n{flex:1;font-size:12px;color:#6b7280}
-  #tour-card button{font:inherit;font-size:13px;border-radius:8px;padding:6px 12px;border:1px solid #d1d5db;background:#fff;color:#111827;cursor:pointer}
-  #tour-card button.p{background:#059669;border-color:#059669;color:#fff}
-  #tour-card button:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
-  #tour-card button.s{border:none;background:none;color:#6b7280;text-decoration:underline;padding:6px 4px}
+  #tour-bar .n{flex:1;font-size:12px;color:#4F5B6F}
+  #tour-card button{font:inherit;font-size:13px;border-radius:3px;padding:6px 12px;border:1.5px solid #14213D;background:#fff;color:#14213D;font-weight:700;cursor:pointer}
+  #tour-card button.p{background:#14213D;border-color:#14213D;color:#fff}
+  #tour-card button:focus-visible{outline:3px solid #14213D;outline-offset:2px;box-shadow:0 0 0 5px #FFE14D}
+  #tour-card button.s{border:none;background:none;color:#4F5B6F;text-decoration:underline;padding:6px 4px;font-weight:500}
   @media (prefers-reduced-motion:reduce){#tour-hole{transition:none}}`;
   D.head.appendChild(css);
 
@@ -98,7 +98,7 @@ _JS = r"""
       card.style.top = cy + "px"; card.style.left = cx + "px";
     } else {
       hole.style.display = "none";
-      root.querySelector("#tour-block").style.background = "rgba(10,14,25,.62)";
+      root.querySelector("#tour-block").style.background = "rgba(20,33,61,.7)";
       card.style.top = Math.max(12, (vh - ch) / 2) + "px"; card.style.left = Math.max(12, (vw - cw) / 2) + "px";
     }
     bNext.focus();
