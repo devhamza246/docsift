@@ -253,7 +253,7 @@ def render_guide(slot, interactive: bool = True) -> None:
         slot.empty()
         return
     mode, step = state["guide_mode"], current_step(state)
-    with slot.container(border=True):
+    with slot.container(border=True, key="guide_card" if interactive else "guide_card_live"):
         if mode == "prompt":
             st.markdown(f"**{PROMPT_TITLE}**")
             instruction, why = step_text(0, None)
