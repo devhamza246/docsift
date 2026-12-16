@@ -65,6 +65,18 @@ Put real documents in `evals/dataset/real/` (git-ignored, never committed): `<id
 and `manifest.json` in the same format as the synthetic one (the runner sets `source: "real"`; `scanned` is optional).
 The runner and report pick them up automatically; the report's "Real" column reads `n/a` until they exist.
 
+How to add them (10-15 documents, at least 5 per type you want a per-type figure for):
+
+1. `mkdir evals/dataset/real && cp evals/real_template/manifest.json evals/dataset/real/`, then add one manifest entry
+   and one truth JSON per PDF (see `evals/real_template/` for the format; ids must be unique, type is `invoice`, `receipt` or `agreement`).
+2. Anonymise first: replace or black out personal names, addresses, account and card numbers. Keep layout, amounts and dates realistic.
+   Label truth by hand from the document itself, never from model output. Leave a field out when the document does not state it.
+3. `make eval-real-check` validates the folder (no model calls).
+4. `make eval-real` runs only the real documents live (needs `ANTHROPIC_API_KEY`, spends money, writes `results/live.partial.json`).
+   Real documents have no recordings, so they cannot be replayed until a live run has recorded them; recordings are in `evals/recordings/`
+   and contain document text, so do not commit them for private documents.
+5. `make eval-report` shows the Real column next to the Synthetic one.
+
 ## Corrections export
 
 `python -m app.cli export-corrections` (see the README for the demo-stack command) writes JSON lines, not manifest

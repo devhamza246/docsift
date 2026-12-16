@@ -1,6 +1,6 @@
 COMPOSE_DEV = docker compose -p docsift-dev -f docker-compose.dev.yml
 
-.PHONY: dev-db down up down-demo test eval eval-replay eval-live eval-report
+.PHONY: eval-real-check eval-real dev-db down up down-demo test eval eval-replay eval-live eval-report
 dev-db:
 	$(COMPOSE_DEV) up -d --wait
 down:
@@ -14,6 +14,13 @@ eval-replay: dev-db
 # SPENDS REAL MONEY (Anthropic API, capped by --max-usd, default 3.00). Needs ANTHROPIC_API_KEY. Refreshes evals/recordings.
 eval-live: dev-db
 	$(EVAL) evals.run --mode live
+# Validates evals/dataset/real/ (manifest, files, truth formats). No model calls.
+eval-real-check:
+	$(EVAL) evals.check_real
+# SPENDS REAL MONEY. Live run over real documents only; writes evals/results/live.partial.json.
+eval-real: eval-real-check dev-db
+	$(EVAL) evals.run --mode live --source real
+
 eval-report:
 	$(EVAL) evals.report --md ../evals/results/report.md
 eval: eval-replay

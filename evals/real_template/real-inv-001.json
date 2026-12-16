@@ -1,0 +1,14 @@
+{
+  "vendor": "Example Supplies Ltd",
+  "customer": "Example Customer",
+  "invoice_number": "A-1042",
+  "issue_date": "2026-01-15",
+  "due_date": "2026-02-14",
+  "currency": "USD",
+  "line_items": [
+    {"description": "Widget", "quantity": 2, "unit_price": "10.00", "amount": "20.00"}
+  ],
+  "subtotal": "20.00",
+  "tax": "1.60",
+  "total": "21.60"
+}
