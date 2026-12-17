@@ -24,7 +24,8 @@ CSS = """
   --muted:#4F5B6F; --rule:#BFC8D0;
 }
 html, body, .stApp{ background:var(--desk); }
-[data-testid="stHeader"]{ background:transparent; }
+[data-testid="stHeader"]{background:var(--desk);}
+@media (max-width:1024px),(pointer:coarse){html .stApp button[data-testid^="stBaseButton"],html .stApp button[role="tab"],html .stApp button[data-testid="stExpandSidebarButton"],html .stApp button[data-testid="stMainMenuButton"]{min-height:44px;min-width:44px;}}
 [data-testid="stMainBlockContainer"]{ max-width:1120px; padding:1.25rem 1.5rem 4rem; }
 *:focus-visible{ outline:3px solid var(--ink)!important; outline-offset:2px; box-shadow:0 0 0 5px var(--mark)!important; }
 @media (prefers-reduced-motion:no-preference){ html{ scroll-behavior:smooth; } }
