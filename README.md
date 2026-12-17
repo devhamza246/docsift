@@ -244,3 +244,9 @@ queue UI over the Cloudflare tunnel and nginx WebSocket path).
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+---
+
+More on how Docsift was designed and what it does: [Docsift project write-up on hamzacodes.dev](https://hamzacodes.dev/projects/docsift).
+
+Built by Hamza Hameed, Python backend & AI engineer in Lahore - [hamzacodes.dev](https://hamzacodes.dev)
