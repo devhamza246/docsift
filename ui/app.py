@@ -86,6 +86,8 @@ def wait_for(doc_id: str) -> dict | None:
     """Poll every POLL_EVERY s up to POLL_MAX s; returns the document once terminal, else None.
 
     Up to 3 consecutive transient errors are tolerated; the start time survives reruns."""
+    scan = st.empty()
+    scan.html(style.scan_html("Reading the document"))
     bar = st.progress(0.0, text="Processing...")
     start = st.session_state.setdefault("poll_started", time.monotonic())
     failures = 0
@@ -97,14 +99,17 @@ def wait_for(doc_id: str) -> dict | None:
             failures += 1
             if failures >= 3:
                 bar.empty()
+                scan.empty()
                 raise
             doc = None
         if doc is not None and doc["status"] in views.TERMINAL:
             bar.empty()
+            scan.empty()
             return doc
         elapsed = time.monotonic() - start
         if elapsed >= views.POLL_MAX:
             bar.empty()
+            scan.empty()
             return None
         label = views.STATUS_LABEL.get(doc["status"], "Processing") if doc else "Retrying"
         bar.progress(min(elapsed / views.POLL_MAX, 1.0), text=f"Processing ({label})...")

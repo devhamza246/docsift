@@ -133,6 +133,58 @@ table.ds-fields{ width:100%; border-collapse:collapse; font-size:.95rem; }
   .ds-fields tr.ds-review{ box-shadow:inset 6px 0 0 var(--stamp); }
   .st-key-masthead{ padding:1.1rem 1rem; }
 }
+
+/* Document scan: shown while a document is processed. The marker sweeps down the sheet like a proofing pass. */
+.ds-scan{ display:flex; align-items:center; gap:1rem; margin:.5rem 0 .75rem; color:var(--ink); }
+.ds-scan-sheet{ position:relative; display:block; flex:none; width:2.9rem; height:3.6rem; background:var(--sheet); border:1.5px solid var(--ink); border-radius:2px; overflow:hidden; padding:.5rem .45rem; box-sizing:border-box; }
+.ds-scan-sheet i{ display:block; height:.2rem; background:var(--ink); opacity:.55; margin-bottom:.38rem; }
+.ds-scan-sheet i:nth-child(2){ width:70%; } .ds-scan-sheet i:nth-child(3){ width:85%; } .ds-scan-sheet i:nth-child(4){ width:50%; }
+.ds-scan-sheet b{ position:absolute; left:0; right:0; top:0; height:.9rem; background:var(--mark); opacity:.8; mix-blend-mode:multiply; transform:translateY(1.2rem); }
+.ds-scan-label{ font-weight:700; font-size:1.02rem; }
+.ds-scan-label em{ font-style:normal; }
+
+/* Motion. Everything below sits inside the no-preference gate, so visitors who ask for reduced motion get a
+   still page. Only transform and opacity move (no layout shift); colour changes are paint-only. */
+@media (prefers-reduced-motion:no-preference){
+  :root{ --ease:cubic-bezier(.22,1,.36,1); }
+  @keyframes ds-rise{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+  @keyframes ds-pop{ from{ opacity:0; transform:scale(.6) rotate(-12deg); } to{ opacity:1; transform:none; } }
+  @keyframes ds-stamp{ 0%{ opacity:0; transform:rotate(-1.6deg) scale(1.8); } 55%{ opacity:1; transform:rotate(-1.6deg) scale(.95); } 100%{ opacity:1; transform:rotate(-1.6deg) scale(1); } }
+  @keyframes ds-grow{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+  @keyframes ds-shake{ 0%,100%{ transform:none; } 20%{ transform:translateX(-4px); } 45%{ transform:translateX(4px); } 70%{ transform:translateX(-2px); } }
+  @keyframes ds-sweep{ 0%{ transform:translateY(-1rem); } 100%{ transform:translateY(3.7rem); } }
+  @keyframes ds-dot{ 0%,80%,100%{ opacity:.2; } 40%{ opacity:1; } }
+
+  /* Arrival */
+  .st-key-masthead{ animation:ds-rise .5s var(--ease) both; }
+  .ds-brand h1::before{ animation:ds-pop .6s var(--ease) .15s both; }
+  [role="tabpanel"]:not([hidden]){ animation:ds-rise .35s var(--ease) both; }
+  [data-testid="stAlert"]{ animation:ds-rise .35s var(--ease) both; }
+  [data-testid="stAlert"]:has([data-testid="stAlertContentError"]){ animation:ds-rise .35s var(--ease) both, ds-shake .4s ease-out .3s; }
+  [class*="st-key-guide_card"]{ animation:ds-rise .4s var(--ease) both; }
+  [class*="st-key-sheet_"]{ animation:ds-rise .4s var(--ease) both; }
+
+  /* Result: the stamp lands, rows file in one by one, confidence meters fill */
+  .ds-stamp{ animation:ds-stamp .5s var(--ease) .05s both; }
+  .ds-fields tbody tr{ animation:ds-rise .4s var(--ease) calc(var(--i,0) * 60ms + 150ms) both; }
+  .ds-meter i{ transform-origin:left center; animation:ds-grow .7s var(--ease) calc(var(--i,0) * 60ms + 350ms) both; }
+  .ds-flag{ animation:ds-pop .35s var(--ease) calc(var(--i,0) * 60ms + 700ms) both; }
+
+  /* Processing */
+  .ds-scan-sheet b{ animation:ds-sweep 1.5s ease-in-out infinite; }
+  .ds-scan-label em{ animation:ds-dot 1.2s ease-in-out infinite; }
+  .ds-scan-label em:nth-child(2){ animation-delay:.2s; } .ds-scan-label em:nth-child(3){ animation-delay:.4s; }
+
+  /* Press feedback */
+  .stButton>button, .stDownloadButton>button, [data-testid="stLinkButton"] a, [data-testid="stRadioOption"], [data-testid="stFileUploaderDropzone"]{
+    transition:transform .15s var(--ease), background-color .15s ease, color .15s ease, border-color .15s ease; }
+  .stButton>button:active, .stDownloadButton>button:active, [data-testid="stLinkButton"] a:active, [data-testid="stRadioOption"]:active{ transform:scale(.97); }
+  @media (hover:hover){
+    .stButton>button:not(:disabled):hover, [data-testid="stLinkButton"] a:hover, [data-testid="stRadioOption"]:hover{ transform:translateY(-1px); }
+  }
+  [data-testid="stRadioOption"][data-selected="true"]{ animation:ds-pop .25s var(--ease) both; }
+  [data-testid="stTab"] p{ transition:color .15s ease; }
+}
 """
 
 
@@ -148,3 +200,13 @@ def masthead_brand() -> str:
 def stamp(label: str, tone: str) -> str:
     from html import escape
     return f'<span class="ds-stamp ds-s-{escape(tone)}">{escape(label)}</span>'
+
+
+def scan_html(label: str) -> str:
+    """The processing indicator: a small sheet with the marker sweeping over it. Decorative, so hidden from screen readers
+    (the progress bar beside it carries the accessible text)."""
+    from html import escape
+    return (
+        '<div class="ds-scan" aria-hidden="true"><span class="ds-scan-sheet"><i></i><i></i><i></i><i></i><b></b></span>'
+        f'<span class="ds-scan-label">{escape(label)}<em>.</em><em>.</em><em>.</em></span></div>'
+    )
