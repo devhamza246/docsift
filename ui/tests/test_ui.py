@@ -456,3 +456,32 @@ def test_tour_is_injected_with_4_to_7_steps_and_a_started_guard(app_test):
     src = next(i.proto.srcdoc for i in at.get("iframe") if "tour-root" in i.proto.srcdoc)
     cfg = _json.loads(src.split("const cfg = ")[1].split(";\n")[0])
     assert cfg["id"] == "docsift" and 4 <= len(cfg["steps"]) <= 7 and cfg["guard"] == ".st-key-result"
+
+
+def test_favicon_is_the_header_logo_mark_and_all_icon_files_exist():
+    import struct
+    from pathlib import Path
+
+    import style
+
+    icons = Path(__file__).resolve().parents[1] / "static" / "icons"
+    assert (icons / "favicon.svg").read_text().strip() == style.FAVICON_SVG
+    mark_body = style.MARK_SVG.split(">", 1)[1].rsplit("</svg>", 1)[0]
+    assert mark_body in style.FAVICON_SVG  # same drawing as the header logo, on the masthead navy
+    for name, size in (("favicon-16.png", 16), ("favicon-32.png", 32), ("favicon-64.png", 64), ("apple-touch-icon.png", 180)):
+        data = (icons / name).read_bytes()
+        assert data[:8] == b"\x89PNG\r\n\x1a\n"
+        assert struct.unpack(">II", data[16:24]) == (size, size), name
+    for _rel, _type, _sizes, href in style.ICON_LINKS:
+        assert (icons.parent / href.removeprefix("app/static/")).is_file(), href
+
+
+def test_app_sets_page_icon_and_injects_the_icon_links(app_test):
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1].joinpath("app.py").read_text()
+    assert "page_icon=" in src
+    at = app_test().run()
+    assert not at.exception
+    injected = [i.proto.srcdoc for i in at.get("iframe") if "apple-touch-icon" in i.proto.srcdoc]
+    assert injected and "favicon.svg" in injected[0]

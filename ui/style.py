@@ -15,6 +15,22 @@ MARK_SVG = (
     "<path d='M20 3v7h7' fill='none' stroke='#14213D' stroke-width='1.6'/></svg>"
 )
 
+# Browser tab / home-screen icon: the same mark as the header logo, on the masthead's navy so it reads on light tabs.
+FAVICON_SVG = (
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>"
+    "<rect width='32' height='32' rx='7' fill='#14213D'/>"
+    "<g transform='translate(2.8 3.2) scale(.8)'>" + MARK_SVG.split(">", 1)[1].rsplit("</svg>", 1)[0] + "</g></svg>"
+)
+
+# (rel, type, sizes, href): the files live in ui/static/icons and are served at /app/static (see .streamlit/config.toml).
+ICON_LINKS = [
+    ("icon", "image/svg+xml", "any", "app/static/icons/favicon.svg"),
+    ("icon", "image/png", "32x32", "app/static/icons/favicon-32.png"),
+    ("icon", "image/png", "16x16", "app/static/icons/favicon-16.png"),
+    ("apple-touch-icon", "image/png", "180x180", "app/static/icons/apple-touch-icon.png"),
+]
+PAGE_ICON_PNG = "static/icons/favicon-64.png"  # first-paint icon from Streamlit itself; the links above take over
+
 TAGLINE = "Document backlogs in, database rows out, with the quote and the accuracy behind every value."
 
 CSS = """
@@ -214,3 +230,18 @@ def scan_html(label: str) -> str:
         '<div class="ds-scan" aria-hidden="true"><span class="ds-scan-sheet"><i></i><i></i><i></i><i></i><b></b></span>'
         f'<span class="ds-scan-label">{escape(label)}<em>.</em><em>.</em><em>.</em></span></div>'
     )
+
+
+def inject_icons() -> None:
+    """Replace Streamlit's default tab icon with the logo mark (svg, png sizes, apple-touch). Runs in the visitor's browser."""
+    import json
+
+    import streamlit.components.v1 as components
+
+    js = (
+        "<script>(function(){try{var D=window.parent.document;"
+        "D.querySelectorAll('link[rel~=icon],link[rel=apple-touch-icon]').forEach(function(e){e.remove()});"
+        "JSON.parse(%s).forEach(function(l){var e=D.createElement('link');e.rel=l[0];e.type=l[1];e.sizes=l[2];"
+        "e.href='/'+l[3];D.head.appendChild(e)})}catch(e){}})();</script>"
+    ) % json.dumps(json.dumps(ICON_LINKS))
+    components.html(js, height=0)
