@@ -377,3 +377,32 @@ def test_fields_table_html_escapes_and_marks_evidence():
     out = views.fields_table_html(rows)
     assert "<b>" not in out and "<mark>A&lt;b&gt;</mark>" in out
     assert 'class="ds-review"' in out and "0.30" in out
+
+
+def test_field_rows_carry_stagger_index_for_row_entrance():
+    rows = views.field_rows({"a": {"value": "1", "confidence": 0.9}, "b": {"value": "2", "confidence": 0.4}})
+    out = views.fields_table_html(rows)
+    assert 'style="--i:0"' in out and 'style="--i:1"' in out
+
+
+def test_stagger_index_is_capped_so_long_tables_do_not_wait():
+    rows = views.field_rows({f"f{n}": {"value": str(n), "confidence": 0.9} for n in range(40)})
+    out = views.fields_table_html(rows)
+    assert f'style="--i:{views.STAGGER_MAX}"' in out and f'style="--i:{views.STAGGER_MAX + 1}"' not in out
+
+
+def test_all_motion_is_gated_behind_no_preference():
+    import style
+
+    css = style.CSS
+    gate = css.index("@media (prefers-reduced-motion:no-preference){")
+    assert css.count("@keyframes") > 0
+    assert css.index("@keyframes") > gate  # no animation exists outside the gate
+    assert "transition" not in css[:gate].replace("transition:none", "")
+
+
+def test_scan_html_is_static_and_hidden_from_screen_readers():
+    import style
+
+    out = style.scan_html("Reading the document")
+    assert 'aria-hidden="true"' in out and "ds-scan" in out and "Reading the document" in out

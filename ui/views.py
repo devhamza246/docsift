@@ -18,6 +18,7 @@ STATUS_COLOR = {
     "processing": "blue", "unsupported": "red", "failed": "red",
 }
 MAX_PAGES = 5
+STAGGER_MAX = 8  # row-entrance delay stops growing after this many rows
 PAGE_CACHE_DOCS = 5
 POLL_EVERY, POLL_MAX = 2, 120
 DPI = 60
@@ -180,7 +181,7 @@ def fields_table_html(rows: list[dict]) -> str:
         '<div class="ds-sheet" role="region" aria-label="Extracted fields" tabindex="0"><table class="ds-fields">',
         "<thead><tr><th>Field</th><th>Value</th><th>Confidence</th><th>Evidence</th></tr></thead><tbody>",
     ]
-    for r in rows:
+    for n, r in enumerate(rows):
         conf = r.get("_conf")
         ok = isinstance(conf, (int, float)) and not isinstance(conf, bool)
         pct = round(max(0.0, min(float(conf), 1.0)) * 100) if ok else 0
@@ -192,7 +193,7 @@ def fields_table_html(rows: list[dict]) -> str:
             f'<span class="ds-num">{html.escape(r["Confidence"]) or "n/a"}</span>'
         )
         out.append(
-            f'<tr class="{"ds-review" if r.get("Review") else ""}">'
+            f'<tr class="{"ds-review" if r.get("Review") else ""}" style="--i:{min(n, STAGGER_MAX)}">'
             f'<th scope="row" data-label="Field">{html.escape(r["Field"])}</th>'
             f'<td data-label="Value" class="ds-val">{html.escape(r["Value"])}</td>'
             f'<td data-label="Confidence"><span class="ds-conf">{meter}</span>{review}</td>'

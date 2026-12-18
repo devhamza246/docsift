@@ -44,6 +44,8 @@ _JS = r"""
   #tour-card button.p{background:#14213D;border-color:#14213D;color:#fff}
   #tour-card button:focus-visible{outline:3px solid #14213D;outline-offset:2px;box-shadow:0 0 0 5px #FFE14D}
   #tour-card button.s{border:none;background:none;color:#4F5B6F;text-decoration:underline;padding:6px 4px;font-weight:500}
+  @keyframes tour-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:no-preference){#tour-card{animation:tour-in .3s cubic-bezier(.22,1,.36,1) both}}
   @media (prefers-reduced-motion:reduce){#tour-hole{transition:none}}`;
   D.head.appendChild(css);
 
