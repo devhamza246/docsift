@@ -196,12 +196,32 @@ def test_field_rows_and_line_items():
     assert views.line_item_rows(f) == [{"description": "Pen", "amount": "1.00"}]
 
 
-def test_history_tab_lists_documents(app_test, stub):
-    stub.set("GET", "/documents", json=[{"id": DOC_ID, "original_name": "inv.png", "type": "invoice",
-                                         "status": "saved", "created_at": "2026-11-18T10:00:00", "total_cost_usd": "0.010000"}])
+def test_no_history_tab_and_documents_list_not_fetched(app_test, stub):
     at = app_test().run()
     assert not at.exception
-    assert any(len(df.value) == 1 for df in at.dataframe)
+    assert [t.label for t in at.tabs] == ["Upload", "Review queue"]
+    assert not any(r.url.path == "/documents" and r.method == "GET" for r in stub.requests)
+
+
+def test_fresh_result_scrolls_into_view_but_a_reload_does_not(app_test, stub):
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved"))
+    at = app_test()
+    at.session_state["doc_id"] = DOC_ID
+    at.run()
+    assert not any("ds-result" in str(i.proto) for i in at.get("iframe"))  # plain rerun: no scroll
+    at.session_state["pending_poll"] = True
+    at.run()
+    assert any("ds-result" in str(i.proto) for i in at.get("iframe"))
+
+
+def test_scroll_script_respects_reduced_motion_and_does_not_steal_focus():
+    import scroll
+
+    js = scroll.SCRIPT
+    assert "prefers-reduced-motion: reduce" in js
+    assert "preventScroll" in js
+    assert "innerHeight" in js  # skipped when the result is already on screen
+    assert "wheel" in js  # a visitor who scrolls themselves wins
 
 
 def test_error_mapping(stub):
@@ -408,7 +428,7 @@ def test_content_clears_the_opaque_header_and_guide_buttons_sit_together():
     css = style.CSS
     # The header is opaque and 3.75rem tall: content must start below it or the masthead title is cut off.
     pad = re.search(r'\[data-testid="stMainBlockContainer"\]\{[^}]*padding:([\d.]+)rem', css)
-    assert pad and float(pad.group(1)) >= 5
+    assert pad and 3.75 < float(pad.group(1)) <= 4.75  # clears the header with a small gap, not a big one
     # Start / No thanks must not be spread across fixed-width columns.
     assert re.search(r'st-key-guide_card[^{]*\[data-testid="stHorizontalBlock"\]\{[^}]*justify-content:flex-start', css)
 

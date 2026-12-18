@@ -1,4 +1,4 @@
-"""Docsift demo UI: upload, review queue, history. Layout only; rules live in the API."""
+"""Docsift demo UI: upload and review queue. Layout only; rules live in the API."""
 
 import sys
 import time
@@ -13,6 +13,7 @@ import streamlit as st  # noqa: E402
 
 import api  # noqa: E402
 import guide  # noqa: E402
+import scroll  # noqa: E402
 import style  # noqa: E402
 from tour import run_tour, tour_button  # noqa: E402
 import views  # noqa: E402
@@ -159,6 +160,7 @@ def upload_tab(slot) -> None:
         submit_upload(f.name, f.getvalue(), f.type)
     doc_id = st.session_state.get("doc_id")
     if doc_id:
+        fresh = False
         try:
             if st.session_state.get("pending_poll"):
                 guide.render_guide(slot, interactive=False)
@@ -166,9 +168,11 @@ def upload_tab(slot) -> None:
                 st.session_state.pop("pending_poll", None)
                 st.session_state.pop("poll_started", None)
                 if doc is None:
-                    st.info("Still processing. Check the History tab in a moment.")
+                    st.info("Still processing. Press the button to check again in a moment.")
+                    st.button("Check again", key="check_again")
                     return
                 record_result(doc)
+                fresh = True
             else:
                 doc = api.get_document(doc_id)
         except api.ApiError as e:
@@ -176,7 +180,10 @@ def upload_tab(slot) -> None:
             st.session_state.pop("poll_started", None)
             show_error(e)
             return
-        show_result(doc)
+        with st.container(key="result"):
+            show_result(doc)
+        if fresh:
+            scroll.scroll_to_result()
 
 
 def review_tab() -> None:
@@ -243,27 +250,6 @@ def review_item(it: dict) -> None:
             st.rerun()
 
 
-def history_tab() -> None:
-    if st.button("Refresh", key="history_refresh"):
-        st.rerun()
-    try:
-        docs = api.list_documents()
-    except api.ApiError as e:
-        show_error(e)
-        return
-    if not docs:
-        st.info("No documents yet.")
-        return
-    st.dataframe(pd.DataFrame(views.history_rows(docs)), hide_index=True, width="stretch")
-    labels = {d["id"]: views.safe_md(f"{d.get('original_name') or ''} ({d.get('created_at', '')})") for d in docs}
-    pick = st.selectbox("View a document", [None, *labels], format_func=lambda i: "Select..." if i is None else labels[i])
-    if pick:
-        try:
-            show_result(api.get_document(pick))
-        except api.ApiError as e:
-            show_error(e)
-
-
 def main() -> None:
     st.set_page_config(page_title="Docsift", layout="wide")
     style.inject()
@@ -274,13 +260,11 @@ def main() -> None:
             tour_button("Take the tour")
         btn.button("Guide", key="guide_open", help="Guided walkthrough", on_click=guide.restart, args=(st.session_state,))
     slot = st.empty()
-    up, rev, hist = st.tabs(["Upload", "Review queue", "History"])
+    up, rev = st.tabs(["Upload", "Review queue"])
     with up:
         upload_tab(slot)
     with rev:
         review_tab()
-    with hist:
-        history_tab()
     guide.render_guide(slot)  # last, so events recorded during this run are reflected
 
 main()
@@ -296,6 +280,4 @@ run_tour("docsift", [
      "body": "PDF, PNG or JPG. Uploads are visible to other visitors and wiped periodically, so avoid anything sensitive."},
     {"sel": '[role="tab"]', "text": "Review queue", "title": "3. People handle the doubtful fields",
      "body": "When a value is not confident enough, the document waits here for a person to check and correct it instead of silently entering bad data."},
-    {"sel": '[role="tab"]', "text": "History", "title": "4. Everything is kept",
-     "body": "Every document you processed, with its status and the extracted values."},
 ])

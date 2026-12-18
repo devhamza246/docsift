@@ -224,7 +224,7 @@ def step_text(step: int, result: dict | None) -> tuple[str, str]:
             "The system prefers sending a field to review over saving a wrong value.",
         )
     return (
-        "Open the History tab to see every recent document with its cost. "
+        "Each result shows its cost and latency. "
         f"Measured on 40 synthetic documents: {MEASURED_ACCURACY} scalar-field accuracy after one tuning round "
         "(see the README for the caveats).",
         "Accuracy is measured on a labelled test set, not claimed.",

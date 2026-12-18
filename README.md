@@ -208,8 +208,8 @@ cp .env.example .env                  # for deploy.sh (read by compose from the 
 curl -s http://127.0.0.1:8790/health
 ```
 
-Open <http://127.0.0.1:8791>, upload a file from `evals/dataset/` (for example `inv-001.pdf`), and watch it appear in
-History or the Review queue. Export corrections after reviewing (inside the demo stack, where the data lives):
+Open <http://127.0.0.1:8791>, upload a file from `evals/dataset/` (for example `inv-001.pdf`), and watch the result appear
+(or land in the Review queue). Export corrections after reviewing (inside the demo stack, where the data lives):
 
 ```bash
 docker compose -p docsift-demo exec worker python -m app.cli export-corrections --out /tmp/corrections.jsonl

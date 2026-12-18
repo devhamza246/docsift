@@ -25,7 +25,7 @@ The guided walkthrough and the one-click samples make the first 30 seconds self-
 | Time | Show | Say |
 |---|---|---|
 | 0:00-0:10 | The UI, Upload tab, privacy notice visible. | "Docsift turns a pile of PDFs into database rows, and tells you which rows it does not trust." |
-| 0:10-0:35 | Upload `inv-001.pdf`. Open History and wait for `saved`. Open the document: fields, confidence and the quote for each. | "A clean invoice. Every field has a confidence and the exact quote it came from. This one cleared the threshold, so it was saved without a person touching it." |
+| 0:10-0:35 | Upload `inv-001.pdf`. Wait for `saved`; the result scrolls into view: fields, confidence and the quote for each. | "A clean invoice. Every field has a confidence and the exact quote it came from. This one cleared the threshold, so it was saved without a person touching it." |
 | 0:35-1:05 | Upload `rcpt-005.pdf` (scan). When it finishes, open the Review queue tab. | "A scanned receipt. Scans go straight to the stronger vision model and are held to a stricter bar, so more of them need a look. This field is below the threshold, and it is shown next to the page." |
 | 1:05-1:25 | Correct one field in the review queue, click Save. Show it leave the queue. | "I fix the value and save. The correction is stored, not thrown away." |
 | 1:25-1:40 | Terminal: `docker compose -p docsift-demo exec worker python -m app.cli export-corrections --out /tmp/corrections.jsonl`, then show the first record of the file. | "Corrected documents export as candidate labels: what I fixed is marked as truth, everything else as unverified until someone checks it." |
