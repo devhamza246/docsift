@@ -31,11 +31,12 @@ def test_clamp_and_back_next_edges():
     assert st["guide_step"] == guide.N - 2
 
 
-def test_first_visit_is_prompt_and_start_goes_to_step_2():
+def test_first_visit_shows_no_inline_guide_and_restart_opens_step_1():
     st = {}
-    assert guide.should_show(st) and st["guide_mode"] == "prompt"
-    guide.start(st)
-    assert st["guide_mode"] == "active" and st["guide_step"] == 1
+    assert not guide.should_show(st) and st["guide_mode"] == "dismissed"
+    assert not hasattr(guide, "start") and not hasattr(guide, "PROMPT_TITLE")
+    guide.restart(st)
+    assert st["guide_mode"] == "active" and st["guide_step"] == 0
 
 
 def test_event_advances_only_when_matching_current_step():
@@ -62,12 +63,12 @@ def test_events_never_move_backwards_or_past_end():
     assert guide.auto_advance(set(), 1) == 1
 
 
-def test_start_clears_events_recorded_before():
+def test_restart_clears_events_recorded_before():
     st = {}
     guide.record_event(st, guide.SUBMITTED)
     guide.record_event(st, guide.RESULT_SHOWN)
-    guide.start(st)
-    assert st["guide_events"] == set() and st["guide_step"] == 1
+    guide.restart(st)
+    assert st["guide_events"] == set() and st["guide_step"] == 0
 
 
 def test_events_not_advancing_when_guide_dismissed():
@@ -157,16 +158,25 @@ def poll_fast(monkeypatch, stub):
     stub.set("POST", "/documents", status=202, json={"id": DOC_ID})
 
 
-def test_first_visit_shows_prompt(app_test):
+def open_at_step_2(at):
+    btn(at, "guide_open").click().run()
+    btn(at, "guide_next").click().run()
+
+
+def test_first_visit_has_no_inline_prompt_card_but_keeps_the_privacy_notice(app_test):
     at = fresh(app_test)
     assert not at.exception
-    assert any(guide.PROMPT_TITLE in m.value for m in at.markdown)
-    assert btn(at, "guide_start") and btn(at, "guide_nothanks") and btn(at, "guide_open")
+    assert step_line(at) == "" and not any("New here?" in m.value for m in at.markdown)
+    assert not [b for b in at.button if b.key in ("guide_start", "guide_nothanks")]
+    assert btn(at, "guide_open") and btn(at, "tour_btn")
+    t = texts(at)
+    assert "visible to other visitors" in t and "wiped periodically" in t and "third-party model API" in t
+    assert "sensitive or real personal documents" in t
 
 
-def test_start_leads_to_step_2(app_test):
+def test_guide_button_opens_it_and_next_leads_to_step_2(app_test):
     at = fresh(app_test)
-    btn(at, "guide_start").click().run()
+    open_at_step_2(at)
     assert "step 2 of 6" in step_line(at)
     assert "Use this sample" in texts(at)
 
@@ -175,7 +185,7 @@ def test_sample_submit_to_saved_result_advances_to_step_4(app_test, stub, monkey
     poll_fast(monkeypatch, stub)
     stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extraction={"fields": {}, "issues": []}))
     at = fresh(app_test)
-    btn(at, "guide_start").click().run()
+    open_at_step_2(at)
     btn(at, "use_sample").click().run()
     assert not at.exception
     post = [r for r in stub.requests if r.method == "POST"][0]
@@ -202,7 +212,7 @@ def test_needs_review_gives_step5_instruction_and_save_completes(app_test, stub,
     stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
     stub.set("POST", "/review/22222222-2222-2222-2222-222222222222", json={"ok": True})
     at = fresh(app_test)
-    btn(at, "guide_start").click().run()
+    open_at_step_2(at)
     btn(at, "use_sample").click().run()
     assert "step 4 of 6" in step_line(at) and "1 field sent to review" in texts(at)
     btn(at, "guide_next").click().run()
@@ -231,23 +241,18 @@ def test_missing_sample_shows_error_not_exception(app_test, monkeypatch):
 
 def test_skip_hides_guide_and_rerun_keeps_it_hidden(app_test):
     at = fresh(app_test)
-    btn(at, "guide_start").click().run()
+    open_at_step_2(at)
     btn(at, "guide_skip").click().run()
-    assert step_line(at) == "" and not any(guide.PROMPT_TITLE in m.value for m in at.markdown)
+    assert step_line(at) == ""
     at.run()
-    assert step_line(at) == "" and not any(guide.PROMPT_TITLE in m.value for m in at.markdown)
-
-
-def test_no_thanks_stays_dismissed(app_test):
-    at = fresh(app_test)
-    btn(at, "guide_nothanks").click().run()
-    at.run()
-    assert not any(guide.PROMPT_TITLE in m.value for m in at.markdown)
+    assert step_line(at) == ""
 
 
 def test_header_button_reopens_at_step_1(app_test):
     at = fresh(app_test)
-    btn(at, "guide_nothanks").click().run()
+    btn(at, "guide_open").click().run()
+    btn(at, "guide_skip").click().run()
+    assert step_line(at) == ""
     btn(at, "guide_open").click().run()
     assert "step 1 of 6" in step_line(at)
 
@@ -256,7 +261,7 @@ def test_receipt_button_preselects_sample(app_test, stub, monkeypatch):
     poll_fast(monkeypatch, stub)
     stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extraction={"fields": {}, "issues": []}))
     at = fresh(app_test)
-    btn(at, "guide_start").click().run()
+    open_at_step_2(at)
     btn(at, "use_sample").click().run()
     btn(at, "guide_next").click().run()
     btn(at, "guide_receipt").click().run()
@@ -294,7 +299,7 @@ def test_tick_only_for_steps_already_passed():
 def test_upload_errors_keep_guide_on_step_2(app_test, stub, code):
     stub.set("POST", "/documents", status=code, json={"detail": "nope"})
     at = fresh(app_test)
-    btn(at, "guide_start").click().run()
+    open_at_step_2(at)
     btn(at, "use_sample").click().run()
     assert not at.exception
     assert "step 2 of 6" in step_line(at)
@@ -309,7 +314,7 @@ def test_failed_and_unsupported_results_advance_to_step_4(app_test, stub, monkey
     poll_fast(monkeypatch, stub)
     stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status=status, extraction=None, status_reason="why"))
     at = fresh(app_test)
-    btn(at, "guide_start").click().run()
+    open_at_step_2(at)
     btn(at, "use_sample").click().run()
     assert not at.exception and "step 4 of 6" in step_line(at)
     assert phrase in texts(at)
@@ -325,7 +330,7 @@ def test_unknown_status_never_echoed_in_guide(app_test, stub, monkeypatch):
     monkeypatch.setattr(views, "POLL_MAX", 0.05)
     stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="weird<b>x</b>"))
     at = fresh(app_test)
-    btn(at, "guide_start").click().run()
+    open_at_step_2(at)
     btn(at, "use_sample").click().run()
     assert not at.exception
     assert "step 3 of 6" in step_line(at) and btn(at, "guide_next")

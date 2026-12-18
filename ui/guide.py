@@ -9,15 +9,15 @@ from dataclasses import dataclass
 MEASURED_ACCURACY = "99.7%"
 SOURCE_URL = "https://github.com/devhamza246/docsift"
 SOURCE_LINK_TEXT = "Source and full results"
-PROMPT_TITLE = "New here? Take the 1-minute guided walkthrough"
 
 # Events recorded by app code.
 SUBMITTED = "sample_or_upload_submitted"
 RESULT_SHOWN = "result_shown"
 REVIEW_SAVED = "review_item_saved"
 
-# mode: "prompt" (first visit), "active", "dismissed", "done"
-MODES = ("prompt", "active", "dismissed", "done")
+# mode: "dismissed" (the default: nothing shown until the header Guide button), "active", "done".
+# First-time visitors get the popup tour (tour.py); this inline walkthrough only opens from the Guide button.
+MODES = ("dismissed", "active", "done")
 
 WHAT_IT_DOES = (
     "Docsift turns messy documents (invoices, receipts, service agreements) into validated database rows. "
@@ -73,7 +73,7 @@ def auto_advance(events, step: int) -> int:
 # State machine ----------------------------------------------------------------------------------
 
 def init(state) -> None:
-    state.setdefault("guide_mode", "prompt")
+    state.setdefault("guide_mode", "dismissed")
     state.setdefault("guide_step", 0)
     state.setdefault("guide_events", set())
     state.setdefault("guide_max", 0)  # furthest step reached; ticks show only for steps already passed
@@ -94,11 +94,6 @@ def _reset(state, step: int) -> None:
     state["guide_max"] = 0
     _set_step(state, step)
     state["guide_events"] = set()  # earlier events must not complete later steps
-
-
-def start(state) -> None:
-    """Start from the first-visit prompt: step 1 (welcome) was just read, so begin at step 2."""
-    _reset(state, 1)
 
 
 def restart(state) -> None:
@@ -152,7 +147,7 @@ def record_result(state, status: str, review_count: int, cost, latency_ms) -> No
 
 def should_show(state) -> bool:
     init(state)
-    return state["guide_mode"] in ("prompt", "active")
+    return state["guide_mode"] == "active"
 
 
 # Step content -----------------------------------------------------------------------------------
@@ -252,17 +247,8 @@ def render_guide(slot, interactive: bool = True) -> None:
     if not should_show(state):
         slot.empty()
         return
-    mode, step = state["guide_mode"], current_step(state)
+    step = current_step(state)
     with slot.container(border=True, key="guide_card" if interactive else "guide_card_live"):
-        if mode == "prompt":
-            st.markdown(f"**{PROMPT_TITLE}**")
-            instruction, why = step_text(0, None)
-            st.write(instruction)
-            if interactive:
-                a, b, _ = st.columns([1, 1, 4])
-                a.button("Start", key="guide_start", type="primary", on_click=start, args=(state,))
-                b.button("No thanks", key="guide_nothanks", on_click=skip, args=(state,))
-            return
         st.caption(f"Guided walkthrough: step {step + 1} of {N}")
         st.progress((step + 1) / N)
         st.markdown(f"**{STEPS[step].title}**")
