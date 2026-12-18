@@ -180,7 +180,7 @@ Corrections are deleted too: export them first (`export-corrections --out /tmp/c
 `docker compose -p docsift-demo cp worker:/tmp/corrections.jsonl .`), or set `CORRECTIONS_ARCHIVE_PATH` in
 `deploy.env` to a file on a mounted volume so every reset appends them there first. The scheduled reset runs on the
 clock (minute 0, every `DEMO_RESET_INTERVAL_H` hours when that divides 24), so restarts do not postpone it.
-`STALE_AFTER_MIN` (default 30) is how long a queued or processing document may sit before the sweeper fails it.
+`STALE_AFTER_MIN` (default 30) is how long a queued or processing document may sit before the sweeper fails it. `RETENTION_MINUTES` (default 30) is how long a finished document (and its file) is kept; a purge runs every 5 minutes, spares documents waiting for review, and appends corrections to `CORRECTIONS_ARCHIVE_PATH` first when set. `0` disables it.
 
 **When the cap trips:** `/status` returns `"status":"demo_paused"`, the UI shows the paused banner, and new uploads
 get HTTP 503 `demo_paused` until the next UTC midnight (`resets_at`). Nothing needs doing. To resume sooner, raise

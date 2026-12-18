@@ -199,26 +199,6 @@ def create_app() -> FastAPI:
             raise HTTPException(503, "Could not queue the document.") from None
         return {"id": str(doc_id)}
 
-    def _totals(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, Decimal]:
-        if not ids:
-            return {}
-        rows = session.execute(
-            select(Usage.document_id, func.sum(Usage.cost_usd)).where(Usage.document_id.in_(ids)).group_by(Usage.document_id)
-        )
-        return {i: c for i, c in rows}
-
-    @app.get("/documents")
-    def list_documents(session: Session = Depends(get_session)):
-        docs = session.scalars(select(Document).order_by(Document.created_at.desc()).limit(50)).all()
-        totals = _totals(session, [d.id for d in docs])
-        return [
-            {
-                "id": str(d.id), "original_name": d.original_name, "type": d.type, "status": d.status,
-                "created_at": d.created_at.isoformat(), "total_cost_usd": _money(totals.get(d.id)),
-            }
-            for d in docs
-        ]
-
     def _get_doc(session: Session, raw: str) -> Document:
         doc = session.get(Document, _parse_uuid(raw))
         if doc is None:
@@ -329,6 +309,7 @@ def create_app() -> FastAPI:
         )
         if open_left == 0 and doc.status == "needs_review":
             doc.status = "reviewed"
+            doc.status_changed_at = datetime.now(UTC)  # starts the retention clock
         session.commit()
         return {"id": str(item.id), "status": "done", "document_status": doc.status}
 
