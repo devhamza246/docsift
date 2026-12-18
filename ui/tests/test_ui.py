@@ -447,3 +447,12 @@ def test_expired_result_shows_a_friendly_message(app_test, stub):
     assert not at.exception
     assert any("expired" in i.value for i in at.info)
     assert "doc_id" not in at.session_state
+
+
+def test_tour_is_injected_with_4_to_7_steps_and_a_started_guard(app_test):
+    import json as _json
+
+    at = app_test().run()
+    src = next(i.proto.srcdoc for i in at.get("iframe") if "tour-root" in i.proto.srcdoc)
+    cfg = _json.loads(src.split("const cfg = ")[1].split(";\n")[0])
+    assert cfg["id"] == "docsift" and 4 <= len(cfg["steps"]) <= 7 and cfg["guard"] == ".st-key-result"

@@ -263,7 +263,7 @@ def main() -> None:
         head.html(style.masthead_brand())
         with tourbtn:
             tour_button("Take the tour")
-        btn.button("Guide", key="guide_open", help="Guided walkthrough", on_click=guide.restart, args=(st.session_state,))
+        btn.button("Guide", key="guide_open", on_click=guide.restart, args=(st.session_state,))
     slot = st.empty()
     up, rev = st.tabs(["Upload", "Review queue"])
     with up:
@@ -277,12 +277,15 @@ main()
 run_tour("docsift", [
     {"title": "Welcome to Docsift", "body": "Docsift reads messy documents (invoices, receipts, agreements) and turns them into clean database rows, "
      "with a confidence score and the exact quote behind every value. Use Next, or press Esc to skip."},
-    {"sel": '[data-testid="stRadio"]', "title": "1. Pick a sample document",
+    {"sel": '[data-testid="stRadio"]', "wait": True, "title": "1. Pick a sample document",
      "body": "These are synthetic documents, so you can try it without uploading anything private."},
-    {"sel": 'button', "text": "Use this sample", "title": "2. Run it",
-     "body": "Click to extract the data. It takes a few seconds; a progress bar shows what the system is doing."},
-    {"sel": '[data-testid="stFileUploader"]', "title": "Or upload your own",
-     "body": "PDF, PNG or JPG. Uploads are visible to other visitors and wiped periodically, so avoid anything sensitive."},
-    {"sel": '[role="tab"]', "text": "Review queue", "title": "3. People handle the doubtful fields",
+    {"sel": 'button', "text": "Use this sample", "wait": True, "title": "2. Run it",
+     "body": "Click to extract the data. A progress bar shows what the system is doing, then the result scrolls into view below: "
+     "each field with its confidence and the quote it was read from."},
+    {"sel": '[data-testid="stFileUploader"]', "wait": True, "title": "Or upload your own",
+     "body": "PDF, PNG or JPG. Uploads are visible to other visitors and removed shortly after processing, so avoid anything sensitive."},
+    {"sel": '[role="tab"]', "text": "Review queue", "wait": True, "title": "3. People handle the doubtful fields",
      "body": "When a value is not confident enough, the document waits here for a person to check and correct it instead of silently entering bad data."},
-])
+    {"sel": ".st-key-guide_open button", "wait": True, "title": "4. Want more detail?",
+     "body": "Guide opens a short step-by-step walkthrough with measured accuracy. Take the tour replays this one."},
+], guard=".st-key-result")
