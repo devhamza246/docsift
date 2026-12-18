@@ -256,8 +256,9 @@ def review_item(it: dict) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Docsift", layout="wide")
+    st.set_page_config(page_title="Docsift", page_icon=str(Path(__file__).parent / style.PAGE_ICON_PNG), layout="wide")
     style.inject()
+    style.inject_icons()
     with st.container(key="masthead"):
         head, tourbtn, btn = st.columns([6, 1.3, 1], vertical_alignment="bottom")
         head.html(style.masthead_brand())
