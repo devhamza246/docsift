@@ -133,8 +133,6 @@ def get_document(doc_id: str) -> dict:
     return _call("GET", f"/documents/{doc_id}").json()
 
 
-def list_documents() -> list[dict]:
-    return _call("GET", "/documents").json()
 
 
 def get_file(doc_id: str) -> bytes:

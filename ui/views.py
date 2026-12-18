@@ -103,17 +103,6 @@ def line_item_rows(fields: dict) -> list[dict]:
     return [{col: fmt_value(plain(cell)) for col, cell in row.items()} for row in line_items_of(fields)]
 
 
-def history_rows(docs: list[dict]) -> list[dict]:
-    return [
-        {
-            "Name": d.get("original_name") or "", "Type": d.get("type") or "",
-            "Status": STATUS_LABEL.get(d.get("status"), str(d.get("status"))),
-            "Cost (USD)": d.get("total_cost_usd") or "", "Created": d.get("created_at") or "",
-        }
-        for d in docs
-    ]
-
-
 def review_prefill(value: Any) -> tuple[str, bool]:
     """(text for the input, is_json)."""
     if isinstance(value, (list, dict)):
