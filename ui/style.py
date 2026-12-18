@@ -26,7 +26,7 @@ CSS = """
 html, body, .stApp{ background:var(--desk); }
 [data-testid="stHeader"]{background:var(--desk);}
 @media (max-width:1024px),(pointer:coarse){html .stApp button[data-testid^="stBaseButton"],html .stApp button[role="tab"],html .stApp button[data-testid="stExpandSidebarButton"],html .stApp button[data-testid="stMainMenuButton"]{min-height:44px;min-width:44px;}}
-[data-testid="stMainBlockContainer"]{ max-width:1120px; padding:1.25rem 1.5rem 4rem; }
+[data-testid="stMainBlockContainer"]{ max-width:1120px; padding:5rem 1.5rem 4rem; }  /* top: clears the 3.75rem opaque header */
 *:focus-visible{ outline:3px solid var(--ink)!important; outline-offset:2px; box-shadow:0 0 0 5px var(--mark)!important; }
 @media (prefers-reduced-motion:no-preference){ html{ scroll-behavior:smooth; } }
 
@@ -88,6 +88,8 @@ h2, h3, [data-testid="stHeading"] h2, [data-testid="stHeading"] h3{ font-weight:
 /* Bordered containers: sheets laid on the desk */
 [class*="st-key-sheet_"], [class*="st-key-guide_card"]{ background:var(--sheet); border:1.5px solid var(--ink)!important; border-radius:3px!important; padding:1.1rem 1.3rem; }
 [class*="st-key-guide_card"]{ border-left:10px solid var(--mark)!important; margin:1rem 0 .5rem; }
+[class*="st-key-guide_card"] [data-testid="stHorizontalBlock"]{ justify-content:flex-start; gap:.6rem; }
+[class*="st-key-guide_card"] [data-testid="stColumn"]{ flex:0 0 auto; width:auto; min-width:0; }
 [class*="st-key-guide_card"] [data-testid="stMarkdownContainer"] strong{ font-size:1.15rem; font-weight:800; }
 [class*="st-key-sheet_"] [data-testid="stImage"] img{ border:1px solid var(--ink); }
 [data-testid="stExpander"], [data-testid="stDataFrame"]{ border-radius:3px; }

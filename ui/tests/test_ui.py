@@ -401,6 +401,18 @@ def test_all_motion_is_gated_behind_no_preference():
     assert "transition" not in css[:gate].replace("transition:none", "")
 
 
+def test_content_clears_the_opaque_header_and_guide_buttons_sit_together():
+    import re
+    import style
+
+    css = style.CSS
+    # The header is opaque and 3.75rem tall: content must start below it or the masthead title is cut off.
+    pad = re.search(r'\[data-testid="stMainBlockContainer"\]\{[^}]*padding:([\d.]+)rem', css)
+    assert pad and float(pad.group(1)) >= 5
+    # Start / No thanks must not be spread across fixed-width columns.
+    assert re.search(r'st-key-guide_card[^{]*\[data-testid="stHorizontalBlock"\]\{[^}]*justify-content:flex-start', css)
+
+
 def test_scan_html_is_static_and_hidden_from_screen_readers():
     import style
 
