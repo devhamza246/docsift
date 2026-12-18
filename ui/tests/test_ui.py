@@ -438,3 +438,12 @@ def test_scan_html_is_static_and_hidden_from_screen_readers():
 
     out = style.scan_html("Reading the document")
     assert 'aria-hidden="true"' in out and "ds-scan" in out and "Reading the document" in out
+
+
+def test_expired_result_shows_a_friendly_message(app_test, stub):
+    at = app_test()
+    at.session_state["doc_id"] = DOC_ID  # the stub has no such document: 404
+    at.run()
+    assert not at.exception
+    assert any("expired" in i.value for i in at.info)
+    assert "doc_id" not in at.session_state

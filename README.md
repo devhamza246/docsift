@@ -162,7 +162,7 @@ Replay only works while prompts, models and documents are unchanged; after chang
   issue exists; fail-closed handling means an unusable threshold sends everything to review.
 - **Cost controls.** Daily spend cap (default $2, UTC day, checked before upload and again before each document runs),
   a bound on queued plus processing documents (default 12), a per-IP rate limit (default 20 per minute), a 5 MB and
-  5 page limit, a sweeper that fails documents stuck for 30 minutes (`STALE_AFTER_MIN`; runs every 5), and a scheduled data reset
+  5 page limit, a sweeper that fails documents stuck for 30 minutes (`STALE_AFTER_MIN`; runs every 5), a purge that deletes finished documents (rows and stored file) `RETENTION_MINUTES` (default 30) after they finish, so nothing is kept for long (documents waiting for review stay until reviewed; 0 turns the purge off), and a scheduled data reset
   (every 6 hours by default, on the clock, so a worker restart does not postpone it; spend history is kept; set `CORRECTIONS_ARCHIVE_PATH` to append the corrections of deleted documents to a file first).
 - **Document text is untrusted.** The prompts say the document is data, not instructions, and every model output is
   schema-validated before use. Error messages shown to users are fixed strings; validator issue messages can embed model-extracted values, and the UI renders them inertly (as plain text, never as markup).

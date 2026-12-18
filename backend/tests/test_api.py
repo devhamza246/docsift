@@ -208,8 +208,12 @@ def test_get_document_includes_cost_total(client, db_session):
     assert j["total_cost_usd"] == "0.003500" and j["total_latency_ms"] == 350
     assert len(j["usage"]) == 2 and j["extraction"]["fields"]["vendor"]["value"] == "A"
     assert j["extraction"]["escalated"] is False and j["type"] == "invoice"
-    lst = client.get("/documents").json()
-    assert lst[0]["id"] == str(d.id) and lst[0]["total_cost_usd"] == "0.003500"
+
+
+def test_documents_cannot_be_listed(client, db_session):
+    _doc(db_session, status="saved")
+    db_session.commit()
+    assert client.get("/documents").status_code == 405  # only POST (upload) exists
 
 
 def test_get_document_without_extraction(client, db_session):
@@ -520,3 +524,15 @@ def test_review_clears_stale_evidence_and_keeps_reviewed_flag(client, db_session
     db_session.expire_all()
     t = db_session.scalars(select(Extraction)).one().fields["total"]
     assert t["evidence"] is None and t["flags"] == ["reviewed"] and t["value"] == "99"
+
+
+def test_submit_review_stamps_status_changed_at_when_last_item_closes(client, db_session):
+    d = _doc(db_session, type="invoice", status="needs_review", pages=1)
+    db_session.add(Extraction(document_id=d.id, model="m", fields={"vendor": {"value": "A"}}, issues=[]))
+    item = ReviewItem(document_id=d.id, field="vendor", original={"value": "A"})
+    db_session.add(item)
+    db_session.commit()
+    before = datetime.now(UTC)
+    assert client.post(f"/review/{item.id}", json={"value": "B"}).json()["document_status"] == "reviewed"
+    db_session.expire_all()
+    assert db_session.get(Document, d.id).status_changed_at >= before

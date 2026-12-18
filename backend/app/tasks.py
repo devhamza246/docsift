@@ -8,13 +8,16 @@ from celery import Celery
 from celery.schedules import crontab
 
 from app.config import get_settings
-from app.cli import reset_demo
+from app import storage
+from app.cli import archive_corrections, reset_demo
 from app.db import session_scope
 from app.llm.client import AnthropicClient, LLMClient, LLMError
 from app.llm.pricing import check_pricing
 from app.models import Document
 from app.pipeline.run import process_document
-from sqlalchemy import func, update
+from pathlib import Path
+
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 log = logging.getLogger(__name__)
@@ -56,6 +59,7 @@ celery_app.conf.update(
             "schedule": reset_schedule(settings.demo_reset_interval_h),
         },
         "sweep-stuck": {"task": "docsift.sweep_stuck", "schedule": float(SWEEP_EVERY_S)},
+        "purge-finished": {"task": "docsift.purge_finished", "schedule": float(SWEEP_EVERY_S)},
     },
 )
 
@@ -116,3 +120,47 @@ def reset_demo_task() -> None:
     with session_scope() as session:
         res = reset_demo(session)
     log.info("demo reset: %s", res.summary())
+
+
+FINISHED = ("saved", "reviewed", "unsupported", "failed")
+
+
+def purge_finished(
+    session: Session, *, now: datetime | None = None, retention_min: int | None = None,
+    archive_path: Path | str | None = None,
+) -> int:
+    """Delete finished documents (rows, extraction, usage, review items, stored file) once they are older
+    than `retention_min` (default RETENTION_MINUTES; 0 disables); return how many.
+
+    Age runs from the last status change. needs_review and in-flight documents are never touched.
+    Corrections are appended to the archive (CORRECTIONS_ARCHIVE_PATH) first when one is set. The stored
+    files go before the rows, so a storage failure leaves the rows for the next run. Spend history is kept.
+    """
+    cfg = get_settings()
+    minutes = cfg.retention_minutes if retention_min is None else retention_min
+    if minutes <= 0:
+        return 0
+    now = now or datetime.now(UTC)
+    since = func.coalesce(Document.status_changed_at, Document.created_at)
+    docs = session.execute(
+        select(Document.id, Document.s3_key).where(
+            Document.status.in_(FINISHED), since < now - timedelta(minutes=minutes))
+    ).all()
+    if not docs:
+        return 0
+    ids = {d.id for d in docs}
+    archive = archive_path if archive_path is not None else cfg.corrections_archive_path
+    if archive:
+        archive_corrections(session, ids, Path(archive))
+    storage.delete_keys([d.s3_key for d in docs])
+    session.execute(delete(Document).where(Document.id.in_(ids)))
+    session.commit()
+    return len(ids)
+
+
+@celery_app.task(name="docsift.purge_finished", ignore_result=True)
+def purge_finished_task() -> None:
+    with session_scope() as session:
+        n = purge_finished(session)
+    if n:
+        log.info("purged %d finished documents", n)

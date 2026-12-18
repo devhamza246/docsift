@@ -175,6 +175,11 @@ def upload_tab(slot) -> None:
                 fresh = True
             else:
                 doc = api.get_document(doc_id)
+        except api.NotFound:
+            for k in ("pending_poll", "poll_started", "doc_id"):
+                st.session_state.pop(k, None)
+            st.info("This result has expired: documents are not kept. Upload it again to see it.")
+            return
         except api.ApiError as e:
             st.session_state.pop("pending_poll", None)
             st.session_state.pop("poll_started", None)
