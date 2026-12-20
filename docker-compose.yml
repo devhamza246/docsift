@@ -27,6 +27,8 @@ x-backend-env: &backend-env
 
 services:
   api:
+    # CI builds, scans and pushes this image per commit; deploy.sh pulls the SHA tag, or builds it as :local.
+    image: ghcr.io/devhamza246/docsift-api:${DOCSIFT_IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -51,6 +53,7 @@ services:
     restart: unless-stopped
 
   worker:
+    image: ghcr.io/devhamza246/docsift-api:${DOCSIFT_IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -71,6 +74,7 @@ services:
     restart: unless-stopped
 
   ui:
+    image: ghcr.io/devhamza246/docsift-ui:${DOCSIFT_IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: ui/Dockerfile

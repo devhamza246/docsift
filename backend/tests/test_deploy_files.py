@@ -205,3 +205,34 @@ def test_ensure_bucket_is_bounded_when_storage_blackholed(monkeypatch):
         assert time.monotonic() - t < 15
     finally:
         get_settings.cache_clear()
+
+
+def test_compose_images_are_ghcr_sha_tags_with_local_default():
+    s = compose()["services"]
+    api = "ghcr.io/devhamza246/docsift-api:${DOCSIFT_IMAGE_TAG:-local}"
+    assert s["api"]["image"] == api
+    assert s["worker"]["image"] == api  # one image, two commands
+    assert s["ui"]["image"] == "ghcr.io/devhamza246/docsift-ui:${DOCSIFT_IMAGE_TAG:-local}"
+    for name in ("api", "worker", "ui"):
+        assert "build" in s[name]  # the local-build fallback keeps working
+
+
+def test_deploy_script_pulls_ci_images_then_falls_back_to_build():
+    text = (ROOT / "deploy.sh").read_text()
+    assert "DOCSIFT_IMAGE_MODE" in text
+    assert "git rev-parse HEAD" in text
+    assert "git diff --quiet" in text  # a dirty checkout never claims a CI image
+    assert "--no-build" in text
+    assert "up -d --build --wait" in text
+    assert text.index("--no-build") < text.index("up -d --build --wait")
+    assert text.index("exit 1") < text.index("--no-build")
+
+
+def test_ci_pushes_only_scanned_images_from_main():
+    ci = (ROOT / ".github/workflows/ci.yml").read_text()
+    assert "images:" in ci
+    assert 'exit-code: "1"' in ci  # CRITICAL gate stays blocking
+    assert "- image: api" in ci and "- image: ui" in ci  # pushed as docsift-<image>:<sha>
+    assert "ghcr.io/devhamza246/docsift-${{ matrix.image }}:${{ github.sha }}" in ci
+    assert ci.index("Gate ") < ci.index("Push ")
+    assert "refs/heads/main" in ci[ci.index("Push "):]
