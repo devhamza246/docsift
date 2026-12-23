@@ -3,8 +3,8 @@
 > **These steps change the server's public exposure. The build did not perform them.** Nothing below has been run
 > against the live host; check the host facts in section 1 yourself immediately before you act.
 
-The demo has **no authentication** by design, and **every visitor sees every other visitor's uploads** (one shared
-document list and review queue). Anything uploaded is sent to a third-party model provider (Anthropic) for
+The demo has **no authentication** by design, and a visitor sees only the documents of their own browser session
+(random document ids are the only access control). Anything uploaded is sent to a third-party model provider (Anthropic) for
 processing; the UI says so and visitors should only upload non-sensitive documents. What keeps a public instance
 safe is configuration: a 5 MB / 5 page upload limit, per-IP rate limits, a daily spend cap, a queue limit and a
 scheduled data reset. Do the steps in order and do not skip the limits.
@@ -164,7 +164,7 @@ get a 502 until the UI is up).
 curl -sI https://docsift.hamzacodes.dev/_stcore/health     # HTTP 200
 ```
 
-Open `https://docsift.hamzacodes.dev` in a private window: the three tabs render and the privacy notices are visible.
+Open `https://docsift.hamzacodes.dev` in a private window: the two tabs render and the privacy notices are visible.
 Upload a small PDF from `evals/dataset/`, watch it finish, open the review queue. Then check the rate limit sees real
 client IPs: temporarily set `RATE_LIMIT_PER_MIN=3` in `deploy.env`, `./deploy.sh`, send four uploads quickly from one
 network and confirm the fourth is refused; a phone on mobile data must still be served. If everyone is limited

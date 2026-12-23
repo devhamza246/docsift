@@ -19,6 +19,13 @@ def texts(at):
     return " ".join(out)
 
 
+def with_documents(app_test, *ids):
+    """A session that has already uploaded these documents."""
+    at = app_test()
+    at.session_state["my_docs"] = list(ids)
+    return at
+
+
 def review_item(**kw):
     base = {"id": ITEM_ID, "document_id": DOC_ID, "original_name": "inv.png", "doc_type": "invoice",
             "field": "total", "value": "12.50", "confidence": 0.4, "evidence": "Total: 12.50"}
@@ -46,9 +53,9 @@ def test_upload_tab_shows_third_party_notice(app_test):
     assert "third-party model API (Anthropic)" in t
 
 
-def test_upload_tab_shows_visitor_visibility_notice(app_test):
+def test_upload_tab_says_who_sees_a_document_and_for_how_long(app_test):
     t = texts(app_test().run())
-    assert "visible to other visitors" in t and "wiped periodically" in t
+    assert "not shown to other visitors" in t and "30 minutes" in t and "up to 6 hours" in t
     assert "sensitive or real personal" in t
 
 
@@ -62,7 +69,7 @@ def test_demo_paused_banner_shown(app_test, stub):
 def test_review_tab_lists_open_items(app_test, stub):
     stub.set("GET", "/review", json=[review_item()])
     stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG, headers={"content-type": "image/png"})
-    at = app_test().run()
+    at = with_documents(app_test, DOC_ID).run()
     assert not at.exception
     assert at.text_input(key=f"in_{ITEM_ID}").value == "12.50"
     assert "Total: 12.50" in texts(at)
@@ -74,7 +81,7 @@ def test_save_correction_posts_value_to_api(app_test, stub):
     stub.set("GET", "/review", json=[review_item()])
     stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
     stub.set("POST", f"/review/{ITEM_ID}", json={"id": ITEM_ID, "status": "done", "document_status": "reviewed"})
-    at = app_test().run()
+    at = with_documents(app_test, DOC_ID).run()
     at.text_input(key=f"in_{ITEM_ID}").set_value("13.00")
     at.button(key=f"save_{ITEM_ID}").click().run()
     post = [r for r in stub.requests if r.method == "POST"][0]
@@ -86,7 +93,7 @@ def test_review_422_detail_shown_inline(app_test, stub):
     stub.set("GET", "/review", json=[review_item()])
     stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
     stub.set("POST", f"/review/{ITEM_ID}", status=422, json={"detail": "Not a valid amount."})
-    at = app_test().run()
+    at = with_documents(app_test, DOC_ID).run()
     at.button(key=f"save_{ITEM_ID}").click().run()
     assert any(e.value == views.safe_md("Not a valid amount.") for e in at.error)
 
@@ -95,7 +102,7 @@ def test_review_409_shows_already_reviewed(app_test, stub):
     stub.set("GET", "/review", json=[review_item()])
     stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
     stub.set("POST", f"/review/{ITEM_ID}", status=409, json={"detail": "Already reviewed."})
-    at = app_test().run()
+    at = with_documents(app_test, DOC_ID).run()
     at.button(key=f"save_{ITEM_ID}").click().run()
     assert "Already reviewed" in texts(at)
 
@@ -105,7 +112,7 @@ def test_line_items_review_uses_json_text_area(app_test, stub):
     stub.set("GET", "/review", json=[review_item(field="line_items", value=rows)])
     stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
     stub.set("POST", f"/review/{ITEM_ID}", json={"id": ITEM_ID, "status": "done", "document_status": "reviewed"})
-    at = app_test().run()
+    at = with_documents(app_test, DOC_ID).run()
     area = at.text_area(key=f"in_{ITEM_ID}")
     assert json.loads(area.value) == [{"description": "Pen", "amount": "1.00"}]
     at.button(key=f"save_{ITEM_ID}").click().run()
@@ -268,7 +275,7 @@ def test_review_error_and_field_text_is_escaped(app_test, stub):
     stub.set("GET", "/review", json=[review_item(field=PAYLOAD)])
     stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
     stub.set("POST", f"/review/{ITEM_ID}", status=422, json={"detail": PAYLOAD})
-    at = app_test().run()
+    at = with_documents(app_test, DOC_ID).run()
     at.button(key=f"save_{ITEM_ID}").click().run()
     assert "![x](" not in md_rendering_text(at)
     assert "[x](" not in md_rendering_text(at)
@@ -351,14 +358,34 @@ def test_polling_resumes_on_rerun(app_test, stub, monkeypatch):
     assert "$0.012000" in texts(at) and "pending_poll" not in at.session_state
 
 
-def test_page_cache_is_bounded(app_test, stub):
+def test_only_the_opened_document_is_downloaded(app_test, stub):
     ids = [f"00000000-0000-0000-0000-00000000000{i}" for i in range(7)]
     stub.set("GET", "/review", json=[review_item(id=f"{i:032x}", document_id=d) for i, d in enumerate(ids)])
     for d in ids:
         stub.set("GET", f"/documents/{d}/file", content=PNG)
+    at = with_documents(app_test, *ids).run()
+
+    def downloads():
+        return [r.url.path for r in stub.requests if r.url.path.endswith("/file")]
+
+    assert not at.exception and downloads() == [f"/documents/{ids[0]}/file"]
+    at.selectbox(key="review_pick").select(ids[3]).run()
+    at.run()
+    assert downloads() == [f"/documents/{ids[0]}/file", f"/documents/{ids[3]}/file"]  # cached on rerun
+    assert at.text_input(key=f"in_{3:032x}").value == "12.50"
+
+
+def test_review_queue_asks_only_for_documents_of_this_visit(app_test, stub):
     at = app_test().run()
-    assert not at.exception
-    assert len(at.session_state["page_cache"]) == views.PAGE_CACHE_DOCS
+    assert not [r for r in stub.requests if r.url.path == "/review"]  # nothing uploaded, nothing to ask for
+    stub.set("POST", "/documents", status=202, json={"id": DOC_ID})
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved"))
+    at = start_upload(app_test)
+    at.button(key="upload_btn").click().run()
+    post = next(r for r in stub.requests if r.method == "POST" and r.url.path == "/documents")
+    review = [r for r in stub.requests if r.url.path == "/review"][-1]
+    assert review.url.params.get_list("document_id") == [DOC_ID]
+    assert len(post.headers["x-visitor"]) >= 20 and post.headers["x-visitor"] == at.session_state["visitor"]
 
 
 def test_real_context_headers_path_without_seeded_headers(app_test, stub):

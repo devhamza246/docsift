@@ -179,7 +179,8 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - Amount strings with a single separator and exactly three trailing digits are read as thousands (`1.234` is 1234,
   not 1.234). This is a heuristic in `parse_amount`; a genuine three-decimal amount would be misread.
 - The rate limiter is in memory inside the API process, so it assumes a single API worker.
-- No authentication, by design. Visitors see each other's uploads and the shared review queue. Uploads are sent to a
+- No authentication, by design. Each browser session sees only its own documents: access is by random document id, so a page refresh starts empty
+  and whoever has an id can open that document until it is deleted. Uploads are sent to a
   third-party model API (Anthropic); upload only non-sensitive documents.
 - Agreements are sensitive to wording granularity. In run 1 most agreement misses were the model returning a longer phrase than the schema's short form ("2 years from the Effective Date" for "2 years"); precise field definitions fixed that on the synthetic set, but real contracts phrase these terms far more variably and will need review more often. The one remaining miss in run 2 is `payment_terms` returned as "Net 15" for "due within 15 days of invoice date".
 - Sonnet 5.5 rejects forced tool choice, so it runs with automatic tool choice. It is not guaranteed to call the tool, and a missing or invalid tool output fails closed.
@@ -230,8 +231,8 @@ Same structure as Stacklight: `deploy.sh` runs the stack as the compose project 
 through nginx. The server block is `docs/ingress/docsift.conf`. Full steps and rollback: [docs/deploy.md](docs/deploy.md).
 
 **Live demo:** <https://docsift.hamzacodes.dev>, deployed on 2026-11-18 as the `docsift-demo` compose project. It has no
-login, a daily spend cap, per-IP rate limits and a bounded queue; uploads are visible to other visitors and wiped
-periodically, so do not upload sensitive documents. Smoke-tested end to end after deploy (upload, extraction, review
+login, a daily spend cap, per-IP rate limits and a bounded queue; visitors see only their own documents, which are
+deleted on a schedule; still, do not upload sensitive documents. Smoke-tested end to end after deploy (upload, extraction, review
 queue UI over the Cloudflare tunnel and nginx WebSocket path).
 
 ## Roadmap (v2)
