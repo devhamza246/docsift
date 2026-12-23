@@ -8,9 +8,14 @@ import struct
 import pymupdf
 
 SCANNED_TEXT_THRESHOLD = 30  # fewer characters than this + an image => scanned
+STAMPED_TEXT_THRESHOLD = 250  # fewer than this on top of a page-filling image: a stamp or header, not the content
+PAGE_IMAGE_COVERAGE = 0.5
+MIN_OUTLINE_PATHS = 20  # almost no text but this many drawn shapes: text converted to outlines
 
 MAX_RENDER_PIXELS = 25_000_000  # cap for decoded images and rendered pages
 MIN_DPI, MAX_DPI = 36, 200
+MAX_IMAGE_EDGE = 2576  # the API scales larger images down to this anyway
+JPEG_QUALITY = 85
 
 _PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 _JPEG_MAGIC = b"\xff\xd8\xff"
@@ -107,7 +112,7 @@ def _check_image(data: bytes) -> pymupdf.Pixmap:
         raise UnreadableDocument("The image could not be read.") from None
 
 
-RENDER_CHECK_DPI = 110  # the default render_page_png dpi used for extraction
+RENDER_CHECK_DPI = 110  # the default render_page dpi used for extraction
 MAX_CHECKED_PAGES = 20  # upload limits reject longer documents anyway; bound the work
 
 
@@ -140,6 +145,18 @@ def page_count(data: bytes) -> int:
         doc.close()
 
 
+def _needs_vision(page: pymupdf.Page, chars: int) -> bool:
+    """True when the page's text layer is not its content, so the page has to be read as an image."""
+    if chars < SCANNED_TEXT_THRESHOLD:
+        if page.get_images(full=True):
+            return True
+        return sum(1 for kind, _ in page.get_bboxlog() if kind.endswith("path")) >= MIN_OUTLINE_PATHS
+    if chars < STAMPED_TEXT_THRESHOLD:
+        largest = max((abs(pymupdf.Rect(i["bbox"]) & page.rect) for i in page.get_image_info()), default=0)
+        return largest >= PAGE_IMAGE_COVERAGE * abs(page.rect)
+    return False
+
+
 def extract_pages(data: bytes) -> list[PageText]:
     if _kind(data) != "pdf":
         _check_image(data)
@@ -149,8 +166,7 @@ def extract_pages(data: bytes) -> list[PageText]:
         pages = []
         for i, page in enumerate(doc):
             text = page.get_text("text").strip()
-            scanned = len(text) < SCANNED_TEXT_THRESHOLD and bool(page.get_images(full=True))
-            pages.append(PageText(index=i, text=text, is_scanned=scanned))
+            pages.append(PageText(index=i, text=text, is_scanned=_needs_vision(page, len(text))))
         return pages
     except Exception:
         raise UnreadableDocument("The PDF could not be read.") from None
@@ -158,25 +174,34 @@ def extract_pages(data: bytes) -> list[PageText]:
         doc.close()
 
 
-def _image_to_png(pix: pymupdf.Pixmap) -> bytes:
+def _render_image(data: bytes, kind: str) -> bytes:
+    """An uploaded image as the model should see it: upright, at most MAX_IMAGE_EDGE, RGB.
+
+    Small PNGs are sent as they are. Everything else is redrawn (which applies the EXIF rotation phones record)
+    and encoded as JPEG: a phone photo as PNG would be larger than the API accepts.
+    """
     try:
-        if pix.colorspace is None or pix.colorspace.n not in (1, 3):
-            pix = pymupdf.Pixmap(pymupdf.csRGB, pix)
-        return pix.tobytes("png")
+        width, height = _image_size(data, kind)
+        if kind == "png" and max(width, height) <= MAX_IMAGE_EDGE:
+            return data
+        with pymupdf.open(stream=data, filetype=kind) as doc:
+            page = doc[0]
+            zoom = min(max(width, height), MAX_IMAGE_EDGE) / max(page.rect.width, page.rect.height)
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), colorspace=pymupdf.csRGB, alpha=False)
+            return pix.tobytes("jpeg", jpg_quality=JPEG_QUALITY)
     except Exception:
         raise UnreadableDocument("The image could not be read.") from None
 
 
-def render_page_png(data: bytes, index: int, dpi: int = 110) -> bytes:
+def render_page(data: bytes, index: int, dpi: int = 110) -> bytes:
+    """PNG for a PDF page, PNG or JPEG for an uploaded image."""
     dpi = max(MIN_DPI, min(MAX_DPI, dpi))
     kind = _kind(data)
     if kind != "pdf":
-        pix = _check_image(data)
+        _check_image(data)
         if index != 0:
             raise UnreadableDocument("Page out of range.")
-        if kind == "png":
-            return data
-        return _image_to_png(pix)
+        return _render_image(data, kind)
     doc = _open_pdf(data)
     try:
         if not 0 <= index < doc.page_count:

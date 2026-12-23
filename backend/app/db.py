@@ -11,7 +11,8 @@ class Base(DeclarativeBase):
     pass
 
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+# hide_parameters: a failed statement must not log document text or corrections.
+engine = create_engine(get_settings().database_url, pool_pre_ping=True, hide_parameters=True)
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 

@@ -264,7 +264,7 @@ def _review_setup(db, doc_type="invoice", fields=None, items=("total",)):
 
 def test_review_lists_open_items(client, db_session):
     d, (it,) = _review_setup(db_session)
-    j = client.get("/review").json()
+    j = client.get("/review", params={"document_id": str(d.id)}).json()
     assert len(j) == 1
     assert j[0]["id"] == str(it.id) and j[0]["document_id"] == str(d.id)
     assert j[0]["field"] == "total" and j[0]["doc_type"] == "invoice"
@@ -285,7 +285,7 @@ def test_review_correction_flow(client, db_session):
     assert t["value"] == "1234.50" and t["confidence"] == 1.0 and "reviewed" in t["flags"] and t["review"] is False
     assert db_session.get(ReviewItem, it.id).status == "done"
     assert db_session.get(Document, d.id).status == "reviewed"
-    assert client.get("/review").json() == []
+    assert client.get("/review", params={"document_id": str(d.id)}).json() == []
 
 
 def test_review_document_stays_until_last_item(client, db_session):
@@ -338,6 +338,7 @@ def test_review_coercion_ok(client, db_session, field, value, stored):
 
 
 @pytest.mark.parametrize("field,value", [
+    ("total", "10 or 20"), ("total", "1e5"), ("currency", "ZZZ"), ("line_items", [{"description": "a\x00b", "amount": "1"}]),
     ("total", "abc"), ("total", ""), ("total", True), ("issue_date", "garbage"), ("issue_date", 5),
     ("currency", "US"), ("currency", "12$"), ("line_items", "x"), ("line_items", [{"bogus": 1}]),
     ("line_items", [{"description": "x"}]), ("line_items", [1]),
@@ -550,3 +551,53 @@ def test_daily_upload_limit_counts_only_new_documents(client, text_pdf, png_byte
     r = _upload(client, jpeg_bytes)
     assert r.status_code == 429 and r.json()["detail"] == "Daily upload limit reached for this demo."
     assert int(r.headers["retry-after"]) > 3600
+
+
+# ---- each visitor sees only their own documents ------------------------------
+
+
+def test_same_file_from_two_visitors_is_two_documents(client, db_session, text_pdf):
+    a = _upload(client, text_pdf, "a-private-name.pdf", headers={"X-Visitor": "visitor-a"})
+    b = _upload(client, text_pdf, "b.pdf", headers={"X-Visitor": "visitor-b"})
+    again = _upload(client, text_pdf, headers={"X-Visitor": "visitor-a"})
+    assert (a.status_code, b.status_code, again.status_code) == (202, 202, 200)
+    assert a.json()["id"] != b.json()["id"] and again.json()["id"] == a.json()["id"]
+    assert client.get(f"/documents/{b.json()['id']}").json()["original_name"] == "b.pdf"
+
+
+def test_review_lists_only_the_documents_asked_for(client, db_session):
+    mine = _doc(db_session, type="invoice", status="needs_review")
+    other = _doc(db_session, type="invoice", status="needs_review")
+    for d in (mine, other):
+        db_session.add(ReviewItem(document_id=d.id, field="total", original={"value": "1"}, status="open"))
+    db_session.commit()
+    assert client.get("/review").json() == []
+    got = client.get("/review", params={"document_id": [str(mine.id), str(uuid.uuid4())]}).json()
+    assert [i["document_id"] for i in got] == [str(mine.id)]
+    assert client.get("/review", params={"document_id": "nope"}).status_code == 404
+    assert client.get("/review", params={"document_id": [str(uuid.uuid4())] * 101}).status_code == 422
+
+
+@pytest.mark.parametrize("value", ["a\x00b", "a\ud800b", "a\x1bb"])
+def test_review_text_that_cannot_be_stored_is_refused(client, db_session, value):
+    import json
+
+    fields = {"term": {"value": None, "confidence": 0.2, "evidence": None, "flags": [], "review": True}}
+    _, (it,) = _review_setup(db_session, "agreement", fields, ("term",))
+    r = client.post(f"/review/{it.id}", content=json.dumps({"value": value}), headers={"content-type": "application/json"})
+    assert r.status_code == 422 and r.json()["detail"] == "Value contains unsupported characters."
+    assert client.post(f"/review/{it.id}", json={"value": "two\nlines, ünïcode"}).status_code == 200
+
+
+@pytest.mark.parametrize("value,stored", [("$1,234.50", "1234.50"), ("EUR 1.234,50", "1234.50"), ("-5", "-5"), ("40 USD", "40")])
+def test_review_amount_formats_still_accepted(client, db_session, value, stored):
+    _, (it,) = _review_setup(db_session)
+    assert client.post(f"/review/{it.id}", json={"value": value}).status_code == 200
+    db_session.expire_all()
+    assert db_session.scalars(select(Extraction)).one().fields["total"]["value"] == stored
+
+
+def test_database_errors_do_not_log_values():
+    from app.db import engine
+
+    assert engine.hide_parameters is True  # document text and corrections are parameters

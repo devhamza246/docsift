@@ -125,22 +125,24 @@ def get_status() -> dict:
     return _call("GET", "/status").json()
 
 
-def upload(name: str, data: bytes, mime: str | None) -> dict:
-    return _call("POST", "/documents", files={"file": (name, data, mime or "application/octet-stream")}).json()
+def upload(name: str, data: bytes, mime: str | None, visitor: str) -> dict:
+    files = {"file": (name, data, mime or "application/octet-stream")}
+    return _call("POST", "/documents", files=files, headers={"X-Visitor": visitor}).json()
 
 
 def get_document(doc_id: str) -> dict:
     return _call("GET", f"/documents/{doc_id}").json()
 
 
-
-
 def get_file(doc_id: str) -> bytes:
     return _call("GET", f"/documents/{doc_id}/file").content
 
 
-def list_review() -> list[dict]:
-    return _call("GET", "/review").json()
+def list_review(doc_ids: list[str]) -> list[dict]:
+    """Open review items of these documents (the API takes at most 100 ids; the newest win)."""
+    if not doc_ids:
+        return []
+    return _call("GET", "/review", params={"document_id": doc_ids[-100:]}).json()
 
 
 def submit_review(item_id: str, value: Any, reviewer: str | None = None) -> dict:

@@ -11,7 +11,7 @@ from decimal import Decimal
 from typing import Any
 from urllib.parse import quote
 
-from fastapi import Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
@@ -36,6 +36,7 @@ log = logging.getLogger(__name__)
 
 _CTRL = re.compile(r"[\x00-\x1f\x7f]")
 _COST = Decimal("0.000001")
+MAX_REVIEW_DOCS = 100
 
 
 def get_session() -> Iterator[Session]:
@@ -72,6 +73,13 @@ def pending_count(session: Session) -> int:
     return session.scalar(
         select(func.count()).select_from(Document).where(Document.status.in_(("queued", "processing")))
     )
+
+
+def content_key(data: bytes, visitor: str | None) -> str:
+    """Duplicate-detection key. The visitor token is mixed in, so uploading a file never reveals that somebody else
+    uploaded the same one; only the hash of the token is kept."""
+    digest = hashlib.sha256(data).hexdigest()
+    return hashlib.sha256(f"{visitor}:{digest}".encode()).hexdigest() if visitor else digest
 
 
 def find_existing(session: Session, sha: str) -> Document | None:
@@ -161,7 +169,7 @@ def create_app() -> FastAPI:
             raise HTTPException(503, "demo_paused")
         data = file.file.read(s.max_upload_mb * 1024 * 1024 + 1)
         _, pages = guards.inspect_upload(data)
-        sha = hashlib.sha256(data).hexdigest()
+        sha = content_key(data, request.headers.get("x-visitor"))
 
         existing = find_existing(session, sha)
         if existing is not None:
@@ -248,11 +256,15 @@ def create_app() -> FastAPI:
         return Response(data, media_type=mime, headers={"Content-Disposition": disp})
 
     @app.get("/review")
-    def list_review(session: Session = Depends(get_session)):
+    def list_review(
+        document_id: list[str] = Query(default=[], max_length=MAX_REVIEW_DOCS), session: Session = Depends(get_session),
+    ):
+        """Open items of the given documents. There is no "all": a random document id is what grants access."""
+        ids = [_parse_uuid(d) for d in document_id]
         rows = session.execute(
             select(ReviewItem, Document)
             .join(Document, Document.id == ReviewItem.document_id)
-            .where(ReviewItem.status == "open")
+            .where(ReviewItem.status == "open", Document.id.in_(ids))
             .order_by(Document.created_at.desc(), ReviewItem.id)
         ).all()
         out = []

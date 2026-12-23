@@ -55,8 +55,8 @@ def extract_pages(data: bytes) -> list[PageText]:
     return [PageText(**p) for p in json.loads(_run("extract_pages", data))]
 
 
-def render_page_png(data: bytes, index: int, dpi: int = 110) -> bytes:
-    return _run("render_page_png", data, index=index, dpi=dpi)
+def render_page(data: bytes, index: int, dpi: int = 110) -> bytes:
+    return _run("render_page", data, index=index, dpi=dpi)
 
 
 def _child(op: str, kwargs: dict, limit_s: float) -> int:
@@ -69,8 +69,8 @@ def _child(op: str, kwargs: dict, limit_s: float) -> int:
             out = str(text.page_count(data)).encode()
         elif op == "extract_pages":
             out = json.dumps([asdict(p) for p in text.extract_pages(data)]).encode()
-        elif op == "render_page_png":
-            out = text.render_page_png(data, **kwargs)
+        elif op == "render_page":
+            out = text.render_page(data, **kwargs)
         else:
             raise ValueError(op)
     except UnreadableDocument as e:

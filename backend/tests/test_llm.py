@@ -162,10 +162,15 @@ def test_default_timeouts_are_per_model_and_overridable():
     block = SimpleNamespace(type="tool_use", name="extract", input={})
     stub = _stub(_response([block]))
     client = AnthropicClient("k", client=stub)
-    _call(client, model=HAIKU)
-    assert stub.messages.kwargs["timeout"] == 45
-    _call(client, model=SONNET)
+    def extract(client, model):
+        client.complete(model=model, system="s", content=[TextBlock("t")], tool=TOOL, stage="extract")
+
+    extract(client, HAIKU)
     assert stub.messages.kwargs["timeout"] == 90
+    extract(client, SONNET)
+    assert stub.messages.kwargs["timeout"] == 180
+    client.complete(model=HAIKU, system="s", content=[TextBlock("t")], tool=TOOL, stage="classify")
+    assert stub.messages.kwargs["timeout"] == 45
     stub2 = _stub(_response([block]))
     _call(AnthropicClient("k", timeout_s=7, client=stub2), model=SONNET)
     assert stub2.messages.kwargs["timeout"] == 7
@@ -309,7 +314,7 @@ def test_recording_key_unaffected_by_auto_suffix(tmp_path):
     rec = RecordingClient(AnthropicClient("k", client=stub), tmp_path)
     rec.complete(model=SONNET, system="sys", content=content, tool=TOOL, stage="classify")
     assert stub.messages.calls[0]["system"].endswith(AUTO_TOOL_SUFFIX)
-    key = recording_key(SONNET, "classify", "sys", content)
+    key = recording_key(SONNET, "classify", "sys", content, TOOL)
     assert [p.stem for p in tmp_path.glob("*.json")] == [key]
 
 
@@ -335,3 +340,28 @@ def test_long_prompt_tier_is_priced():
     assert cost_usd("claude-haiku-5-5", 100_000, 1000) == Decimal("0.0105")
     assert cost_usd("claude-haiku-5-5", 100_001, 1000) == Decimal("0.0525005")
     assert cost_usd("claude-sonnet-5-5", 200_000, 0) == Decimal("0.4")
+
+
+def test_long_line_item_tables_fit_the_output_limit():
+    stub = _seq(_response([_tool_block()]), _response([_tool_block()]))
+    client = AnthropicClient("k", client=stub)
+    client.complete(model=HAIKU, system="s", content=[TextBlock("t")], tool=TOOL, stage="extract")
+    client.complete(model=HAIKU, system="s", content=[TextBlock("t")], tool=TOOL, stage="classify")
+    assert [c["max_tokens"] for c in stub.messages.calls] == [12000, 4096]
+
+
+def test_jpeg_pages_are_sent_as_jpeg():
+    stub = _seq(_response([_tool_block()]))
+    AnthropicClient("k", client=stub).complete(
+        model=HAIKU, system="s", content=[ImageBlock(b"\xff\xd8\xffx")], tool=TOOL, stage="extract")
+    assert stub.messages.calls[0]["messages"][0]["content"][0]["source"]["media_type"] == "image/jpeg"
+
+
+def test_recording_key_changes_with_the_tool_schema():
+    from app.llm.client import ToolSpec
+
+    def key(tool):
+        return recording_key(HAIKU, "extract", "s", [TextBlock("t")], tool)
+
+    assert key(ToolSpec("a", {"x": 1})) == key(ToolSpec("a", {"x": 1}))
+    assert len({key(ToolSpec("a", {"x": 1})), key(ToolSpec("a", {"x": 2})), key(ToolSpec("b", {"x": 1}))}) == 3

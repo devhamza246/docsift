@@ -20,7 +20,7 @@ from app.llm.pricing import MSG_PRICING, record_usage, unpriced_models
 from app.models import Document, Extraction, ReviewItem, SpendDay
 from app.pipeline.confidence import ScoredField, route, score
 from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM
-from app.pipeline.isolated import extract_pages, page_count, render_page_png
+from app.pipeline.isolated import extract_pages, page_count, render_page
 from app.pipeline.text import PageText, UnreadableDocument
 from app.pipeline.validators import Issue, run_validators
 from app.schemas.registry import FIELD_KINDS, LINE_KINDS, REQUIRED, parse_fields, tool_schema
@@ -132,7 +132,7 @@ def classify(
     if first.is_scanned:
         if data is None:
             raise ValueError("data is required to classify a scanned first page")
-        content: list[Block] = [ImageBlock(render_page_png(data, first.index, dpi=CLASSIFY_DPI))]
+        content: list[Block] = [ImageBlock(render_page(data, first.index, dpi=CLASSIFY_DPI))]
     else:
         content = [TextBlock(first.text[:CLASSIFY_TEXT_CHARS])]
     result = _call_llm(
@@ -152,7 +152,7 @@ def _extract_content(data: bytes, pages: list[PageText]) -> list[Block]:
     for p in pages:
         if p.is_scanned:
             content.append(TextBlock(f"Page {p.index + 1}: (scanned image)"))
-            content.append(ImageBlock(render_page_png(data, p.index)))
+            content.append(ImageBlock(render_page(data, p.index)))
         else:
             content.append(TextBlock(f"Page {p.index + 1}:\n{p.text}"))
     return content

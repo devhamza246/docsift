@@ -231,7 +231,7 @@ def test_mixed_pdf_sends_text_and_only_scanned_images(db_session, make_doc, mixe
     assert "Invoice number 12345" in p1.text
     assert isinstance(p2, TextBlock) and p2.text.startswith("Page 2:")
     assert "Invoice" not in p2.text
-    assert isinstance(image, ImageBlock) and image.png.startswith(b"\x89PNG")
+    assert isinstance(image, ImageBlock) and image.data.startswith(b"\x89PNG")
     assert doc.is_scanned is True and doc.pages == 2
     assert len(_extract_calls(llm)) == 1
 

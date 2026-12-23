@@ -33,8 +33,8 @@ def nested_forms_pdf(depth: int = 10, fan: int = 16) -> bytes:
 def test_same_results_as_in_process(mixed_pdf, png_bytes):
     assert isolated.page_count(mixed_pdf) == text.page_count(mixed_pdf)
     assert isolated.extract_pages(mixed_pdf) == text.extract_pages(mixed_pdf)
-    assert isolated.render_page_png(mixed_pdf, 1, dpi=80) == text.render_page_png(mixed_pdf, 1, dpi=80)
-    assert isolated.render_page_png(png_bytes, 0) == png_bytes
+    assert isolated.render_page(mixed_pdf, 1, dpi=80) == text.render_page(mixed_pdf, 1, dpi=80)
+    assert isolated.render_page(png_bytes, 0) == png_bytes
 
 
 def test_user_safe_reason_survives(encrypted_pdf):
@@ -43,7 +43,7 @@ def test_user_safe_reason_survives(encrypted_pdf):
     assert e.value.reason == "The PDF is password-protected."
 
 
-@pytest.mark.parametrize("call", [isolated.extract_pages, lambda d: isolated.render_page_png(d, 0)])
+@pytest.mark.parametrize("call", [isolated.extract_pages, lambda d: isolated.render_page(d, 0)])
 def test_document_that_never_finishes_is_stopped(monkeypatch, call):
     monkeypatch.setattr(isolated, "TIMEOUT_S", 2)
     start = time.monotonic()
@@ -57,3 +57,9 @@ def test_child_gets_no_secrets(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "k")
     monkeypatch.setenv("DATABASE_URL", "postgresql://x")
     assert not {"ANTHROPIC_API_KEY", "DATABASE_URL"} & set(isolated.child_env())
+
+
+def test_largest_accepted_photo_fits_the_memory_limit():
+    from test_text import _corner, _photo
+
+    assert _corner(isolated.render_page(_photo(5700, 4300), 0))[0] == 2576

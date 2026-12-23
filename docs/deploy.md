@@ -3,8 +3,8 @@
 > **These steps change the server's public exposure. The build did not perform them.** Nothing below has been run
 > against the live host; check the host facts in section 1 yourself immediately before you act.
 
-The demo has **no authentication** by design, and **every visitor sees every other visitor's uploads** (one shared
-document list and review queue). Anything uploaded is sent to a third-party model provider (Anthropic) for
+The demo has **no authentication** by design, and a visitor sees only the documents of their own browser session
+(random document ids are the only access control). Anything uploaded is sent to a third-party model provider (Anthropic) for
 processing; the UI says so and visitors should only upload non-sensitive documents. What keeps a public instance
 safe is configuration: a 5 MB / 5 page upload limit, per-IP rate limits, a daily spend cap, a queue limit and a
 scheduled data reset. Do the steps in order and do not skip the limits.
@@ -92,7 +92,7 @@ Leave `DEMO_RESET_INTERVAL_H` at its default (6 hours): uploads and extraction d
 ## 3. Start and verify locally
 
 ```bash
-./deploy.sh                      # = docker compose -p docsift-demo ... up -d --wait  (or: make up)
+./deploy.sh                      # = docker compose -p docsift-demo ... up -d --wait
 curl -s http://127.0.0.1:8790/health          # {"status":"ok"}
 curl -s http://127.0.0.1:8790/status          # status, spend_today_usd, cap_usd, resets_at, pending
 curl -s http://127.0.0.1:8791/_stcore/health  # ok
@@ -102,10 +102,10 @@ Startup order: postgres, redis, minio healthy; then `api` runs `alembic upgrade 
 and becomes healthy; then `worker` (documents), `maintenance` (scheduled jobs) and `ui` start. MinIO, Postgres and Redis are not
 published on the host. `deploy.sh` first pulls the images CI built and scanned for the checkout's commit
 (the `api` and `ui` images under `ghcr.io/devhamza246/`, tagged with the SHA; needs `docker login ghcr.io` with a `read:packages`
-token on the host) and starts them with `--no-build`. If the pull fails, CI has not published that commit yet, the
-checkout has local edits, or `DOCSIFT_IMAGE_MODE=build` is set, it builds on the host instead (the first build downloads
-the dependencies, a few minutes; later code changes reuse the dependency layer). Deploy only after CI is green on the
-commit you pulled.
+token on the host) and starts them with `--no-build`. If the pull fails, CI has not published that commit yet or the
+checkout has local edits, it stops and leaves the running stack as it is, because a local build would skip CI's image
+scan. `DOCSIFT_IMAGE_MODE=build ./deploy.sh` (or `make up`) builds on the host on purpose. Deploy only after CI is green
+on the commit you pulled.
 
 To check without touching the real project, use a throwaway one on other ports (no override, so it is isolated):
 `DOCSIFT_API_PORT=18790 DOCSIFT_UI_PORT=18791 docker compose -p docsift-check -f docker-compose.yml up -d --build --wait`
@@ -164,7 +164,7 @@ get a 502 until the UI is up).
 curl -sI https://docsift.hamzacodes.dev/_stcore/health     # HTTP 200
 ```
 
-Open `https://docsift.hamzacodes.dev` in a private window: the three tabs render and the privacy notices are visible.
+Open `https://docsift.hamzacodes.dev` in a private window: the two tabs render and the privacy notices are visible.
 Upload a small PDF from `evals/dataset/`, watch it finish, open the review queue. Then check the rate limit sees real
 client IPs: temporarily set `RATE_LIMIT_PER_MIN=3` in `deploy.env`, `./deploy.sh`, send four uploads quickly from one
 network and confirm the fourth is refused; a phone on mobile data must still be served. If everyone is limited

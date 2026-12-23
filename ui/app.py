@@ -1,5 +1,6 @@
 """Docsift demo UI: upload and review queue. Layout only; rules live in the API."""
 
+import secrets
 import sys
 import time
 from pathlib import Path
@@ -20,7 +21,8 @@ from tour import run_tour, tour_button  # noqa: E402
 import views  # noqa: E402
 
 NOTICE = (
-    "Uploaded documents are visible to other visitors of this demo and are wiped periodically. "
+    "Your documents are not shown to other visitors. They are deleted about 30 minutes after processing; "
+    "one that is waiting for your review is kept for up to 6 hours. "
     "Do not upload sensitive or real personal documents. "
     "Documents are processed by a third-party model API (Anthropic)."
 )
@@ -125,12 +127,16 @@ def submit_upload(name: str, data: bytes, mime: str | None) -> None:
     """Shared by user uploads and bundled samples: POST, then arm polling for the result."""
     guide.clear_result(st.session_state)
     try:
-        res = api.upload(name, data, mime)
+        visitor = st.session_state.setdefault("visitor", secrets.token_urlsafe(24))
+        res = api.upload(name, data, mime, visitor)
     except api.ApiError as e:
         st.session_state.pop("doc_id", None)
         show_error(e)
     else:
         st.session_state["doc_id"] = res["id"]
+        mine = st.session_state.setdefault("my_docs", [])
+        if res["id"] not in mine:
+            mine.append(res["id"])
         st.session_state["pending_poll"] = True
         st.session_state.pop("poll_started", None)
         guide.record_event(st.session_state, guide.SUBMITTED)
@@ -201,31 +207,38 @@ def review_tab() -> None:
     if msg := st.session_state.pop("review_flash", None):
         st.success(msg)
     try:
-        items = api.list_review()
+        items = api.list_review(st.session_state.get("my_docs", []))
     except api.ApiError as e:
         show_error(e)
         return
     if not items:
-        st.info("No open review items.")
+        st.info("No open review items. Documents you upload in this visit appear here when a value needs checking.")
         return
     cache = st.session_state.setdefault("page_cache", {})
-    for doc_id, name, group in views.group_review(items):
-        with st.container(border=True, key=f"sheet_{doc_id}"):
-            st.text(name)
-            preview, edits = st.columns([4, 5], gap="large")
-            with preview:
-                try:
-                    if doc_id not in cache:
-                        cache[doc_id] = render.pages(api.get_file(doc_id))
-                        while len(cache) > views.PAGE_CACHE_DOCS:
-                            cache.pop(next(iter(cache)))
-                    for png in cache[doc_id]:
-                        st.image(png)
-                except Exception:
-                    st.caption("Preview unavailable.")
-            with edits:
-                for it in group:
-                    review_item(it)
+    groups = {doc_id: (name, group) for doc_id, name, group in views.group_review(items)}
+    doc_id = next(iter(groups))
+    if len(groups) > 1:  # one document at a time: only the opened one is downloaded and rendered
+        doc_id = st.selectbox(
+            "Document to review", list(groups), key="review_pick",
+            format_func=lambda d: f"{list(groups).index(d) + 1}. {groups[d][0]}",
+        )
+    name, group = groups[doc_id]
+    with st.container(border=True, key=f"sheet_{doc_id}"):
+        st.text(name)
+        preview, edits = st.columns([4, 5], gap="large")
+        with preview:
+            try:
+                if doc_id not in cache:
+                    cache[doc_id] = render.pages(api.get_file(doc_id))
+                    while len(cache) > views.PAGE_CACHE_DOCS:
+                        cache.pop(next(iter(cache)))
+                for png in cache[doc_id]:
+                    st.image(png)
+            except Exception:
+                st.caption("Preview unavailable.")
+        with edits:
+            for it in group:
+                review_item(it)
 
 
 def review_item(it: dict) -> None:
@@ -248,7 +261,7 @@ def review_item(it: dict) -> None:
         try:
             api.submit_review(iid, value)
         except api.AlreadyReviewed:
-            st.warning("Already reviewed by someone else.")
+            st.warning("Already reviewed.")
         except api.Rejected as e:
             st.error(views.safe_md(e.message))
         except api.ApiError as e:
@@ -288,7 +301,7 @@ run_tour("docsift", [
      "body": "Click to extract the data. A progress bar shows what the system is doing, then the result scrolls into view below: "
      "each field with its confidence and the quote it was read from."},
     {"sel": '[data-testid="stFileUploader"]', "wait": True, "title": "Or upload your own",
-     "body": "PDF, PNG or JPG. Uploads are visible to other visitors and removed shortly after processing, so avoid anything sensitive."},
+     "body": "PDF, PNG or JPG. Other visitors cannot see your files, and they are deleted on a schedule, but this is a public demo, so avoid anything sensitive."},
     {"sel": '[role="tab"]', "text": "Review queue", "wait": True, "title": "3. People handle the doubtful fields",
      "body": "When a value is not confident enough, the document waits here for a person to check and correct it instead of silently entering bad data."},
     {"sel": ".st-key-guide_open button", "wait": True, "title": "4. Want more detail?",

@@ -27,6 +27,6 @@ eval: eval-replay
 
 # Public demo stack (project docsift-demo, see docs/deploy.md). `down` above only stops the dev services.
 up:
-	./deploy.sh
+	DOCSIFT_IMAGE_MODE=build ./deploy.sh
 down-demo:
 	docker compose -p docsift-demo -f docker-compose.yml down

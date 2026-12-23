@@ -25,8 +25,8 @@ WHAT_IT_DOES = (
     "about go to a person, and accuracy is measured, not claimed."
 )
 PRIVACY = (
-    "Uploads are visible to other visitors and wiped periodically. Documents are processed by a third-party "
-    "model API (Anthropic). Do not upload sensitive documents."
+    "Your documents are not shown to other visitors and are deleted on a schedule: about 30 minutes after processing, "
+    "or up to 6 hours while one waits for your review. Documents are processed by a third-party model API (Anthropic). Do not upload sensitive documents."
 )
 
 STATUS_EXPLAIN = {

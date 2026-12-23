@@ -110,7 +110,7 @@ def test_step5_variants():
 
 def test_welcome_and_numbers_text():
     w, _ = guide.step_text(0, None)
-    assert "visible to other visitors" in w and "third-party model API" in w and "wiped periodically" in w
+    assert "not shown to other visitors" in w and "third-party model API" in w and "up to 6 hours" in w
     n, _ = guide.step_text(5, None)
     assert guide.MEASURED_ACCURACY in n and "40 synthetic documents" in n
 
@@ -170,7 +170,7 @@ def test_first_visit_has_no_inline_prompt_card_but_keeps_the_privacy_notice(app_
     assert not [b for b in at.button if b.key in ("guide_start", "guide_nothanks")]
     assert btn(at, "guide_open") and btn(at, "tour_btn")
     t = texts(at)
-    assert "visible to other visitors" in t and "wiped periodically" in t and "third-party model API" in t
+    assert "not shown to other visitors" in t and "up to 6 hours" in t and "third-party model API" in t
     assert "sensitive or real personal documents" in t
 
 

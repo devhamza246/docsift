@@ -179,14 +179,16 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - Amount strings with a single separator and exactly three trailing digits are read as thousands (`1.234` is 1234,
   not 1.234). This is a heuristic in `parse_amount`; a genuine three-decimal amount would be misread.
 - The rate limiter is in memory inside the API process, so it assumes a single API worker.
-- No authentication, by design. Visitors see each other's uploads and the shared review queue. Uploads are sent to a
+- No authentication, by design. Each browser session sees only its own documents: access is by random document id, so a page refresh starts empty
+  and whoever has an id can open that document until it is deleted. Uploads are sent to a
   third-party model API (Anthropic); upload only non-sensitive documents.
 - Agreements are sensitive to wording granularity. In run 1 most agreement misses were the model returning a longer phrase than the schema's short form ("2 years from the Effective Date" for "2 years"); precise field definitions fixed that on the synthetic set, but real contracts phrase these terms far more variably and will need review more often. The one remaining miss in run 2 is `payment_terms` returned as "Net 15" for "due within 15 days of invoice date".
 - Sonnet 5.5 rejects forced tool choice, so it runs with automatic tool choice. It is not guaranteed to call the tool, and a missing or invalid tool output fails closed.
 - Ambiguous numeric dates (03/04/2026) go to review rather than being guessed; this lowers coverage (89.8% of fields auto-accepted in both runs).
 - Latency: text-path p95 is 16.1 s, above the 15 s target, and about 17% of text documents need a Sonnet escalation.
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
-- Maximum 5 pages and 5 MB per document.
+- Maximum 5 pages, 5 MB and 60,000 characters per document.
+- Photos are turned upright and scaled to 2576 px on the long edge before the model sees them.
 - The Celery worker runs at concurrency 1; a restart can fail or sweep in-flight documents.
 - The synthetic set is generated from templates, so it is cleaner than real-world paperwork. Real accuracy will differ.
 - Corrections are exported, nothing retrains on them. The scheduled reset deletes them unless `CORRECTIONS_ARCHIVE_PATH` is set.
@@ -206,7 +208,7 @@ To run the whole stack (API on 127.0.0.1:8790, UI on 127.0.0.1:8791):
 
 ```bash
 cp .env.example .env                  # for deploy.sh (read by compose from the repo root); set POSTGRES_PASSWORD, S3_ACCESS_KEY, S3_SECRET_KEY, ANTHROPIC_API_KEY
-./deploy.sh                           # or: make up   (compose project docsift-demo)
+DOCSIFT_IMAGE_MODE=build ./deploy.sh  # or: make up   (builds here; compose project docsift-demo)
 curl -s http://127.0.0.1:8790/health
 ```
 
@@ -230,8 +232,8 @@ Same structure as Stacklight: `deploy.sh` runs the stack as the compose project 
 through nginx. The server block is `docs/ingress/docsift.conf`. Full steps and rollback: [docs/deploy.md](docs/deploy.md).
 
 **Live demo:** <https://docsift.hamzacodes.dev>, deployed on 2026-11-18 as the `docsift-demo` compose project. It has no
-login, a daily spend cap, per-IP rate limits and a bounded queue; uploads are visible to other visitors and wiped
-periodically, so do not upload sensitive documents. Smoke-tested end to end after deploy (upload, extraction, review
+login, a daily spend cap, per-IP rate limits and a bounded queue; visitors see only their own documents, which are
+deleted on a schedule; still, do not upload sensitive documents. Smoke-tested end to end after deploy (upload, extraction, review
 queue UI over the Cloudflare tunnel and nginx WebSocket path).
 
 ## Roadmap (v2)
