@@ -10,7 +10,7 @@ from rapidfuzz import fuzz
 
 from app.config import get_settings
 from app.llm.client import ImageBlock, LLMResult, RecordingClient, TextBlock
-from app.pipeline.text import extract_pages, render_page_png
+from app.pipeline.text import extract_pages, render_page
 from app.pipeline.validators import DATE_PATTERNS, parse_amount, parse_date
 from app.schemas.registry import FIELD_KINDS
 from evals import report, run
@@ -106,7 +106,7 @@ class OracleClient:
                 entry = (None, doc_type, truth, None)
                 for i in range(len(pages)):
                     for dpi in (80, None):
-                        png = render_page_png(pdf, i, dpi=dpi) if dpi else render_page_png(pdf, i)
+                        png = render_page(pdf, i, dpi=dpi) if dpi else render_page(pdf, i)
                         self.images[hashlib.sha256(png).hexdigest()] = entry
                 continue
             lines = [ln.strip() for p in pages for ln in p.text.splitlines() if ln.strip()]
@@ -114,8 +114,8 @@ class OracleClient:
 
     def _find(self, content):
         for b in content:
-            if isinstance(b, ImageBlock) and hashlib.sha256(b.png).hexdigest() in self.images:
-                _, doc_type, truth, _ = self.images[hashlib.sha256(b.png).hexdigest()]
+            if isinstance(b, ImageBlock) and hashlib.sha256(b.data).hexdigest() in self.images:
+                _, doc_type, truth, _ = self.images[hashlib.sha256(b.data).hexdigest()]
                 return doc_type, truth, None
         text = _norm(" ".join(b.text for b in content if isinstance(b, TextBlock)))
         for key, doc_type, truth, lines in self.docs:

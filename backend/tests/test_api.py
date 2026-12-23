@@ -338,6 +338,7 @@ def test_review_coercion_ok(client, db_session, field, value, stored):
 
 
 @pytest.mark.parametrize("field,value", [
+    ("total", "10 or 20"), ("total", "1e5"), ("currency", "ZZZ"), ("line_items", [{"description": "a\x00b", "amount": "1"}]),
     ("total", "abc"), ("total", ""), ("total", True), ("issue_date", "garbage"), ("issue_date", 5),
     ("currency", "US"), ("currency", "12$"), ("line_items", "x"), ("line_items", [{"bogus": 1}]),
     ("line_items", [{"description": "x"}]), ("line_items", [1]),
@@ -575,3 +576,28 @@ def test_review_lists_only_the_documents_asked_for(client, db_session):
     assert [i["document_id"] for i in got] == [str(mine.id)]
     assert client.get("/review", params={"document_id": "nope"}).status_code == 404
     assert client.get("/review", params={"document_id": [str(uuid.uuid4())] * 101}).status_code == 422
+
+
+@pytest.mark.parametrize("value", ["a\x00b", "a\ud800b", "a\x1bb"])
+def test_review_text_that_cannot_be_stored_is_refused(client, db_session, value):
+    import json
+
+    fields = {"term": {"value": None, "confidence": 0.2, "evidence": None, "flags": [], "review": True}}
+    _, (it,) = _review_setup(db_session, "agreement", fields, ("term",))
+    r = client.post(f"/review/{it.id}", content=json.dumps({"value": value}), headers={"content-type": "application/json"})
+    assert r.status_code == 422 and r.json()["detail"] == "Value contains unsupported characters."
+    assert client.post(f"/review/{it.id}", json={"value": "two\nlines, ünïcode"}).status_code == 200
+
+
+@pytest.mark.parametrize("value,stored", [("$1,234.50", "1234.50"), ("EUR 1.234,50", "1234.50"), ("-5", "-5"), ("40 USD", "40")])
+def test_review_amount_formats_still_accepted(client, db_session, value, stored):
+    _, (it,) = _review_setup(db_session)
+    assert client.post(f"/review/{it.id}", json={"value": value}).status_code == 200
+    db_session.expire_all()
+    assert db_session.scalars(select(Extraction)).one().fields["total"]["value"] == stored
+
+
+def test_database_errors_do_not_log_values():
+    from app.db import engine
+
+    assert engine.hide_parameters is True  # document text and corrections are parameters

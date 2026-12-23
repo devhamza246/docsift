@@ -187,7 +187,8 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - Ambiguous numeric dates (03/04/2026) go to review rather than being guessed; this lowers coverage (89.8% of fields auto-accepted in both runs).
 - Latency: text-path p95 is 16.1 s, above the 15 s target, and about 17% of text documents need a Sonnet escalation.
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
-- Maximum 5 pages and 5 MB per document.
+- Maximum 5 pages, 5 MB and 60,000 characters per document.
+- Photos are turned upright and scaled to 2576 px on the long edge before the model sees them.
 - The Celery worker runs at concurrency 1; a restart can fail or sweep in-flight documents.
 - The synthetic set is generated from templates, so it is cleaner than real-world paperwork. Real accuracy will differ.
 - Corrections are exported, nothing retrains on them. The scheduled reset deletes them unless `CORRECTIONS_ARCHIVE_PATH` is set.
@@ -207,7 +208,7 @@ To run the whole stack (API on 127.0.0.1:8790, UI on 127.0.0.1:8791):
 
 ```bash
 cp .env.example .env                  # for deploy.sh (read by compose from the repo root); set POSTGRES_PASSWORD, S3_ACCESS_KEY, S3_SECRET_KEY, ANTHROPIC_API_KEY
-./deploy.sh                           # or: make up   (compose project docsift-demo)
+DOCSIFT_IMAGE_MODE=build ./deploy.sh  # or: make up   (builds here; compose project docsift-demo)
 curl -s http://127.0.0.1:8790/health
 ```
 

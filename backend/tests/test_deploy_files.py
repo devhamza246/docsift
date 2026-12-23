@@ -3,6 +3,7 @@
 import re
 from pathlib import Path
 
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 
@@ -233,15 +234,59 @@ def test_compose_images_are_ghcr_sha_tags_with_local_default():
         assert "build" in s[name]  # the local-build fallback keeps working
 
 
-def test_deploy_script_pulls_ci_images_then_falls_back_to_build():
-    text = (ROOT / "deploy.sh").read_text()
-    assert "DOCSIFT_IMAGE_MODE" in text
-    assert "git rev-parse HEAD" in text
-    assert "git diff --quiet" in text  # a dirty checkout never claims a CI image
-    assert "--no-build" in text
-    assert "up -d --build --wait" in text
-    assert text.index("--no-build") < text.index("up -d --build --wait")
-    assert text.index("exit 1") < text.index("--no-build")
+def _run_deploy(tmp_path, *, pull_ok=True, dirty=False, env=None, dotenv="POSTGRES_PASSWORD=x\nS3_ACCESS_KEY=y\nS3_SECRET_KEY=z\n"):
+    """Run deploy.sh in a scratch git checkout against a fake docker; returns (result, docker calls)."""
+    import os
+    import shutil
+    import subprocess
+
+    repo, fake = tmp_path / "repo", tmp_path / "bin"
+    repo.mkdir()
+    fake.mkdir()
+    shutil.copy(ROOT / "deploy.sh", repo)
+    (repo / ".gitignore").write_text(".env\n")
+    git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "x"]):
+        subprocess.run([*git, *args], cwd=repo, check=True)
+    (repo / ".env").write_text(dotenv)
+    if dirty:
+        (repo / "deploy.sh").write_text((repo / "deploy.sh").read_text() + "\n# edited\n")
+    log = tmp_path / "calls"
+    log.write_text("")
+    (fake / "docker").write_text(
+        f'#!/bin/sh\necho "$DOCSIFT_IMAGE_TAG $*" >> {log}\ncase "$*" in *" pull "*) exit {0 if pull_ok else 1};; esac\n')
+    (fake / "docker").chmod(0o755)
+    base = {k: v for k, v in os.environ.items() if not k.startswith("DOCSIFT_")}
+    r = subprocess.run(["bash", "deploy.sh"], cwd=repo, capture_output=True, text=True,
+                       env={**base, "PATH": f"{fake}:{os.environ['PATH']}", **(env or {})})
+    return r, log.read_text().splitlines()
+
+
+def test_deploy_runs_the_ci_image_of_the_commit(tmp_path):
+    r, calls = _run_deploy(tmp_path)
+    assert r.returncode == 0, r.stderr
+    assert "up -d --no-build --wait" in calls[-1] and re.match(r"[0-9a-f]{40} ", calls[-1])
+    assert "WARNING" not in r.stderr
+
+
+@pytest.mark.parametrize("kw", [{"pull_ok": False}, {"dirty": True}])
+def test_deploy_stops_when_there_is_no_scanned_image(tmp_path, kw):
+    r, calls = _run_deploy(tmp_path, **kw)
+    assert r.returncode == 1 and not any(" up " in c for c in calls)
+    assert "DOCSIFT_IMAGE_MODE=build" in r.stderr
+
+
+def test_deploy_builds_locally_only_on_request(tmp_path):
+    r, calls = _run_deploy(tmp_path, dirty=True, env={"DOCSIFT_IMAGE_MODE": "build"})
+    assert r.returncode == 0 and len(calls) == 1
+    assert calls[0].startswith("local ") and "up -d --build --wait" in calls[0]
+
+
+def test_deploy_warns_about_default_credentials_without_printing_them(tmp_path):
+    r, _ = _run_deploy(tmp_path, dotenv="POSTGRES_PASSWORD=docsift\nS3_ACCESS_KEY=mine\nS3_SECRET_KEY=\n")
+    assert r.returncode == 0
+    assert "WARNING" in r.stderr and "POSTGRES_PASSWORD" in r.stderr and "S3_SECRET_KEY" in r.stderr
+    assert "S3_ACCESS_KEY" not in r.stderr and "mine" not in r.stderr
 
 
 def test_ci_pushes_only_scanned_images_from_main():

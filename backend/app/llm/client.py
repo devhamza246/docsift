@@ -17,7 +17,7 @@ class TextBlock:
 
 @dataclass(frozen=True)
 class ImageBlock:
-    png: bytes
+    data: bytes  # PNG or JPEG
 
 
 Block = TextBlock | ImageBlock
@@ -69,8 +69,9 @@ def _content_blocks(content: list[Block]) -> list[dict]:
             out.append({
                 "type": "image",
                 "source": {
-                    "type": "base64", "media_type": "image/png",
-                    "data": base64.b64encode(block.png).decode("ascii"),
+                    "type": "base64",
+                    "media_type": "image/jpeg" if block.data.startswith(b"\xff\xd8\xff") else "image/png",
+                    "data": base64.b64encode(block.data).decode("ascii"),
                 },
             })
         else:
@@ -78,14 +79,22 @@ def _content_blocks(content: list[Block]) -> list[dict]:
     return out
 
 
-MAX_TOKENS = 4096
-HAIKU_TIMEOUT_S = 45.0
-SONNET_TIMEOUT_S = 90.0
+CLASSIFY_MAX_TOKENS = 4096
+MAX_TOKENS = 12_000  # a long line-item table, each cell with its quote
+CLASSIFY_TIMEOUT_S = 45.0
+HAIKU_TIMEOUT_S = 90.0  # tasks.SOFT_TIME_LIMIT_S must cover classify + both extraction passes
+SONNET_TIMEOUT_S = 180.0
 CHARS_PER_TOKEN = 3  # conservative: real text averages ~4 chars per token
 IMAGE_TOKENS = 4800  # the most the API bills for one image (4,784); a 110 dpi page is ~1.5k
 
 
-def default_timeout_s(model: str) -> float:
+def max_tokens(stage: str) -> int:
+    return CLASSIFY_MAX_TOKENS if stage == "classify" else MAX_TOKENS
+
+
+def default_timeout_s(model: str, stage: str) -> float:
+    if stage == "classify":
+        return CLASSIFY_TIMEOUT_S
     return HAIKU_TIMEOUT_S if "haiku" in model.lower() else SONNET_TIMEOUT_S
 
 
@@ -125,7 +134,7 @@ def _is_tool_choice_error(exc: anthropic.APIStatusError) -> bool:
 
 class AnthropicClient:
     def __init__(self, api_key: str, timeout_s: float | None = None, client=None):
-        """`timeout_s` overrides the per-model defaults (Haiku 45 s, Sonnet 90 s) for every call."""
+        """`timeout_s` overrides the per-stage, per-model defaults for every call."""
         self._timeout_s = timeout_s
         self._client = client or anthropic.Anthropic(
             api_key=api_key, timeout=timeout_s or SONNET_TIMEOUT_S, max_retries=0
@@ -134,8 +143,8 @@ class AnthropicClient:
     def _create(self, *, model, system, content, tool, stage, forced: bool):
         return self._client.messages.create(
             model=model,
-            max_tokens=MAX_TOKENS,
-            timeout=self._timeout_s or default_timeout_s(model),
+            max_tokens=max_tokens(stage),
+            timeout=self._timeout_s or default_timeout_s(model, stage),
             # Appended here, after the caller computed any recording key, so replay keys stay stable.
             system=system if forced else f"{system}\n\n{AUTO_TOOL_SUFFIX}",
             messages=[{"role": "user", "content": _content_blocks(content)}],
@@ -167,7 +176,7 @@ class AnthropicClient:
                 )
         except (anthropic.APITimeoutError, anthropic.APIConnectionError) as exc:
             # The provider may still bill a request it received: hand the caller a conservative estimate.
-            est = (estimate_tokens(system, content, tool), MAX_TOKENS) if _request_was_sent(exc) else None
+            est = (estimate_tokens(system, content, tool), max_tokens(stage)) if _request_was_sent(exc) else None
             raise LLMError(f"{type(exc).__name__} during {stage}", retryable=True, usage_estimate=est) from exc
         except anthropic.APIStatusError as exc:
             code = exc.status_code
@@ -210,14 +219,15 @@ class FakeClient:
         return LLMResult(data=item, input_tokens=100, output_tokens=50, latency_ms=1)
 
 
-def recording_key(model: str, stage: str, system: str, content: list[Block]) -> str:
+def recording_key(model: str, stage: str, system: str, content: list[Block], tool: ToolSpec) -> str:
+    """Everything the model sees, tool schema included: changing any of it needs a new recording."""
     blocks = [
-        {"image_sha256": hashlib.sha256(b.png).hexdigest()}
+        {"image_sha256": hashlib.sha256(b.data).hexdigest()}
         if isinstance(b, ImageBlock) else {"text": b.text}
         for b in content
     ]
     canonical = json.dumps(
-        [model, stage, system, blocks], sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        [model, stage, system, blocks, tool.name, tool.schema], sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -233,7 +243,7 @@ class RecordingClient:
             model=model, system=system, content=content, tool=tool, stage=stage
         )
         self._dir.mkdir(parents=True, exist_ok=True)
-        key = recording_key(model, stage, system, content)
+        key = recording_key(model, stage, system, content, tool)
         payload = {
             "data": result.data, "input_tokens": result.input_tokens,
             "output_tokens": result.output_tokens, "latency_ms": result.latency_ms,
@@ -249,7 +259,7 @@ class ReplayClient:
     def complete(
         self, *, model: str, system: str, content: list[Block], tool: ToolSpec, stage: str
     ) -> LLMResult:
-        key = recording_key(model, stage, system, content)
+        key = recording_key(model, stage, system, content, tool)
         path = self._dir / f"{key}.json"
         if not path.exists():
             raise LLMError(f"no recording for key {key} (stage={stage})", retryable=False)

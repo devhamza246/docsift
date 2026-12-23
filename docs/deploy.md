@@ -92,7 +92,7 @@ Leave `DEMO_RESET_INTERVAL_H` at its default (6 hours): uploads and extraction d
 ## 3. Start and verify locally
 
 ```bash
-./deploy.sh                      # = docker compose -p docsift-demo ... up -d --wait  (or: make up)
+./deploy.sh                      # = docker compose -p docsift-demo ... up -d --wait
 curl -s http://127.0.0.1:8790/health          # {"status":"ok"}
 curl -s http://127.0.0.1:8790/status          # status, spend_today_usd, cap_usd, resets_at, pending
 curl -s http://127.0.0.1:8791/_stcore/health  # ok
@@ -102,10 +102,10 @@ Startup order: postgres, redis, minio healthy; then `api` runs `alembic upgrade 
 and becomes healthy; then `worker` (documents), `maintenance` (scheduled jobs) and `ui` start. MinIO, Postgres and Redis are not
 published on the host. `deploy.sh` first pulls the images CI built and scanned for the checkout's commit
 (the `api` and `ui` images under `ghcr.io/devhamza246/`, tagged with the SHA; needs `docker login ghcr.io` with a `read:packages`
-token on the host) and starts them with `--no-build`. If the pull fails, CI has not published that commit yet, the
-checkout has local edits, or `DOCSIFT_IMAGE_MODE=build` is set, it builds on the host instead (the first build downloads
-the dependencies, a few minutes; later code changes reuse the dependency layer). Deploy only after CI is green on the
-commit you pulled.
+token on the host) and starts them with `--no-build`. If the pull fails, CI has not published that commit yet or the
+checkout has local edits, it stops and leaves the running stack as it is, because a local build would skip CI's image
+scan. `DOCSIFT_IMAGE_MODE=build ./deploy.sh` (or `make up`) builds on the host on purpose. Deploy only after CI is green
+on the commit you pulled.
 
 To check without touching the real project, use a throwaway one on other ports (no override, so it is isolated):
 `DOCSIFT_API_PORT=18790 DOCSIFT_UI_PORT=18791 docker compose -p docsift-check -f docker-compose.yml up -d --build --wait`

@@ -1,14 +1,18 @@
 """Coercion of reviewer-supplied values into the stored extraction shape."""
 
+import re
 from typing import Any
 
-from app.pipeline.validators import parse_amount, parse_date
+from app.pipeline.validators import ISO_4217, parse_amount, parse_date
 from app.schemas.registry import LINE_KINDS, REQUIRED
 
 
 MAX_STR = 500
 MAX_AMOUNT_STR = 32
 MAX_ROWS = 200
+# NUL and lone surrogates cannot be stored; other control characters are never part of a value.
+_UNSUPPORTED = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]")
+_NUMBER = re.compile(r"\d[\d.,'\s]*")
 
 
 class Invalid(ValueError):
@@ -19,12 +23,20 @@ def _blank(v: Any) -> bool:
     return v is None or (isinstance(v, str) and not v.strip()) or (isinstance(v, list) and not v)
 
 
+def _text(v: str) -> str:
+    if _UNSUPPORTED.search(v):
+        raise Invalid("Value contains unsupported characters.")
+    return v.strip()
+
+
 def coerce_scalar(kind: str, v: Any) -> Any:
     if isinstance(v, str) and len(v) > (MAX_AMOUNT_STR if kind == "amount" else MAX_STR):
         raise Invalid("Value is too long.")
     if kind == "amount":
         if isinstance(v, str) and not v.strip():
             raise Invalid("Enter an amount.")
+        if isinstance(v, str) and len(_NUMBER.findall(v)) != 1:  # "10 or 20", "1e5": a person has to decide
+            raise Invalid("Not a valid amount.")
         try:
             d = parse_amount(v)
         except (ValueError, ArithmeticError):
@@ -52,6 +64,8 @@ def coerce_scalar(kind: str, v: Any) -> Any:
         s = v.strip() if isinstance(v, str) else ""
         if len(s) != 3 or not (s.isascii() and s.isalpha()):
             raise Invalid("Currency must be a 3-letter code.")
+        if s.upper() not in ISO_4217:
+            raise Invalid("Not a known currency code.")
         return s.upper()
     if kind == "int":
         if isinstance(v, bool) or not isinstance(v, (int, str)):
@@ -65,12 +79,12 @@ def coerce_scalar(kind: str, v: Any) -> Any:
             raise Invalid("Must be a list of strings.")
         if len(v) > MAX_ROWS or any(len(x) > MAX_STR for x in v):
             raise Invalid("Value is too long.")
-        items = [x.strip() for x in v if x.strip()]
+        items = [t for t in map(_text, v) if t]
         return items
     if kind == "str":
         if not isinstance(v, str):
             raise Invalid("Must be text.")
-        return v.strip()
+        return _text(v)
     raise Invalid("Unsupported field.")
 
 

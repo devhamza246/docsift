@@ -19,23 +19,33 @@ args+=(--env-file .env)
 args+=(-f docker-compose.yml)
 [[ -f docker-compose.override.yml ]] && args+=(-f docker-compose.override.yml)
 
-# Prefer the images CI built, scanned and pushed for this exact commit (ghcr.io/devhamza246/docsift-{api,ui}:<sha>;
-# needs `docker login ghcr.io` on this host). Anything that stops that (not logged in, CI has not published the
-# commit yet, a dirty checkout, DOCSIFT_IMAGE_MODE=build) falls back to building from the checkout.
-pull_ci_images() {
-  [[ "${DOCSIFT_IMAGE_MODE:-pull}" != build ]] || return 1
-  git diff --quiet HEAD 2>/dev/null || return 1   # local edits: the SHA tag would not match this code
-  sha=$(git rev-parse HEAD 2>/dev/null) || return 1
-  DOCSIFT_IMAGE_TAG="$sha" docker compose "${args[@]}" pull --quiet api ui || return 1
-  local image
-  for image in api ui; do
-    docker image inspect "ghcr.io/devhamza246/docsift-$image:$sha" >/dev/null 2>&1 || return 1
-  done
-}
+# Warn (names only) when a credential is missing or still the throwaway default from docker-compose.yml.
+for pair in POSTGRES_PASSWORD=docsift S3_ACCESS_KEY=docsift S3_SECRET_KEY=docsift-secret; do
+  name=${pair%%=*}
+  value=$(sed -n "s/^${name}=//p" .env | tail -n 1)
+  if [[ -z "$value" || "$value" == "${pair#*=}" ]]; then
+    echo "deploy.sh: WARNING: $name in .env is missing or still the default" >&2
+  fi
+done
 
-if pull_ci_images; then
-  echo "deploy.sh: deploying CI-built images for ${sha:0:12}"
-  DOCSIFT_IMAGE_TAG="$sha" exec docker compose "${args[@]}" up -d --no-build --wait "$@"
+# Local development, or an emergency: build from the checkout, which skips CI's image scan.
+if [[ "${DOCSIFT_IMAGE_MODE:-pull}" == build ]]; then
+  echo "deploy.sh: building locally (DOCSIFT_IMAGE_MODE=build)" >&2
+  DOCSIFT_IMAGE_TAG=local exec docker compose "${args[@]}" up -d --build --wait "$@"
 fi
-echo "deploy.sh: CI images unavailable or disabled; building locally" >&2
-DOCSIFT_IMAGE_TAG=local exec docker compose "${args[@]}" up -d --build --wait "$@"
+
+# Run the images CI built, scanned and pushed for this exact commit (ghcr.io/devhamza246/docsift-{api,ui}:<sha>;
+# needs `docker login ghcr.io` on this host). Without them, stop: the running stack stays as it is.
+stop() {
+  echo "deploy.sh: $1 Nothing was changed. To build from this checkout instead: DOCSIFT_IMAGE_MODE=build ./deploy.sh" >&2
+  exit 1
+}
+git diff --quiet HEAD || stop "This checkout has local edits, so no CI image matches it."
+sha=$(git rev-parse HEAD)
+DOCSIFT_IMAGE_TAG="$sha" docker compose "${args[@]}" pull --quiet api ui \
+  || stop "No CI image for ${sha:0:12} (CI still running or failed, or not logged in to ghcr.io)."
+for image in api ui; do
+  docker image inspect "ghcr.io/devhamza246/docsift-$image:$sha" >/dev/null 2>&1 || stop "The $image image for ${sha:0:12} is missing."
+done
+echo "deploy.sh: deploying CI-built images for ${sha:0:12}"
+DOCSIFT_IMAGE_TAG="$sha" exec docker compose "${args[@]}" up -d --no-build --wait "$@"
