@@ -35,7 +35,7 @@ def _call(client, text="hello", model=HAIKU):
 
 
 def test_cost_usd_haiku_example():
-    assert cost_usd(HAIKU, 1_000_000, 0) == PRICES[HAIKU].input
+    assert cost_usd(HAIKU, 100_000, 0) == PRICES[HAIKU].input / 10
     assert cost_usd(SONNET, 0, 1_000_000) == PRICES[SONNET].output
     assert isinstance(cost_usd(HAIKU, 10, 10), Decimal)
 
@@ -146,11 +146,11 @@ def test_record_usage_updates_spend_day(db_session):
     doc = Document(s3_key="k", sha256="x" * 64, original_name="a.pdf")
     db_session.add(doc)
     db_session.commit()
-    result = LLMResult(data={}, input_tokens=1_000_000, output_tokens=0, latency_ms=5)
+    result = LLMResult(data={}, input_tokens=100_000, output_tokens=0, latency_ms=5)
     c1 = record_usage(db_session, doc.id, "classify", HAIKU, result)
     c2 = record_usage(db_session, doc.id, "extract", HAIKU, result)
     db_session.commit()
-    assert c1 == c2 == PRICES[HAIKU].input
+    assert c1 == c2 == PRICES[HAIKU].input / 10
     rows = db_session.scalars(select(Usage)).all()
     assert len(rows) == 2 and rows[0].cost_usd == c1
     day = db_session.get(SpendDay, datetime.now(UTC).date())
@@ -311,3 +311,27 @@ def test_recording_key_unaffected_by_auto_suffix(tmp_path):
     assert stub.messages.calls[0]["system"].endswith(AUTO_TOOL_SUFFIX)
     key = recording_key(SONNET, "classify", "sys", content)
     assert [p.stem for p in tmp_path.glob("*.json")] == [key]
+
+
+# ---- billed replies that end in an error -------------------------------------
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "end_turn"])
+def test_error_after_a_billed_reply_carries_its_usage(stop_reason):
+    from types import SimpleNamespace as NS
+
+    resp = NS(content=[NS(type="text", text="No.")], stop_reason=stop_reason, usage=NS(input_tokens=900, output_tokens=40))
+    stub = NS(messages=NS(create=lambda **kw: resp))
+    with pytest.raises(LLMError) as e:
+        _call(AnthropicClient("k", client=stub))
+    assert e.value.usage == (900, 40) and e.value.retryable is False
+
+
+def test_long_prompt_tier_is_priced():
+    from decimal import Decimal
+
+    from app.llm.pricing import cost_usd
+
+    assert cost_usd("claude-haiku-5-5", 100_000, 1000) == Decimal("0.0105")
+    assert cost_usd("claude-haiku-5-5", 100_001, 1000) == Decimal("0.0525005")
+    assert cost_usd("claude-sonnet-5-5", 200_000, 0) == Decimal("0.4")

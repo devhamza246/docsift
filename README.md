@@ -60,7 +60,7 @@ flowchart LR
   COR --> EXP["export-corrections<br/>(JSONL: truth + unverified)"]
 ```
 
-Containers in the compose stack: `api`, `worker` (Celery with embedded beat), `ui` (Streamlit), `postgres`, `redis`,
+Containers in the compose stack: `api`, `worker` (Celery, documents), `maintenance` (Celery beat and scheduled jobs), `ui` (Streamlit), `postgres`, `redis`,
 `minio`.
 
 ## Results
@@ -161,14 +161,16 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - **Never silent wrong data.** A document is only `saved` if every required field passed and no blocking validator
   issue exists; fail-closed handling means an unusable threshold sends everything to review.
 - **Cost controls.** Daily spend cap (default $2, UTC day, checked before upload and again before each document runs),
-  a bound on queued plus processing documents (default 12), a per-IP rate limit (default 20 per minute), a 5 MB and
-  5 page limit, a sweeper that fails documents stuck for 30 minutes (`STALE_AFTER_MIN`; runs every 5), a purge that deletes finished documents (rows and stored file) `RETENTION_MINUTES` (default 30) after they finish, so nothing is kept for long (documents waiting for review stay until reviewed; 0 turns the purge off), and a scheduled data reset
+  a bound on queued plus processing documents (default 12), a per-IP rate limit (default 20 per minute) and daily allowance (default 30 new documents), a 5 MB, 5 page and
+  60,000 character limit, a sweeper that fails documents stuck for 30 minutes (`STALE_AFTER_MIN`; runs every 5), a purge that deletes finished documents (rows and stored file) `RETENTION_MINUTES` (default 30) after they finish, so nothing is kept for long (documents waiting for review stay until reviewed; 0 turns the purge off), and a scheduled data reset
   (every 6 hours by default, on the clock, so a worker restart does not postpone it; spend history is kept; set `CORRECTIONS_ARCHIVE_PATH` to append the corrections of deleted documents to a file first).
+- **Files are parsed in isolation.** Every PDF is opened in a child process with a time limit, a memory limit and no
+  credentials, so a crafted file can fail only itself.
 - **Document text is untrusted.** The prompts say the document is data, not instructions, and every model output is
   schema-validated before use. Error messages shown to users are fixed strings; validator issue messages can embed model-extracted values, and the UI renders them inertly (as plain text, never as markup).
 - **Review is human sign-off.** A reviewer's correction is stored as final (confidence 1.0, the model's old quote dropped) and the validators are not re-run on it; reviewer dates must be unambiguous (`YYYY-MM-DD`).
 - **Per-call accounting.** Each model call writes its token usage and cost the moment it finishes, so a paid call stays
-  counted even if the document later fails.
+  counted even if the document later fails. Refusals and replies without a usable result are counted too.
 
 ## Failure cases and limits
 
@@ -185,7 +187,7 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - Latency: text-path p95 is 16.1 s, above the 15 s target, and about 17% of text documents need a Sonnet escalation.
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
 - Maximum 5 pages and 5 MB per document.
-- The Celery worker runs at concurrency 1 and hosts the scheduler; a restart can fail or sweep in-flight documents.
+- The Celery worker runs at concurrency 1; a restart can fail or sweep in-flight documents.
 - The synthetic set is generated from templates, so it is cleaner than real-world paperwork. Real accuracy will differ.
 - Corrections are exported, nothing retrains on them. The scheduled reset deletes them unless `CORRECTIONS_ARCHIVE_PATH` is set.
 

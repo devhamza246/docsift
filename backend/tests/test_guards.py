@@ -131,3 +131,23 @@ def test_upload_accepts_a4_and_a0_pages(text_pdf):
     doc.new_page(width=2384, height=3370)  # A0 still fits the cap at 110 dpi
     assert inspect_upload(doc.tobytes())[1] == 2
     assert inspect_upload(text_pdf)[1] == 2
+
+
+def test_daily_window_limiter():
+    now = [0.0]
+    rl = RateLimiter(1, clock=lambda: now[0], window=86400)
+    assert rl.hit("a") is None
+    now[0] = 3600
+    assert rl.hit("a") == 82800
+    now[0] = 86401
+    assert rl.hit("a") is None
+
+
+def test_upload_check_stops_a_file_that_never_finishes(monkeypatch, text_pdf):
+    from app.api import guards
+    from app.pipeline import isolated
+
+    seen = []
+    monkeypatch.setattr(isolated, "page_count", lambda data, **kw: seen.append(kw) or 1)
+    guards.inspect_upload(text_pdf)
+    assert seen and seen[0]["timeout_s"] < 10  # the UI gives up on an API call after 10 s

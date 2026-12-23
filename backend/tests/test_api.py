@@ -536,3 +536,17 @@ def test_submit_review_stamps_status_changed_at_when_last_item_closes(client, db
     assert client.post(f"/review/{item.id}", json={"value": "B"}).json()["document_status"] == "reviewed"
     db_session.expire_all()
     assert db_session.get(Document, d.id).status_changed_at >= before
+
+
+# ---- daily allowance per address ---------------------------------------------
+
+
+def test_daily_upload_limit_counts_only_new_documents(client, text_pdf, png_bytes, jpeg_bytes):
+    client.app.state.daily_limiter = RateLimiter(2, window=86400)
+    assert _upload(client, b"junk").status_code == 415  # rejected files are free
+    assert _upload(client, text_pdf).status_code == 202
+    assert _upload(client, text_pdf).status_code == 200  # duplicates are free
+    assert _upload(client, png_bytes).status_code == 202
+    r = _upload(client, jpeg_bytes)
+    assert r.status_code == 429 and r.json()["detail"] == "Daily upload limit reached for this demo."
+    assert int(r.headers["retry-after"]) > 3600

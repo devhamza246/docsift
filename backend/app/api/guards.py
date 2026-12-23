@@ -13,11 +13,14 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.models import SpendDay
-from app.pipeline.text import UnreadableDocument, page_count
+from app.pipeline import isolated
+from app.pipeline.text import UnreadableDocument
 
 _PNG = b"\x89PNG\r\n\x1a\n"
 _JPEG = b"\xff\xd8\xff"
 _PDF = b"%PDF-"
+_CHECK_TIMEOUT_S = 6.0  # the UI gives up on an API call after 10 s
+_check_slots = threading.BoundedSemaphore(2)  # each check is a child process
 
 
 def detect_mime(data: bytes) -> str | None:
@@ -39,10 +42,14 @@ def inspect_upload(data: bytes) -> tuple[str, int]:
     mime = detect_mime(data)
     if mime is None:
         raise HTTPException(415, "Unsupported file type; upload a PDF, PNG or JPEG.")
+    if not _check_slots.acquire(timeout=2):
+        raise HTTPException(503, "The demo is busy; please try again in a moment.")
     try:
-        pages = page_count(data)
+        pages = isolated.page_count(data, timeout_s=_CHECK_TIMEOUT_S)
     except UnreadableDocument as e:
         raise HTTPException(422, str(e.reason)) from None
+    finally:
+        _check_slots.release()
     if pages > s.max_pages:
         raise HTTPException(422, "Too many pages.")
     return mime, pages
@@ -54,20 +61,20 @@ def check_upload(data: bytes, filename: str) -> str:
 
 
 class RateLimiter:
-    """In-memory sliding window of `per_min` hits per key per 60 s (single API process)."""
+    """In-memory sliding window of `limit` hits per key per `window` seconds (single API process)."""
 
-    WINDOW = 60.0
     MAX_KEYS = 10_000
 
-    def __init__(self, per_min: int, clock: Callable[[], float] = time.monotonic):
-        self.per_min = per_min
+    def __init__(self, limit: int, clock: Callable[[], float] = time.monotonic, window: float = 60.0):
+        self.limit = limit
+        self.window = window
         self._clock = clock
         self._hits: dict[str, deque[float]] = {}
         self._lock = threading.Lock()
 
     def _evict(self, now: float) -> None:
         """Hard cap on tracked keys: drop expired entries first, then the least recently used."""
-        self._hits = {k: q for k, q in self._hits.items() if q and now - q[-1] < self.WINDOW}
+        self._hits = {k: q for k, q in self._hits.items() if q and now - q[-1] < self.window}
         excess = len(self._hits) - (self.MAX_KEYS - 1)
         if excess > 0:
             oldest = sorted(self._hits, key=lambda k: self._hits[k][-1])[:excess]
@@ -81,10 +88,10 @@ class RateLimiter:
             if len(self._hits) >= self.MAX_KEYS and key not in self._hits:
                 self._evict(now)
             q = self._hits.setdefault(key, deque())
-            while q and now - q[0] >= self.WINDOW:
+            while q and now - q[0] >= self.window:
                 q.popleft()
-            if len(q) >= self.per_min:
-                return max(1, math.ceil(self.WINDOW - (now - q[0])))
+            if len(q) >= self.limit:
+                return max(1, math.ceil(self.window - (now - q[0])))
             q.append(now)
             return None
 

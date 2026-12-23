@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     rate_limit_per_min: int = 20
     max_upload_mb: int = 5
     max_pages: int = 5
+    max_text_chars: int = 60_000  # per document; five dense pages are about 25,000
+    max_uploads_per_day: int = 30  # new documents per address in 24 h; duplicates and rejected files are free
     max_pending_runs: int = 12
     trust_proxy_headers: bool = False
     haiku_model: str = "claude-haiku-5-5"

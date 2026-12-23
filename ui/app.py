@@ -13,6 +13,7 @@ import streamlit as st  # noqa: E402
 
 import api  # noqa: E402
 import guide  # noqa: E402
+import render  # noqa: E402
 import scroll  # noqa: E402
 import style  # noqa: E402
 from tour import run_tour, tour_button  # noqa: E402
@@ -31,6 +32,9 @@ def show_error(e: api.ApiError) -> None:
     elif isinstance(e, api.DemoPaused):
         st.error("The demo is paused: today's spending cap has been reached.")
     elif isinstance(e, api.RateLimited):
+        if (e.retry_after or 0) > 600:
+            st.warning(views.safe_md(e.message) + " Please come back tomorrow.")
+            return
         wait = f" Try again in {e.retry_after} seconds." if e.retry_after else ""
         st.warning("Too many requests." + wait)
     elif isinstance(e, api.Rejected):
@@ -212,7 +216,7 @@ def review_tab() -> None:
             with preview:
                 try:
                     if doc_id not in cache:
-                        cache[doc_id] = views.render_pages(api.get_file(doc_id))
+                        cache[doc_id] = render.pages(api.get_file(doc_id))
                         while len(cache) > views.PAGE_CACHE_DOCS:
                             cache.pop(next(iter(cache)))
                     for png in cache[doc_id]:

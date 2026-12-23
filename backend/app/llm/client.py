@@ -40,17 +40,20 @@ class LLMResult:
 
 class LLMError(Exception):
     def __init__(
-        self, message: str, retryable: bool = False, *, usage_estimate: tuple[int, int] | None = None
+        self, message: str, retryable: bool = False, *, usage_estimate: tuple[int, int] | None = None,
+        usage: tuple[int, int] | None = None,
     ):
         super().__init__(message)
         self.retryable = retryable
         # (input_tokens, output_tokens) upper-bound guess when the request was sent but no usage came back
         self.usage_estimate = usage_estimate
+        # (input_tokens, output_tokens) reported with a reply we could not use: it is billed all the same
+        self.usage = usage
 
 
 class LLMRefusal(LLMError):
-    def __init__(self, message: str = "model refused the request"):
-        super().__init__(message, retryable=False)
+    def __init__(self, message: str = "model refused the request", *, usage: tuple[int, int] | None = None):
+        super().__init__(message, retryable=False, usage=usage)
 
 
 class LLMClient(Protocol):
@@ -79,7 +82,7 @@ MAX_TOKENS = 4096
 HAIKU_TIMEOUT_S = 45.0
 SONNET_TIMEOUT_S = 90.0
 CHARS_PER_TOKEN = 3  # conservative: real text averages ~4 chars per token
-IMAGE_TOKENS = 2000  # a 110 dpi page image is ~1.5k tokens; round up
+IMAGE_TOKENS = 4800  # the most the API bills for one image (4,784); a 110 dpi page is ~1.5k
 
 
 def default_timeout_s(model: str) -> float:
@@ -172,7 +175,7 @@ class AnthropicClient:
             raise LLMError(f"HTTP {code} during {stage}", retryable=retryable) from exc
         latency_ms = int((time.monotonic() - start) * 1000)
         if resp.stop_reason == "refusal":
-            raise LLMRefusal()
+            raise LLMRefusal(usage=(resp.usage.input_tokens, resp.usage.output_tokens))
         for block in resp.content:
             if getattr(block, "type", None) == "tool_use" and block.name == tool.name:
                 return LLMResult(
@@ -182,7 +185,8 @@ class AnthropicClient:
                     latency_ms=latency_ms,
                     truncated=resp.stop_reason == "max_tokens",
                 )
-        raise LLMError(f"response had no {tool.name} tool call", retryable=False)
+        raise LLMError(f"response had no {tool.name} tool call", retryable=False,
+                       usage=(resp.usage.input_tokens, resp.usage.output_tokens))
 
 
 class FakeClient:
