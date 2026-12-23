@@ -32,7 +32,8 @@ one browser session open on the UI):
 | Container | Measured | Limit |
 |---|---|---|
 | api | 174 MiB | 768 m |
-| worker (Celery + beat) | 173 MiB | 768 m |
+| worker (Celery) | 173 MiB | 768 m |
+| maintenance (Celery + beat, scheduled jobs) | not measured | 384 m |
 | ui (Streamlit, one open session) | 97 MiB | 512 m |
 | postgres | 26 MiB | 384 m |
 | redis | 4 MiB | 192 m |
@@ -40,7 +41,7 @@ one browser session open on the UI):
 | **Total** | **about 685 MiB** | |
 
 These are idle measurements. A real 5-page scan extraction needs more worker memory, and the 768 m worker limit is an
-assumption still to be verified on the real host. Check that the host has about that much memory free. Limits: api 768 m, worker 768 m, ui 512 m, postgres 384 m,
+assumption still to be verified on the real host. Check that the host has about that much memory free. Limits: api 768 m, worker 768 m, maintenance 384 m, ui 512 m, postgres 384 m,
 redis 192 m, minio 512 m.
 
 ## 2. Configure `.env`
@@ -72,6 +73,7 @@ DOCSIFT_API_PORT=8790
 DOCSIFT_UI_PORT=8791
 DAILY_SPEND_CAP_USD=2        # the demo pauses itself at this daily total (UTC day)
 RATE_LIMIT_PER_MIN=20        # per client IP, on uploads and review submissions
+MAX_UPLOADS_PER_DAY=30       # per client IP, new documents in 24 h (in memory: a restart clears it)
 TRUST_PROXY_HEADERS=true     # behind nginx/Cloudflare only
 ```
 
@@ -97,7 +99,7 @@ curl -s http://127.0.0.1:8791/_stcore/health  # ok
 ```
 
 Startup order: postgres, redis, minio healthy; then `api` runs `alembic upgrade head`, creates the storage bucket
-and becomes healthy; then `worker` (Celery with embedded beat) and `ui` start. MinIO, Postgres and Redis are not
+and becomes healthy; then `worker` (documents), `maintenance` (scheduled jobs) and `ui` start. MinIO, Postgres and Redis are not
 published on the host. `deploy.sh` first pulls the images CI built and scanned for the checkout's commit
 (the `api` and `ui` images under `ghcr.io/devhamza246/`, tagged with the SHA; needs `docker login ghcr.io` with a `read:packages`
 token on the host) and starts them with `--no-build`. If the pull fails, CI has not published that commit yet, the
@@ -172,7 +174,7 @@ together, `TRUST_PROXY_HEADERS` is not taking effect. Restore the real value aft
 
 | Need | Command |
 |---|---|
-| Logs | `docker compose -p docsift-demo logs -f api worker ui` |
+| Logs | `docker compose -p docsift-demo logs -f api worker maintenance ui` |
 | Health and spend | `curl -s http://127.0.0.1:8790/status` (`status`, `spend_today_usd`, `cap_usd`, `pending`) |
 | Container state / memory | `docker compose -p docsift-demo ps`, `docker stats --no-stream` |
 | Manual reset of the demo data | `docker compose -p docsift-demo exec worker python -m app.cli reset-demo` (see warning below) |
@@ -182,7 +184,7 @@ By default queued/processing documents are left alone; `--force` also deletes th
 mid-processing fail. Do not use `--force` unless `/status` shows `pending: 0` or you accept that.
 Corrections are deleted too: export them first (`export-corrections --out /tmp/corrections.jsonl`, then
 `docker compose -p docsift-demo cp worker:/tmp/corrections.jsonl .`), or set `CORRECTIONS_ARCHIVE_PATH` in
-`deploy.env` to a file on a mounted volume so every reset appends them there first. The scheduled reset runs on the
+`deploy.env` to a file on a volume mounted into the `maintenance` service so every reset appends them there first. The scheduled reset runs on the
 clock (minute 0, every `DEMO_RESET_INTERVAL_H` hours when that divides 24), so restarts do not postpone it.
 `STALE_AFTER_MIN` (default 30) is how long a queued or processing document may sit before the sweeper fails it. `RETENTION_MINUTES` (default 30) is how long a finished document (and its file) is kept; a purge runs every 5 minutes, spares documents waiting for review, and appends corrections to `CORRECTIONS_ARCHIVE_PATH` first when set. `0` disables it.
 
@@ -192,9 +194,10 @@ get HTTP 503 `demo_paused` until the next UTC midnight (`resets_at`). Nothing ne
 Check the provider's dashboard before raising it. Without an `ANTHROPIC_API_KEY`, uploads are accepted but
 documents end as `failed` with a short reason.
 
-**Single worker:** keep one worker replica at concurrency 1. It also hosts the embedded beat scheduler (stuck
-document sweep, scheduled demo reset); a second worker would run the schedule twice. A restart makes in-flight
-documents fail or be swept as stuck.
+**Two Celery containers:** `worker` processes documents at concurrency 1, and each attempt is stopped after 8 minutes.
+`maintenance` hosts the beat scheduler and runs the stuck-document sweep, the purge and the demo reset, so a busy
+worker cannot hold them up. Keep one `maintenance` replica; a second would run the schedule twice. Restarting
+`worker` makes in-flight documents fail or be swept as stuck.
 
 ## 7. Rollback and teardown
 

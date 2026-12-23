@@ -685,3 +685,39 @@ def test_invalid_vision_output_fails_without_second_pass(db_session, make_doc, i
     assert (doc.status, doc.status_reason) == ("failed", "The model could not process this document.")
     assert _extractions(db_session, doc) == []
     assert len(_extract_calls(llm)) == 1
+
+
+# ---- audit fixes -------------------------------------------------------------
+
+
+def test_too_much_text_fails_before_any_model_call(db_session, make_doc, monkeypatch):
+    monkeypatch.setattr(get_settings(), "max_text_chars", 50)
+    llm = FakeClient([])
+    doc = _run(db_session, make_doc(_invoice_pdf()), llm)
+    assert (doc.status, doc.status_reason) == ("failed", "The document has too much text.")
+    assert llm.calls == []
+
+
+def test_billed_error_is_counted_in_usage_and_spend(db_session, make_doc):
+    err = LLMError("no tool call", usage=(5000, 4000))
+    doc = _run(db_session, make_doc(_invoice_pdf()), FakeClient([CLASSIFY_INVOICE, err]))
+    assert doc.status == "failed"
+    rows = {u.stage: u for u in _usage(db_session, doc)}
+    assert (rows["extract"].input_tokens, rows["extract"].output_tokens) == (5000, 4000)
+    assert db_session.scalars(select(SpendDay)).one().usd == sum(u.cost_usd for u in rows.values())
+
+
+def test_soft_time_limit_fails_the_document_cleanly(db_session, make_doc):
+    from celery.exceptions import SoftTimeLimitExceeded
+
+    doc = _run(db_session, make_doc(_invoice_pdf()), FakeClient([CLASSIFY_INVOICE, SoftTimeLimitExceeded()]))
+    assert (doc.status, doc.status_reason) == ("failed", "Processing timed out.")
+
+
+def test_unrenderable_document_fails_instead_of_hanging(db_session, make_doc, monkeypatch):
+    from app.pipeline import isolated
+    from test_isolated import nested_forms_pdf
+
+    monkeypatch.setattr(isolated, "TIMEOUT_S", 2)
+    doc = _run(db_session, make_doc(nested_forms_pdf()), FakeClient([]))
+    assert (doc.status, doc.status_reason) == ("failed", "The document took too long to read.")

@@ -50,11 +50,15 @@ def get_limiter(request: Request) -> RateLimiter:
     return request.app.state.limiter
 
 
-def rate_limit(request: Request, limiter: RateLimiter = Depends(get_limiter)) -> None:
+def _hit(limiter: RateLimiter, request: Request, message: str) -> None:
     ip = guards.client_ip(request, get_settings().trust_proxy_headers)
     retry = limiter.hit(guards.ip_key(ip))
     if retry is not None:
-        raise HTTPException(429, "Too many requests.", headers={"Retry-After": str(retry)})
+        raise HTTPException(429, message, headers={"Retry-After": str(retry)})
+
+
+def rate_limit(request: Request, limiter: RateLimiter = Depends(get_limiter)) -> None:
+    _hit(limiter, request, "Too many requests.")
 
 
 def safe_name(name: str | None) -> str:
@@ -106,6 +110,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     app = FastAPI(title="Docsift", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.limiter = RateLimiter(get_settings().rate_limit_per_min)
+    app.state.daily_limiter = RateLimiter(get_settings().max_uploads_per_day, window=86400)
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -148,7 +153,9 @@ def create_app() -> FastAPI:
         }
 
     @app.post("/documents", status_code=202, dependencies=[Depends(rate_limit)])
-    def upload(response: Response, file: UploadFile = File(...), session: Session = Depends(get_session)):
+    def upload(
+        request: Request, response: Response, file: UploadFile = File(...), session: Session = Depends(get_session),
+    ):
         s = get_settings()
         if not guards.spend_ok(session):
             raise HTTPException(503, "demo_paused")
@@ -163,6 +170,7 @@ def create_app() -> FastAPI:
 
         if pending_count(session) >= s.max_pending_runs:
             raise HTTPException(503, "queue_full")
+        _hit(request.app.state.daily_limiter, request, "Daily upload limit reached for this demo.")
 
         doc_id = uuid.uuid4()
         name = safe_name(file.filename)

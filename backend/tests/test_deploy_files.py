@@ -10,7 +10,7 @@ from app import storage
 from app.api import main as api_main
 
 ROOT = Path(__file__).resolve().parents[2]
-SERVICES = {"api", "worker", "ui", "postgres", "redis", "minio"}
+SERVICES = {"api", "worker", "maintenance", "ui", "postgres", "redis", "minio"}
 
 
 def compose() -> dict:
@@ -52,7 +52,7 @@ def test_compose_ports_are_loopback_by_default():
         for p in ports:
             assert str(p).startswith("${DOCSIFT_BIND:-127.0.0.1}:"), f"{name}: {p}"
     # Only api and ui publish anything; postgres, redis and minio stay private.
-    for name in ("postgres", "redis", "minio", "worker"):
+    for name in ("postgres", "redis", "minio", "worker", "maintenance"):
         assert "ports" not in services[name], name
     assert services["api"]["ports"] == ["${DOCSIFT_BIND:-127.0.0.1}:${DOCSIFT_API_PORT:-8790}:8000"]
     assert services["ui"]["ports"] == ["${DOCSIFT_BIND:-127.0.0.1}:${DOCSIFT_UI_PORT:-8791}:8501"]
@@ -61,7 +61,7 @@ def test_compose_ports_are_loopback_by_default():
 def test_compose_env_keys_match_env_example():
     c = compose()
     api_env = set(c["services"]["api"]["environment"])
-    assert api_env == set(c["services"]["worker"]["environment"])
+    assert api_env == set(c["services"]["worker"]["environment"]) == set(c["services"]["maintenance"]["environment"])
     expected = env_example_keys() - {"TEST_DATABASE_URL"}  # tests only
     assert api_env == expected
 
@@ -70,12 +70,28 @@ def test_compose_ui_points_at_api_service():
     assert compose()["services"]["ui"]["environment"]["API_URL"] == "http://api:8000"
 
 
-def test_compose_worker_runs_beat_single_concurrency_after_api():
-    w = compose()["services"]["worker"]
-    cmd = " ".join(w["command"])
-    assert "app.tasks.celery_app" in cmd and " -B" in f" {cmd}" and "--concurrency=1" in cmd
-    assert w["depends_on"]["api"]["condition"] == "service_healthy"
-    assert "--schedule=/tmp/celerybeat-schedule" in cmd  # cwd is not writable by the unprivileged user
+def test_compose_scheduled_jobs_do_not_share_the_document_worker():
+    services = compose()["services"]
+    worker, maint = (" ".join(services[n]["command"]) for n in ("worker", "maintenance"))
+    for cmd in (worker, maint):
+        assert "app.tasks.celery_app" in cmd and "--concurrency=1" in cmd
+    assert " -B" not in worker and "--queues=celery" in worker
+    assert " -B" in maint and "--queues=maintenance" in maint
+    assert "--schedule=/tmp/celerybeat-schedule" in maint  # cwd is not writable by the unprivileged user
+    for n in ("worker", "maintenance"):
+        assert services[n]["depends_on"]["api"]["condition"] == "service_healthy"
+
+
+def test_scheduled_jobs_are_routed_to_maintenance_and_documents_are_time_limited():
+    from app import tasks
+
+    for entry in tasks.celery_app.conf.beat_schedule.values():
+        route = tasks.celery_app.amqp.router.route({}, entry["task"])
+        assert route["queue"].name == "maintenance", entry["task"]
+    doc = tasks.process_document_task
+    assert tasks.celery_app.amqp.router.route({}, doc.name)["queue"].name == "celery"
+    assert 0 < doc.soft_time_limit < doc.time_limit
+    assert tasks.WORST_CASE_PROCESSING_S < tasks.get_settings().stale_after_min * 60
 
 
 def test_compose_api_migrates_then_serves():
@@ -211,9 +227,9 @@ def test_compose_images_are_ghcr_sha_tags_with_local_default():
     s = compose()["services"]
     api = "ghcr.io/devhamza246/docsift-api:${DOCSIFT_IMAGE_TAG:-local}"
     assert s["api"]["image"] == api
-    assert s["worker"]["image"] == api  # one image, two commands
+    assert s["worker"]["image"] == s["maintenance"]["image"] == api  # one image, three commands
     assert s["ui"]["image"] == "ghcr.io/devhamza246/docsift-ui:${DOCSIFT_IMAGE_TAG:-local}"
-    for name in ("api", "worker", "ui"):
+    for name in ("api", "worker", "maintenance", "ui"):
         assert "build" in s[name]  # the local-build fallback keeps working
 
 

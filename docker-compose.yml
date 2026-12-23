@@ -18,6 +18,8 @@ x-backend-env: &backend-env
   RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-20}
   MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
   MAX_PAGES: ${MAX_PAGES:-5}
+  MAX_TEXT_CHARS: ${MAX_TEXT_CHARS:-60000}
+  MAX_UPLOADS_PER_DAY: ${MAX_UPLOADS_PER_DAY:-30}
   MAX_PENDING_RUNS: ${MAX_PENDING_RUNS:-12}
   TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
   DEMO_RESET_INTERVAL_H: ${DEMO_RESET_INTERVAL_H:-6}
@@ -57,13 +59,33 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    # -B embeds celery beat (stuck-document sweep and scheduled demo reset). Keep exactly one worker.
-    # The beat schedule file goes to /tmp: the working directory (/srv) is not writable by the unprivileged user.
-    command: ["celery", "-A", "app.tasks.celery_app", "worker", "-B", "--schedule=/tmp/celerybeat-schedule", "--loglevel=INFO", "--concurrency=1"]
+    # Documents only; scheduled jobs run in `maintenance`, so a slow document cannot hold them up.
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "--queues=celery", "--loglevel=INFO", "--concurrency=1"]
     environment: *backend-env
     depends_on:
       api: {condition: service_healthy}
     mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.tasks.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks: [docsift]
+    restart: unless-stopped
+
+  maintenance:
+    image: ghcr.io/devhamza246/docsift-api:${DOCSIFT_IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    # -B embeds celery beat (stuck-document sweep, purge of finished documents, demo reset). Keep exactly one.
+    # The beat schedule file goes to /tmp: the working directory (/srv) is not writable by the unprivileged user.
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "-B", "--schedule=/tmp/celerybeat-schedule", "--queues=maintenance", "--loglevel=INFO", "--concurrency=1"]
+    environment: *backend-env
+    depends_on:
+      api: {condition: service_healthy}
+    mem_limit: 384m
     healthcheck:
       test: ["CMD-SHELL", "celery -A app.tasks.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
       interval: 30s
@@ -131,7 +153,7 @@ services:
       MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-docsift-secret}
     volumes:
       - miniodata:/bitnami/minio/data
-    # Not published on the host: only api and worker reach it, over the private network.
+    # Not published on the host: only the api, worker and maintenance services reach it, over the private network.
     mem_limit: 512m
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]

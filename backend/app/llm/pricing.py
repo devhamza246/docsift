@@ -13,17 +13,21 @@ from app.models import SpendDay, Usage
 class Price(NamedTuple):
     input: Decimal  # USD per million input tokens
     output: Decimal  # USD per million output tokens
+    long_input: Decimal | None = None  # both rates when the prompt is above LONG_PROMPT_TOKENS, if they differ
+    long_output: Decimal | None = None
+
+
+LONG_PROMPT_TOKENS = 100_000
 
 
 # USD per million tokens, base (non-cached, global-routing) prices.
 # Retrieved 2026-11-18 from https://platform.claude.com/docs/en/about-claude/pricing
 #   Claude Sonnet 5.5: $2 in / $10 out
 #   Claude Haiku 5.5:  $0.10 in / $0.50 out for prompts up to 100k tokens
-#                      ($0.50 / $2.50 above 100k; docsift prompts are capped at
-#                      5 pages so the <=100k tier is used).
+#                      $0.50 / $2.50 above that
 PRICES_VERIFIED = True
 PRICES: dict[str, Price] = {
-    "claude-haiku-5-5": Price(Decimal("0.10"), Decimal("0.50")),
+    "claude-haiku-5-5": Price(Decimal("0.10"), Decimal("0.50"), Decimal("0.50"), Decimal("2.50")),
     "claude-sonnet-5-5": Price(Decimal("2"), Decimal("10")),
 }
 
@@ -58,7 +62,10 @@ def check_pricing(settings, log) -> bool:
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int) -> Decimal:
     price = PRICES[model]
-    return (price.input * input_tokens + price.output * output_tokens) / _MILLION
+    inp, out = price.input, price.output
+    if input_tokens > LONG_PROMPT_TOKENS:
+        inp, out = price.long_input or inp, price.long_output or out
+    return (inp * input_tokens + out * output_tokens) / _MILLION
 
 
 def record_usage(session: Session, document_id, stage: str, model: str, result) -> Decimal:

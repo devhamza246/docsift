@@ -9,6 +9,7 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
+from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,7 +20,8 @@ from app.llm.pricing import MSG_PRICING, record_usage, unpriced_models
 from app.models import Document, Extraction, ReviewItem, SpendDay
 from app.pipeline.confidence import ScoredField, route, score
 from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM
-from app.pipeline.text import PageText, UnreadableDocument, extract_pages, page_count, render_page_png
+from app.pipeline.isolated import extract_pages, page_count, render_page_png
+from app.pipeline.text import PageText, UnreadableDocument
 from app.pipeline.validators import Issue, run_validators
 from app.schemas.registry import FIELD_KINDS, LINE_KINDS, REQUIRED, parse_fields, tool_schema
 from app.schemas.types import DocType
@@ -33,6 +35,8 @@ CLASSIFY_DPI = 80
 CLASSIFY_TEXT_CHARS = 4000  # page 1 is enough to tell the type; keeps classification cheap
 
 MSG_TOO_MANY_PAGES = "Too many pages."
+MSG_TOO_MUCH_TEXT = "The document has too much text."
+MSG_TIMED_OUT = "Processing timed out."
 MSG_MODEL = "The model could not process this document."
 MSG_UNAVAILABLE = "The model is temporarily unavailable."
 MSG_INTERNAL = "Processing failed unexpectedly."
@@ -81,7 +85,10 @@ def _call_llm(
     try:
         result = llm.complete(model=model, system=system, content=content, tool=tool, stage=stage)
     except LLMError as exc:
-        if exc.usage_estimate is not None:
+        if exc.usage is not None:  # answered and billed, but the reply was unusable
+            _record(session, doc_id, stage, model, LLMResult(
+                data={}, input_tokens=exc.usage[0], output_tokens=exc.usage[1], latency_ms=0))
+        elif exc.usage_estimate is not None:
             # Sent but unanswered (timeout): the provider may still bill it, so count a conservative estimate.
             est = LLMResult(data={}, input_tokens=exc.usage_estimate[0], output_tokens=exc.usage_estimate[1], latency_ms=0)
             _record(session, doc_id, f"{stage}:timeout", model, est)
@@ -237,6 +244,8 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
     if n > settings.max_pages:
         raise DocumentFailed(MSG_TOO_MANY_PAGES)
     pages = extract_pages(data)
+    if sum(len(p.text) for p in pages) > settings.max_text_chars:  # before any call: prompt size is cost
+        raise DocumentFailed(MSG_TOO_MUCH_TEXT)
     is_vision = any(p.is_scanned for p in pages)
     info["is_scanned"] = is_vision
     doc.pages, doc.is_scanned = n, is_vision
@@ -307,6 +316,8 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
 def _user_reason(exc: Exception) -> str:
     if isinstance(exc, (DocumentFailed, UnreadableDocument)):
         return exc.reason
+    if isinstance(exc, SoftTimeLimitExceeded):
+        return MSG_TIMED_OUT
     if isinstance(exc, LLMError):
         return MSG_UNAVAILABLE if exc.retryable else MSG_MODEL
     if isinstance(exc, BadModelOutput):

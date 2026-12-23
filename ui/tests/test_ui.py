@@ -485,3 +485,38 @@ def test_app_sets_page_icon_and_injects_the_icon_links(app_test):
     assert not at.exception
     injected = [i.proto.srcdoc for i in at.get("iframe") if "apple-touch-icon" in i.proto.srcdoc]
     assert injected and "favicon.svg" in injected[0]
+
+
+def test_preview_is_rendered_in_a_process_that_can_be_stopped(monkeypatch):
+    import subprocess
+
+    import pymupdf
+
+    import render
+
+    pdf = pymupdf.open()
+    pdf.new_page().insert_text((72, 72), "hello")
+    data = pdf.tobytes()
+    assert render.pages(data) == views.render_pages(data)
+    assert render.pages(PNG) == [PNG]
+    monkeypatch.setattr(render, "TIMEOUT_S", 0.001)
+    with pytest.raises(subprocess.TimeoutExpired):
+        render.pages(data)
+
+
+def test_every_ui_module_is_in_the_image():
+    from pathlib import Path
+
+    ui = Path(api.__file__).parent
+    dockerfile = (ui / "Dockerfile").read_text()
+    for f in ui.glob("*.py"):
+        assert f"ui/{f.name}" in dockerfile, f.name
+
+
+def test_daily_limit_message_does_not_count_seconds(app_test, stub):
+    stub.set("POST", "/documents", status=429, headers={"Retry-After": "70000"},
+             json={"detail": "Daily upload limit reached for this demo."})
+    at = start_upload(app_test)
+    at.button(key="upload_btn").click().run()
+    assert any("Daily upload limit" in w.value and "tomorrow" in w.value for w in at.warning)
+    assert not any("70000" in w.value for w in at.warning)

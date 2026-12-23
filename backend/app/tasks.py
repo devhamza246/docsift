@@ -14,7 +14,7 @@ from app.db import session_scope
 from app.llm.client import AnthropicClient, LLMClient, LLMError
 from app.llm.pricing import check_pricing
 from app.models import Document
-from app.pipeline.run import process_document
+from app.pipeline.run import MSG_TIMED_OUT, process_document
 from pathlib import Path
 
 from sqlalchemy import delete, func, select, update
@@ -23,10 +23,14 @@ from sqlalchemy.orm import Session
 log = logging.getLogger(__name__)
 
 SWEEP_EVERY_S = 300
-# Worst case for one document: 3 attempts x (classify 45 s + extract 45 s + escalate 90 s) plus two retry
-# backoffs of at most 60 s. STALE_AFTER_MIN (default 30) must stay above this, plus time spent queued.
-WORST_CASE_PROCESSING_S = 3 * (45 + 45 + 90) + 2 * 60
-MSG_TIMED_OUT = "Processing timed out."
+# One attempt at one document: the soft limit fails it cleanly, the hard limit kills the pool process
+# (the sweeper then fails the document). Parsing and model calls have shorter limits of their own.
+SOFT_TIME_LIMIT_S, TIME_LIMIT_S = 480, 540
+# Worst case for one document: 3 attempts plus two retry backoffs of at most 60 s.
+# STALE_AFTER_MIN (default 30) must stay above this.
+WORST_CASE_PROCESSING_S = 3 * TIME_LIMIT_S + 2 * 60
+# Scheduled jobs have their own queue and container, so a busy document worker cannot hold them up.
+MAINTENANCE_QUEUE = "maintenance"
 
 settings = get_settings()
 
@@ -52,7 +56,10 @@ celery_app.conf.update(
     task_acks_late=True,
     worker_prefetch_multiplier=1,  # LLM calls are slow; do not hoard queued documents
     broker_connection_retry_on_startup=True,
-    # Beat runs embedded in the single worker (`celery -A app.tasks worker -B`).
+    task_routes={
+        f"docsift.{name}": {"queue": MAINTENANCE_QUEUE} for name in ("reset_demo", "sweep_stuck", "purge_finished")
+    },
+    # Beat runs embedded in the maintenance worker (`celery -A app.tasks worker -B --queues=maintenance`).
     beat_schedule={
         "reset-demo": {
             "task": "docsift.reset_demo",
@@ -73,6 +80,8 @@ def _build_llm() -> LLMClient:
     bind=True,
     name="docsift.process_document",
     acks_late=True,
+    soft_time_limit=SOFT_TIME_LIMIT_S,
+    time_limit=TIME_LIMIT_S,
     # process_document only re-raises an LLMError when it is retryable and not the final attempt;
     # every other failure is recorded on the document as `failed` and swallowed.
     autoretry_for=(LLMError,),
