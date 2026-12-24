@@ -1,6 +1,9 @@
 """Static checks on the deployment files (no Docker needed)."""
 
+import os
 import re
+import signal
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -297,3 +300,36 @@ def test_ci_pushes_only_scanned_images_from_main():
     assert "ghcr.io/devhamza246/docsift-${{ matrix.image }}:${{ github.sha }}" in ci
     assert ci.index("Gate ") < ci.index("Push ")
     assert "refs/heads/main" in ci[ci.index("Push "):]
+
+
+def test_celery_health_checks_are_light_and_never_outlive_their_docker_timeout(tmp_path):
+    """Docker only kills the shell of a check that times out. On a busy server the `celery` processes left behind,
+    each with the whole app loaded, piled up until the worker containers hit their memory limits."""
+    fake = tmp_path / "celery"
+    fake.write_text(f'#!/bin/sh\necho "$$ $@" >> {tmp_path}/calls\nexec sleep 60\n')
+    fake.chmod(0o755)
+    env = {"PATH": f"{tmp_path}:{os.environ['PATH']}", "HOSTNAME": "h", "REDIS_URL": "redis://redis:6379/0"}
+    checks = [compose()["services"][name]["healthcheck"] for name in ("worker", "maintenance")]
+    procs = []
+    for check in checks:
+        kind, command = check["test"]
+        assert kind == "CMD-SHELL"
+        procs.append(subprocess.Popen(["sh", "-c", command.replace("$$", "$")], env=env))
+    try:
+        for check, proc in zip(checks, procs):
+            # Five seconds to spare: on a loaded host the check itself starts late.
+            assert proc.wait(timeout=int(check["timeout"].removesuffix("s")) - 5) != 0
+        calls = [line.split(" ", 1) for line in (tmp_path / "calls").read_text().splitlines()]
+        assert len(calls) == 2
+        for pid, args in calls:
+            assert not Path(f"/proc/{pid}").exists(), "the check left its celery process running"
+            assert "inspect ping" in args and "celery@h" in args
+            assert "-A" not in args.split(), "loads the whole app (about 175 MB) on every check"
+    finally:
+        for proc in procs:
+            proc.kill()
+        for line in (tmp_path / "calls").read_text().splitlines():
+            try:
+                os.kill(int(line.split()[0]), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
