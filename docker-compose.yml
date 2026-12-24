@@ -27,6 +27,16 @@ x-backend-env: &backend-env
   STALE_AFTER_MIN: ${STALE_AFTER_MIN:-30}
   RETENTION_MINUTES: ${RETENTION_MINUTES:-30}
 
+# Pings the container's own Celery worker. Without -A it does not load the app (about 50 MB instead of 175 MB).
+# `timeout` ends it before Docker's own limit does: Docker kills only the shell and would leave celery running, and on
+# a busy server those leftovers fill the container's memory limit.
+x-celery-ping: &celery-ping
+  test: ["CMD-SHELL", "exec timeout -k 2 10 celery -b \"$$REDIS_URL\" inspect ping -d celery@$$HOSTNAME --timeout 5"]
+  interval: 30s
+  timeout: 20s
+  retries: 3
+  start_period: 30s
+
 services:
   api:
     # CI builds, scans and pushes this image per commit; deploy.sh pulls the SHA tag, or builds it as :local.
@@ -65,12 +75,7 @@ services:
     depends_on:
       api: {condition: service_healthy}
     mem_limit: 768m
-    healthcheck:
-      test: ["CMD-SHELL", "celery -A app.tasks.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
+    healthcheck: *celery-ping
     networks: [docsift]
     restart: unless-stopped
 
@@ -86,12 +91,7 @@ services:
     depends_on:
       api: {condition: service_healthy}
     mem_limit: 384m
-    healthcheck:
-      test: ["CMD-SHELL", "celery -A app.tasks.celery_app inspect ping -d celery@$$HOSTNAME --timeout 5"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
+    healthcheck: *celery-ping
     networks: [docsift]
     restart: unless-stopped
 
