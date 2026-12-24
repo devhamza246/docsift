@@ -9,7 +9,8 @@ from app.pipeline.text import UnreadableDocument
 
 
 def nested_forms_pdf(depth: int = 10, fan: int = 16) -> bytes:
-    """A few KB that ask the renderer for fan**depth drawing operations."""
+    """A few KB that ask the renderer for fan**depth operations. They paint nothing: painted shapes are kept in memory,
+    so a fast machine would reach the memory limit before the time limit this file is meant to hit."""
     objs = [
         b"<</Type/Catalog/Pages 2 0 R>>",
         b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
@@ -18,7 +19,7 @@ def nested_forms_pdf(depth: int = 10, fan: int = 16) -> bytes:
     ]
     for i in range(depth):
         last = i == depth - 1
-        body = (b"0 0 10 10 re f " if last else b"/F Do ") * fan
+        body = (b"q Q " if last else b"/F Do ") * fan
         res = b"" if last else b"/Resources<</XObject<</F %d 0 R>>>>" % (6 + i)
         objs.append(b"<</Type/XObject/Subtype/Form/BBox[0 0 612 792]%s/Length %d>>stream\n%s\nendstream" % (res, len(body), body))
     out, offsets = b"%PDF-1.4\n", []
