@@ -1,9 +1,10 @@
+import socket
 from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
 import anthropic
-import httpx
+import httpx2
 import pytest
 from sqlalchemy import select
 
@@ -79,8 +80,8 @@ def _stub(outcome):
 
 
 def _status_error(code):
-    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
-    resp = httpx.Response(code, request=req)
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    resp = httpx2.Response(code, request=req)
     return anthropic.APIStatusError("err", response=resp, body=None)
 
 
@@ -100,7 +101,7 @@ def test_anthropic_client_status_mapping(code, retryable):
 
 
 def test_anthropic_client_timeout_is_retryable():
-    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
     client = AnthropicClient("k", client=_stub(anthropic.APITimeoutError(request=req)))
     with pytest.raises(LLMError) as ei:
         _call(client)
@@ -177,7 +178,7 @@ def test_default_timeouts_are_per_model_and_overridable():
 
 
 def test_timeout_error_carries_conservative_usage_estimate():
-    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
     client = AnthropicClient("k", client=_stub(anthropic.APITimeoutError(request=req)))
     with pytest.raises(LLMError) as ei:
         _call(client, text="x" * 3000)
@@ -186,11 +187,15 @@ def test_timeout_error_carries_conservative_usage_estimate():
 
 
 def test_connect_failure_carries_no_estimate():
-    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
-    exc = anthropic.APIConnectionError(request=req)
-    exc.__cause__ = httpx.ConnectError("refused")
-    with pytest.raises(LLMError) as ei:
-        _call(AnthropicClient("k", client=_stub(exc)))
+    # A real refused connection through the real SDK: a hand-built exception hid that the SDK had moved to httpx2.
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))  # bound but not listening, so connecting is refused
+        sdk = anthropic.Anthropic(
+            api_key="k", base_url=f"http://127.0.0.1:{s.getsockname()[1]}", max_retries=0,
+            http_client=httpx2.Client(trust_env=False),
+        )
+        with pytest.raises(LLMError) as ei:
+            _call(AnthropicClient("k", client=sdk))
     assert ei.value.retryable and ei.value.usage_estimate is None
 
 
@@ -236,8 +241,8 @@ def _tool_block():
 
 
 def _status_error_msg(code, message):
-    req = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
-    resp = httpx.Response(code, request=req)
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    resp = httpx2.Response(code, request=req)
     return anthropic.APIStatusError(message, response=resp, body={"error": {"message": message}})
 
 

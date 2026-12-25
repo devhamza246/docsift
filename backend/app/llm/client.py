@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Protocol
 
 import anthropic
-import httpx
+import httpx2  # what the SDK raises from; httpx classes never match
 
 
 @dataclass(frozen=True)
@@ -113,7 +113,7 @@ def estimate_tokens(system: str, content: list[Block], tool: ToolSpec) -> int:
 def _request_was_sent(exc: Exception) -> bool:
     """False only for connect-phase failures, where the provider cannot have started billing."""
     cause = exc.__cause__
-    return not isinstance(cause, (httpx.ConnectError, httpx.ConnectTimeout))
+    return not isinstance(cause, (httpx2.ConnectError, httpx2.ConnectTimeout))
 
 
 # Model-id prefixes whose API rejects tool_choice type "tool"/"any" (only "auto" is accepted).

@@ -10,6 +10,14 @@ DPI = 110
 JPEG_QUALITY = 70
 
 
+def _name_image(doc: pymupdf.Document, page: pymupdf.Page) -> None:
+    """Give the page's only image a fixed name: PyMuPDF makes up a new one per call, so equal seeds gave unequal files."""
+    [(xref, *_, name, _filter)] = page.get_images()
+    [contents] = page.get_contents()
+    doc.update_stream(contents, doc.xref_stream(contents).replace(f"/{name} ".encode(), b"/scan "))
+    doc.xref_set_key(page.xref, "Resources", f"<</XObject<</scan {xref} 0 R>>>>")
+
+
 def to_scan(pdf: bytes, rng: random.Random) -> bytes:
     src = pymupdf.open(stream=pdf, filetype="pdf")
     out = pymupdf.open()
@@ -27,6 +35,7 @@ def to_scan(pdf: bytes, rng: random.Random) -> bytes:
             img.save(buf, "JPEG", quality=JPEG_QUALITY)
             new = out.new_page(width=page.rect.width, height=page.rect.height)
             new.insert_image(new.rect, stream=buf.getvalue())
+            _name_image(out, new)
         out.set_metadata({})
         return out.tobytes(garbage=4, deflate=True, no_new_id=True)
     finally:
