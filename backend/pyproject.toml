@@ -3,25 +3,25 @@ name = "docsift"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi==0.163.2",
-  "uvicorn==0.54.0",
-  "sqlalchemy==2.1.9",
-  "psycopg[binary]==3.3.9",
+  "fastapi==0.168.4",
+  "uvicorn==0.58.0",
+  "sqlalchemy==2.1.10",
+  "psycopg[binary]==3.3.11",
   "alembic==1.20.1",
   "celery==5.7.0",
-  "redis==8.1.0",
-  "boto3==1.44.5",
-  "pydantic==2.14.3",
-  "pydantic-settings==2.16.3",
-  "pymupdf==2.1",
-  "anthropic==2.10.0",
-  "httpx==0.28.1",  # imported directly by app/llm/client.py (timeouts); do not leave it dev-only
+  "redis==8.2.1",
+  "boto3==1.45.8",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "pymupdf==2.3",
+  "anthropic==2.25.0",
+  "httpx2==2.18.2",  # the Anthropic SDK's HTTP library, imported directly by app/llm/client.py; do not leave it dev-only
   "rapidfuzz==3.14.6",
-  "python-multipart==0.0.34",
+  "python-multipart==0.0.37",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "reportlab==5.1.0", "Pillow==13.0.0", "PyYAML==6.0.3"]
+dev = ["pytest==9.2.0", "reportlab==5.2.0", "Pillow==13.0.0", "PyYAML==6.0.5"]
 
 [build-system]
 requires = ["setuptools>=68"]
