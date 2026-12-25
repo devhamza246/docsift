@@ -12,7 +12,7 @@ and need rows they can trust, and who want to see how the accuracy was measured 
 
 **Status: measured on a synthetic set (99.7% scalar-field accuracy after one tuning round; 88.5% before it), not yet on
 real documents.** See [Results](#results) for both runs and the caveats. The live demo is at
-<https://docsift.hamzacodes.dev> (see [Deployment](#deployment)).
+<https://docsift.hamzacodes.dev>. To set it up on a server, see [Deploy on a new server](#deploy-on-a-new-server).
 
 ## What it does
 
@@ -207,7 +207,7 @@ make test                             # backend tests against the dev database
 To run the whole stack (API on 127.0.0.1:8790, UI on 127.0.0.1:8791):
 
 ```bash
-cp .env.example .env                  # for deploy.sh (read by compose from the repo root); set POSTGRES_PASSWORD, S3_ACCESS_KEY, S3_SECRET_KEY, ANTHROPIC_API_KEY
+cp .env.example .env                  # for deploy.sh; add a POSTGRES_PASSWORD line, set S3_ACCESS_KEY, S3_SECRET_KEY, ANTHROPIC_API_KEY
 DOCSIFT_IMAGE_MODE=build ./deploy.sh  # or: make up   (builds here; compose project docsift-demo)
 curl -s http://127.0.0.1:8790/health
 ```
@@ -224,17 +224,171 @@ Each line separates `truth` (human-corrected fields) from `unverified` (model ou
 hand before adding it to the eval set. Stop with `make down` (dev services) or
 `make down-demo` (the demo stack).
 
-## Deployment
+## Deploy on a new server
 
-Same structure as Stacklight: `deploy.sh` runs the stack as the compose project `docsift-demo`; the shared nginx
-(`my_portfolio_nginx`, `/mnt/Data/Github/homelab/services/ingress`) terminates TLS and routes by hostname to containers on
-`ingress_default`. Only the UI joins that network (alias `docsift-ui`); the unauthenticated API is never routed
-through nginx. The server block is `docs/ingress/docsift.conf`. Full steps and rollback: [docs/deploy.md](docs/deploy.md).
+This puts Docsift behind the home server's shared nginx and Cloudflare tunnel, as <https://docsift.hamzacodes.dev>.
+To try it on your own computer instead, see [Run it locally](#run-it-locally). Background, limits and daily
+operation are in [docs/deploy.md](docs/deploy.md).
 
-**Live demo:** <https://docsift.hamzacodes.dev>, deployed on 2026-11-18 as the `docsift-demo` compose project. It has no
-login, a daily spend cap, per-IP rate limits and a bounded queue; visitors see only their own documents, which are
-deleted on a schedule; still, do not upload sensitive documents. Smoke-tested end to end after deploy (upload, extraction, review
-queue UI over the Cloudflare tunnel and nginx WebSocket path).
+| Mark | Meaning |
+|---|---|
+| ✅ | These commands were run on an empty Docker machine on 2026-12-25, with made-up secrets and no model key |
+| ⚠️ | Not tested on a clean machine |
+
+### 1. Before you start ⚠️
+
+- Do steps 1 to 8 of ["Set up a new server"](https://github.com/devhamza246/homelab#set-up-a-new-server) in the homelab
+  repository (private) first. They install Docker, log in to `ghcr.io`, and create nginx, the tunnel and the
+  `ingress_default` network. Docsift is part of step 9 there. It needs no other app and no GitHub runner.
+- Free memory: about 700 MB idle. The container limits add up to 3.5 GB.
+- Host ports 8790 and 8791 must be free: `ss -ltn | grep -E ':(8790|8791)\b'` prints nothing.
+- An Anthropic API key: [Claude Console](https://platform.claude.com/), API keys. Create one only for Docsift and set a
+  monthly spend limit there, because anyone can upload to the demo.
+
+The site has no login, on purpose. Never publish the API or set `DOCSIFT_BIND` to a public address.
+
+### 2. Get the code ✅
+
+```bash
+cd /mnt/Data/Github && git clone https://github.com/devhamza246/docsift.git && cd docsift
+```
+
+Run every command below from this folder.
+
+### 3. Settings ✅
+
+This creates three files, all ignored by git. It keeps an `.env` that already exists, because its database password must
+match the stored data.
+
+```bash
+[ -e .env ] || (umask 077; cat > .env <<S
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+S3_ACCESS_KEY=$(openssl rand -hex 10)
+S3_SECRET_KEY=$(openssl rand -hex 24)
+ANTHROPIC_API_KEY=
+S
+)
+chmod 600 .env
+[ -e deploy.env ] || cp deploy.env.example deploy.env
+[ -e docker-compose.override.yml ] || cp docker-compose.override.example.yml docker-compose.override.yml
+```
+
+Then open `.env` in an editor and paste the Anthropic key after `ANTHROPIC_API_KEY=`. Do not copy `.env.example` here: it
+is for local development.
+
+**Secrets, in `.env`:**
+
+| Setting | Needed | What it is and where it comes from |
+|---|---|---|
+| `POSTGRES_PASSWORD` | yes | Database password. Made by the block above. Letters and digits only, because it becomes part of a URL |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | yes | Login of the file store (MinIO), at least 3 and 8 characters. Made by the block above |
+| `ANTHROPIC_API_KEY` | yes | From the Claude Console. Without it the site opens, but every document fails |
+
+**Everything else goes in `deploy.env`.** It wins over `.env`. The settings in the first four rows are already in the file you copied:
+
+| Setting | Default | What it is |
+|---|---|---|
+| `DOCSIFT_API_PORT`, `DOCSIFT_UI_PORT` | 8790, 8791 | Ports on the server itself, for checks. Visitors do not use them |
+| `DAILY_SPEND_CAP_USD` | 2 | The demo stops taking documents for the day (UTC) at this model cost |
+| `RATE_LIMIT_PER_MIN` | 20 | Uploads and review saves per visitor address per minute |
+| `TRUST_PROXY_HEADERS` | `false`; the file sets `true` | Reads the visitor's address from nginx. Must be `true` behind the shared nginx, otherwise all visitors share one limit, and `false` anywhere else |
+| `DOCSIFT_BIND` | 127.0.0.1 | Address the two ports listen on. Leave it out |
+| `MAX_UPLOADS_PER_DAY` | 30 | New documents per visitor address in 24 hours |
+| `MAX_UPLOAD_MB`, `MAX_PAGES`, `MAX_TEXT_CHARS` | 5, 5, 60000 | Size limits per document. nginx refuses more than 6 MB |
+| `MAX_PENDING_RUNS` | 12 | Documents that may wait or run at once |
+| `REVIEW_THRESHOLD` | 0.8 | Fields with a lower confidence go to review |
+| `HAIKU_MODEL`, `SONNET_MODEL` | `claude-haiku-5-5`, `claude-sonnet-5-5` | Models. A new one also needs its price in `backend/app/llm/pricing.py`, or documents are refused |
+| `RETENTION_MINUTES` | 30 | Finished documents are deleted after this time. 0 keeps them until the reset |
+| `DEMO_RESET_INTERVAL_H` | 6 | All documents are deleted this often, in hours |
+| `STALE_AFTER_MIN` | 30 | A document stuck for this long is marked as failed |
+| `CORRECTIONS_ARCHIVE_PATH` | empty | File that keeps reviewers' corrections when documents are deleted. Needs an extra volume ([details](docs/deploy.md#6-operate)) |
+| `S3_BUCKET` | `docsift` | Bucket name. Created at the first start |
+
+`DATABASE_URL`, `REDIS_URL`, `S3_ENDPOINT` and `API_URL` are fixed in `docker-compose.yml`; setting them does nothing.
+`docker-compose.override.yml` needs no edits: it connects the UI to nginx. Without it the site answers 502.
+
+### 4. Database and data ✅
+
+Nothing to do. The first start creates the volumes `docsift-demo_pgdata` (database) and `docsift-demo_miniodata`
+(uploaded files), the tables and the bucket. Every later start applies new database migrations by itself. There is no
+sample data to load: the three sample documents are part of the image.
+
+Nothing has to be copied from an old server, because documents are deleted within hours anyway. The daily spend counter
+starts again at zero.
+
+### 5. First deploy ✅
+
+```bash
+./deploy.sh
+```
+
+It downloads the images that GitHub built and scanned for this exact commit, starts seven containers and waits until all
+are healthy. Later deploys use the same command. If it stops with `Nothing was changed`:
+
+| Message | Do |
+|---|---|
+| `No CI image for ...` | Wait until [CI](https://github.com/devhamza246/docsift/actions) is green for this commit, or repeat `docker login ghcr.io` (homelab step 3) |
+| `This checkout has local edits` | `git status` shows them. Undo them |
+
+In an emergency `DOCSIFT_IMAGE_MODE=build ./deploy.sh` builds on the server instead. That skips the security scan.
+
+### 6. Check
+
+On the server ✅
+
+```bash
+docker compose -p docsift-demo ps                    # seven containers, all healthy
+curl -s http://127.0.0.1:8790/health; echo           # {"status":"ok"}
+curl -s http://127.0.0.1:8790/status; echo           # "status":"ok" and your spend cap
+curl -s http://127.0.0.1:8791/_stcore/health; echo   # ok
+docker network inspect ingress_default --format '{{range .Containers}}{{.Name}} {{end}}'   # contains docsift-demo-ui-1, never the api
+```
+
+nginx's file for this site is already in the homelab repository. The tunnel needs the route
+`docsift.hamzacodes.dev` to `http://my_portfolio_nginx:80` (homelab step 8). From anywhere ⚠️
+
+```bash
+curl -s https://docsift.hamzacodes.dev/_stcore/health; echo   # ok
+```
+
+`502` means the UI is down or `docker-compose.override.yml` is missing. `530` means the tunnel is down.
+
+Last, open <https://docsift.hamzacodes.dev> and run the sample invoice. It should finish in under a minute and costs less
+than a cent. ⚠️ If it fails, look at `docker compose -p docsift-demo logs --tail 50 worker`; the usual cause is the
+Anthropic key.
+
+### 7. Later deploys
+
+Merging does not deploy Docsift. After CI is green on `main` ✅
+
+```bash
+git checkout main && git pull --ff-only && ./deploy.sh
+```
+
+After changing `.env` or `deploy.env`, run `./deploy.sh` again. The database password is the exception, because Postgres
+reads it only when the volume is new. Change it in `.env`, then ✅
+
+```bash
+echo "ALTER USER docsift PASSWORD '$(sed -n 's/^POSTGRES_PASSWORD=//p' .env)';" |
+  docker compose -p docsift-demo exec -T postgres psql -U docsift && ./deploy.sh
+```
+
+### 8. Rollback ✅
+
+```bash
+git log --oneline -10                 # pick the last good commit
+git checkout --detach <COMMIT>
+./deploy.sh
+```
+
+Go forward again with the command from step 7. Good to know:
+
+- Images exist for commits on `main` since `64b5417` (2026-12-20).
+- Rollback changes the program only. Documents and settings stay, and database migrations are not undone: a commit older
+  than the newest applied migration does not start (`Can't locate revision` in the `api` log). All commits that have an
+  image use the same migrations today (`0003`).
+- To take the site offline and keep the data: `docker compose -p docsift-demo stop`. Never add `-v` to `down`: that
+  deletes the volumes.
 
 ## Roadmap (v2)
 

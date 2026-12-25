@@ -1,13 +1,13 @@
 # Deploying the public demo (shared nginx ingress + Cloudflare Tunnel)
 
-> **These steps change the server's public exposure. The build did not perform them.** Nothing below has been run
-> against the live host; check the host facts in section 1 yourself immediately before you act.
+> **Setting up a new server?** Follow [Deploy on a new server](../README.md#deploy-on-a-new-server) in the README. It has
+> every step and every setting. This page holds the background: memory, limits, the nginx file, operation and teardown.
 
 The demo has **no authentication** by design, and a visitor sees only the documents of their own browser session
 (random document ids are the only access control). Anything uploaded is sent to a third-party model provider (Anthropic) for
 processing; the UI says so and visitors should only upload non-sensitive documents. What keeps a public instance
 safe is configuration: a 5 MB / 5 page upload limit, per-IP rate limits, a daily spend cap, a queue limit and a
-scheduled data reset. Do the steps in order and do not skip the limits.
+scheduled data reset. Do not skip the limits.
 
 ## 1. Pre-flight (read-only)
 
@@ -21,8 +21,8 @@ Look for: host ports `8790` (API) and `8791` (UI) must not already be listening
 (`ss -ltn | grep -E ':(8790|8791)\b'` prints nothing); the network `ingress_default` exists
 (`docker network ls | grep ingress_default`); no existing container is named `docsift-demo-*`.
 
-Names: deploy from a clone with its own compose project name (for example `~/docsift-demo`, `-p docsift-demo` on every
-command; `deploy.sh` does this). The containers are then `docsift-demo-api-1`, `-worker-1`, `-ui-1`, `-postgres-1`,
+Names: the checkout is `/mnt/Data/Github/docsift` and the compose project is `docsift-demo` (`-p docsift-demo` on every
+command; `deploy.sh` does this). The containers are then `docsift-demo-api-1`, `-worker-1`, `-maintenance-1`, `-ui-1`, `-postgres-1`,
 `-redis-1`, `-minio-1`. The development stack (`make dev-db`) uses a different project (`docsift-dev`), so it never
 touches a deployment. Never point a public instance at a database the test suite uses: the tests truncate tables.
 
@@ -46,36 +46,13 @@ redis 192 m, minio 512 m.
 
 ## 2. Configure `.env`
 
-```bash
-git clone <repo-url> ~/docsift-demo && cd ~/docsift-demo
-cp .env.example .env && chmod 600 .env      # .env is git-ignored; never commit it
-cp deploy.env.example deploy.env            # git-ignored, non-secret overrides
-cp docker-compose.override.example.yml docker-compose.override.yml   # git-ignored, see section 4
-```
+README, steps 2 and 3, creates `.env`, `deploy.env` and `docker-compose.override.yml` and lists every setting.
 
 `deploy.sh` refuses to run without `.env`: the compose fallbacks for `POSTGRES_PASSWORD` and the S3 credentials
 (`docsift`, `docsift-secret`) exist only for local throwaway checks and must never be used on the public instance.
 `.env.example` lists the app settings for local development (loopback addresses). In the deployed stack
-`docker-compose.yml` supplies the container addresses itself, so only set what you want to change. Edit `.env`:
-
-```ini
-POSTGRES_PASSWORD=<a long random value>
-ANTHROPIC_API_KEY=<key>          # a key created for this demo only, with a spend limit at the provider
-S3_ACCESS_KEY=<random>           # MinIO root user, also used by the app
-S3_SECRET_KEY=<a long random value>
-# DOCSIFT_BIND stays unset = 127.0.0.1. Do NOT set 0.0.0.0: the app has no auth.
-```
-
-`deploy.env` (non-secret, layered after `.env` by `deploy.sh`):
-
-```ini
-DOCSIFT_API_PORT=8790
-DOCSIFT_UI_PORT=8791
-DAILY_SPEND_CAP_USD=2        # the demo pauses itself at this daily total (UTC day)
-RATE_LIMIT_PER_MIN=20        # per client IP, on uploads and review submissions
-MAX_UPLOADS_PER_DAY=30       # per client IP, new documents in 24 h (in memory: a restart clears it)
-TRUST_PROXY_HEADERS=true     # behind nginx/Cloudflare only
-```
+`docker-compose.yml` supplies the container addresses itself, so only set what you want to change. Secrets go in `.env`, everything else in `deploy.env`, which wins over `.env`.
+Leave `DOCSIFT_BIND` unset (127.0.0.1): the app has no login.
 
 To change `S3_ACCESS_KEY` / `S3_SECRET_KEY` later, edit `.env` (at least 3 and 8 characters) and run `./deploy.sh`. MinIO
 takes its root credentials from the environment on every start, so stored uploads stay readable and the old keys stop
@@ -120,7 +97,7 @@ published through nginx.
 
 ### 4a. Let the UI join `ingress_default`
 
-`docker-compose.override.yml` (copied from `docker-compose.override.example.yml` in section 2, git-ignored):
+`docker-compose.override.yml` (copied from `docker-compose.override.example.yml`, git-ignored):
 
 ```yaml
 services:
@@ -143,20 +120,20 @@ like Stacklight's.
 
 ### 4b. Install `docsift.conf` (changes the live ingress: do this only when you mean to)
 
-`docsift.hamzacodes.dev` is already registered as a Cloudflare public hostname by the owner, pointing at the shared
-nginx, so no Cloudflare change is needed. The server block is `docs/ingress/docsift.conf` (it reads the client IP like
+The homelab repository already contains this file, so a new server needs no change here. Do this only after editing the
+server block. The Cloudflare route `docsift.hamzacodes.dev` points at the shared nginx (homelab README, step 8). The server block is `docs/ingress/docsift.conf` (it reads the client IP like
 `stacklight.conf`, proxies WebSockets for Streamlit's `/_stcore/stream`, allows 6 MB bodies, and uses
-`docsift_`-prefixed map variables so they cannot collide with other conf files). Install it:
+`docsift_`-prefixed map variables so they cannot collide with other conf files). It includes `streamlit-headers.inc` from the homelab repository. Install it:
 
 ```bash
 cp docs/ingress/docsift.conf /mnt/Data/Github/homelab/services/ingress/nginx/conf.d/docsift.conf
 docker exec my_portfolio_nginx nginx -t              # must print "syntax is ok" and "test is successful"
 docker exec my_portfolio_nginx nginx -s reload       # graceful; existing connections are kept
-cd /mnt/Data/Github/homelab && git add services/ingress/nginx/conf.d/docsift.conf && git commit -m "ingress: add docsift.hamzacodes.dev"
+cd /mnt/Data/Github/homelab && git add services/ingress/nginx/conf.d/docsift.conf && git commit -m "ingress: update docsift.hamzacodes.dev"
 ```
 
-If `nginx -t` fails, delete the copied file (`rm /mnt/Data/Github/homelab/services/ingress/nginx/conf.d/docsift.conf`) and do not
-reload. nginx resolves `docsift-ui` at request time, so it starts and reloads fine while the demo is down (visitors
+If `nginx -t` fails, do not reload. Put the previous file back with
+`git -C /mnt/Data/Github/homelab checkout -- services/ingress/nginx/conf.d/docsift.conf` (before the commit). nginx resolves `docsift-ui` at request time, so it starts and reloads fine while the demo is down (visitors
 get a 502 until the UI is up).
 
 ## 5. Check it end to end
@@ -200,7 +177,9 @@ documents end as `failed` with a short reason.
 worker cannot hold them up. Keep one `maintenance` replica; a second would run the schedule twice. Restarting
 `worker` makes in-flight documents fail or be swept as stuck.
 
-## 7. Rollback and teardown
+## 7. Teardown
+
+To go back to an earlier version, see [Rollback](../README.md#8-rollback-) in the README.
 
 ```bash
 # Take the demo offline but keep data:
