@@ -77,8 +77,9 @@ MAX_UPLOADS_PER_DAY=30       # per client IP, new documents in 24 h (in memory: 
 TRUST_PROXY_HEADERS=true     # behind nginx/Cloudflare only
 ```
 
-If you change `S3_ACCESS_KEY` / `S3_SECRET_KEY` after MinIO has been created, the stored volume keeps the old root
-credentials: change them before the first start, or remove the `miniodata` volume (deleting stored uploads).
+To change `S3_ACCESS_KEY` / `S3_SECRET_KEY` later, edit `.env` (at least 3 and 8 characters) and run `./deploy.sh`. MinIO
+takes its root credentials from the environment on every start, so stored uploads stay readable and the old keys stop
+working. Do not remove the `miniodata` volume for this: that deletes the uploads.
 
 Why `TRUST_PROXY_HEADERS=true`: per-IP limits key on the socket peer. Behind the proxy the peer is always the
 Streamlit container, so without it every visitor shares one bucket. With it set, the app reads `CF-Connecting-IP`
