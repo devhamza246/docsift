@@ -16,7 +16,7 @@ dependencies = [
   "pymupdf==2.3",
   "anthropic==2.25.0",
   "httpx2==2.18.2",  # the Anthropic SDK's HTTP library, imported directly by app/llm/client.py; do not leave it dev-only
-  "rapidfuzz==3.14.6",
+  "rapidfuzz==4.0.1",
   "python-multipart==0.0.37",
 ]
 
