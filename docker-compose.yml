@@ -12,7 +12,7 @@ x-backend-env: &backend-env
   # Without a key, documents fail cleanly with a user-safe reason (the UI and the API still work).
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   HAIKU_MODEL: ${HAIKU_MODEL:-claude-haiku-5-5}
-  SONNET_MODEL: ${SONNET_MODEL:-claude-sonnet-5-5}
+  SONNET_MODEL: ${SONNET_MODEL:-claude-sonnet-5-6}
   REVIEW_THRESHOLD: ${REVIEW_THRESHOLD:-0.8}
   DAILY_SPEND_CAP_USD: ${DAILY_SPEND_CAP_USD:-2.0}
   RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-20}

@@ -118,6 +118,9 @@ def _request_was_sent(exc: Exception) -> bool:
 
 # Model-id prefixes whose API rejects tool_choice type "tool"/"any" (only "auto" is accepted).
 NO_FORCED_TOOL_CHOICE_PREFIXES = ("claude-sonnet-5",)
+# How much a model thinks, set explicitly where we do not rely on its default. Thinking cannot be turned off
+# on Sonnet 5.6 and counts toward max_tokens.
+EFFORT = {"claude-sonnet-5-6": "medium"}
 # Models learned at runtime (from a tool_choice 400) to need "auto"; process-level.
 _AUTO_TOOL_CHOICE_MODELS: set[str] = set()
 AUTO_TOOL_SUFFIX = "You must respond by calling the provided tool exactly once; do not answer in plain text."
@@ -141,7 +144,9 @@ class AnthropicClient:
         )
 
     def _create(self, *, model, system, content, tool, stage, forced: bool):
+        extra = {"output_config": {"effort": EFFORT[model]}} if model in EFFORT else {}
         return self._client.messages.create(
+            **extra,
             model=model,
             max_tokens=max_tokens(stage),
             timeout=self._timeout_s or default_timeout_s(model, stage),

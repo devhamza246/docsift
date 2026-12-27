@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     max_pending_runs: int = 12
     trust_proxy_headers: bool = False
     haiku_model: str = "claude-haiku-5-5"
-    sonnet_model: str = "claude-sonnet-5-5"
+    sonnet_model: str = "claude-sonnet-5-6"
     demo_reset_interval_h: int = 6
     corrections_archive_path: str = ""  # reset appends deleted documents' corrections here when set
     retention_minutes: int = 30  # finished documents are purged this long after they finish; 0 keeps them until the reset

@@ -10,7 +10,7 @@ Stack: FastAPI + Celery + Postgres + MinIO (backend/), Streamlit UI (ui/), Anthr
 - Single test: `cd backend && pytest tests/<file>.py::<test> -v`
 
 ## Conventions
-- Eval replay is free, offline and deterministic; keep recordings in evals/recordings in step with prompt and tool schema changes (both are part of the recording key).
+- Eval replay is free, offline and deterministic; keep recordings in evals/recordings in step with prompt and tool schema changes (both are part of the recording key). Replay uses the models in evals/recordings/models.json, so it does not measure a newer configured model.
 - Live demo has no auth, a 5 MB / 5 page limit, spend cap and scheduled reset; don't weaken them.
 - Deploy is manual on the server after CI on main is green: `git pull && ./deploy.sh` (pulls the CI images, stops if there are none). New ui/*.py files must be added to the COPY line in ui/Dockerfile.
 - Open uploaded files only through `app/pipeline/isolated.py` (or `ui/render.py`), never with PyMuPDF in-process.

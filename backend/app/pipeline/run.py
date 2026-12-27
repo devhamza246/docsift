@@ -18,7 +18,7 @@ from app.config import get_settings
 from app.llm.client import Block, ImageBlock, LLMClient, LLMError, LLMResult, TextBlock, ToolSpec
 from app.llm.pricing import MSG_PRICING, record_usage, unpriced_models
 from app.models import Document, Extraction, ReviewItem, SpendDay
-from app.pipeline.confidence import ScoredField, route, score
+from app.pipeline.confidence import REQUIRED_BLOCKING_FLAGS, Routing, ScoredField, route, score
 from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM
 from app.pipeline.isolated import extract_pages, page_count, render_page
 from app.pipeline.text import PageText, UnreadableDocument
@@ -171,8 +171,18 @@ def _evaluate(doc_type: DocType, raw: Any, source_text: str, is_vision: bool):
     return scored, issues, routing
 
 
-def _should_escalate(routing, issues: list[Issue]) -> bool:
-    return routing.status == "needs_review" or any(i.code in ESCALATE_CODES for i in issues)
+def _should_escalate(doc_type: DocType, scored: dict[str, ScoredField], routing: Routing, issues: list[Issue]) -> bool:
+    if any(i.code in ESCALATE_CODES for i in issues):
+        return True
+    if routing.status != "needs_review":
+        return False
+    # An ambiguous date (03/04/2026) goes to a person whatever a second model says, so on its own it is
+    # not worth a second pass. Any other doubt about a required field is.
+    doubtful = [
+        name for name in REQUIRED[doc_type]
+        if name in routing.review_fields or REQUIRED_BLOCKING_FLAGS.intersection(scored[name].flags)
+    ]
+    return any(scored[name].flags != ["date_ambiguous"] for name in doubtful)
 
 
 # --- JSON shaping ------------------------------------------------------------
@@ -287,7 +297,7 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
                 settings.sonnet_model, "escalate", ESCALATE_SYSTEM.format(doc_type=doc_type)
             )
             model, escalated = settings.sonnet_model, True
-        elif _should_escalate(routing, issues):
+        elif _should_escalate(doc_type, scored, routing, issues):
             try:
                 scored, issues, routing = extract(
                     settings.sonnet_model, "escalate", ESCALATE_SYSTEM.format(doc_type=doc_type)

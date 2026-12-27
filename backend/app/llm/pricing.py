@@ -21,13 +21,14 @@ LONG_PROMPT_TOKENS = 100_000
 
 
 # USD per million tokens, base (non-cached, global-routing) prices.
-# Retrieved 2026-11-18 from https://platform.claude.com/docs/en/about-claude/pricing
-#   Claude Sonnet 5.5: $2 in / $10 out
+# Retrieved 2026-12-27 from https://platform.claude.com/docs/en/about-claude/pricing
+#   Claude Sonnet 5.6 and 5.5: $2 in / $10 out
 #   Claude Haiku 5.5:  $0.10 in / $0.50 out for prompts up to 100k tokens
 #                      $0.50 / $2.50 above that
 PRICES_VERIFIED = True
 PRICES: dict[str, Price] = {
     "claude-haiku-5-5": Price(Decimal("0.10"), Decimal("0.50"), Decimal("0.50"), Decimal("2.50")),
+    "claude-sonnet-5-6": Price(Decimal("2"), Decimal("10")),
     "claude-sonnet-5-5": Price(Decimal("2"), Decimal("10")),
 }
 

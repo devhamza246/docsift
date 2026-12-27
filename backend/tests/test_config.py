@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from app.llm.pricing import unpriced_models
 from app.config import Settings, get_settings
 
 SECRETS = {"s3_access_key", "s3_secret_key", "anthropic_api_key"}
@@ -33,7 +34,8 @@ def test_defaults():
 def test_model_and_port_defaults():
     s = get_settings()
     assert s.haiku_model == "claude-haiku-5-5"
-    assert s.sonnet_model == "claude-sonnet-5-5"
+    assert s.sonnet_model == "claude-sonnet-5-6"
+    assert unpriced_models(s) == []
     assert ":25432/" in s.database_url
     assert ":26379/" in s.redis_url
     assert s.s3_endpoint.endswith(":29000")
