@@ -5,6 +5,8 @@ Everything here is static text we wrote (no API or document text), so injecting 
 
 import streamlit as st
 
+import seo
+
 # The sanitiser in st.html drops inline <svg>, so the mark is a CSS background image (see .ds-brand h1::before).
 MARK_SVG = (
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'>"
@@ -54,6 +56,9 @@ html, body, .stApp{ background:var(--desk); }
 .ds-brand{ display:flex; align-items:center; gap:.7rem; margin:0; }
 .ds-brand h1{ font-weight:900; font-size:clamp(2rem,5vw,2.9rem); letter-spacing:-.035em; line-height:1; margin:0; padding:0; color:#fff; }
 .ds-tag{ margin:.65rem 0 0; max-width:36rem; color:#C9D2E3; font-size:1.02rem; line-height:1.45; }
+.ds-by{ margin:.5rem 0 0; color:#C9D2E3; font-size:.92rem; line-height:1.45; }
+.ds-by a, .ds-by a:visited{ color:#fff; text-decoration:underline; text-underline-offset:3px; }
+.ds-by a:hover{ color:var(--mark); }
 .st-key-masthead button{ background:transparent; color:#fff; border:1.5px solid #fff; border-radius:3px; min-height:2.5rem; }
 .st-key-masthead button:hover{ background:var(--mark); color:var(--ink); border-color:var(--mark); }
 .st-key-masthead button p{ font-weight:600; }
@@ -214,7 +219,7 @@ def inject() -> None:
 
 
 def masthead_brand() -> str:
-    return f'<div class="ds-brand"><h1>Docsift</h1></div><p class="ds-tag">{TAGLINE}</p>'
+    return f'<div class="ds-brand"><h1>Docsift</h1></div><p class="ds-tag">{TAGLINE}</p><p class="ds-by">{seo.BYLINE}</p>'
 
 
 def stamp(label: str, tone: str) -> str:
