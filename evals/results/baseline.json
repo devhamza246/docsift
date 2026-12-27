@@ -1,7 +1,7 @@
 {
   "abort_reason": null,
   "aborted": false,
-  "cost_usd_total": "0.327468",
+  "cost_usd_total": "0.242372",
   "database": "docsift_eval",
   "dataset_manifest_sha256": "7b040e93f52cab95adad489a1d95fa25f1607504dffe5e9baee7be86fd4258e3",
   "dataset_size": 40,
@@ -1357,9 +1357,9 @@
       "type_pred": "agreement"
     },
     {
-      "cost_usd": "0.013676",
+      "cost_usd": "0.000762",
       "error": null,
-      "escalated": true,
+      "escalated": false,
       "fields": [
         {
           "accepted": true,
@@ -1367,7 +1367,7 @@
             "Tessellate Cloud Services Inc.",
             "Tidewater Cycle Co."
           ],
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": [
             "Tessellate Cloud Services Inc.",
@@ -1416,7 +1416,7 @@
         {
           "accepted": true,
           "actual": "Net 60",
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": "Net 60",
           "flags": [],
@@ -1449,7 +1449,7 @@
         {
           "accepted": true,
           "actual": 57624.48,
-          "confidence": 0.93,
+          "confidence": 0.9,
           "correct": true,
           "expected": "57624.48",
           "flags": [],
@@ -1459,11 +1459,11 @@
         }
       ],
       "id": "agr-013",
-      "input_tokens": 6293,
-      "latency_ms": 8112,
+      "input_tokens": 3761,
+      "latency_ms": 3476,
       "line_item_f1": null,
-      "model": "claude-sonnet-5-5",
-      "output_tokens": 1557,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 772,
       "path": "text",
       "source": "synthetic",
       "status": "needs_review",
@@ -1588,14 +1588,14 @@
       "type_pred": "invoice"
     },
     {
-      "cost_usd": "0.023352",
+      "cost_usd": "0.001274",
       "error": null,
-      "escalated": true,
+      "escalated": false,
       "fields": [
         {
           "accepted": true,
           "actual": "Nettlebrook Instruments SA",
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": "Nettlebrook Instruments SA",
           "flags": [],
@@ -1606,7 +1606,7 @@
         {
           "accepted": true,
           "actual": "Pikehaven Retail Group",
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": "Pikehaven Retail Group",
           "flags": [],
@@ -1617,7 +1617,7 @@
         {
           "accepted": true,
           "actual": "INV-2026-4797",
-          "confidence": 0.99,
+          "confidence": 0.98,
           "correct": true,
           "expected": "INV-2026-4797",
           "flags": [],
@@ -1641,7 +1641,7 @@
         {
           "accepted": true,
           "actual": "2026-01-16",
-          "confidence": 0.93,
+          "confidence": 0.9,
           "correct": true,
           "expected": "2026-01-16",
           "flags": [],
@@ -1652,7 +1652,7 @@
         {
           "accepted": true,
           "actual": "EUR",
-          "confidence": 0.98,
+          "confidence": 0.95,
           "correct": true,
           "expected": "EUR",
           "flags": [],
@@ -1663,7 +1663,7 @@
         {
           "accepted": true,
           "actual": 43025.09,
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": "43025.09",
           "flags": [],
@@ -1674,7 +1674,7 @@
         {
           "accepted": true,
           "actual": 2151.25,
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": "2151.25",
           "flags": [],
@@ -1685,7 +1685,7 @@
         {
           "accepted": true,
           "actual": 45176.34,
-          "confidence": 0.98,
+          "confidence": 0.95,
           "correct": true,
           "expected": "45176.34",
           "flags": [],
@@ -1695,11 +1695,11 @@
         }
       ],
       "id": "inv-002",
-      "input_tokens": 7016,
-      "latency_ms": 14807,
+      "input_tokens": 4042,
+      "latency_ms": 6161,
       "line_item_f1": 1.0,
-      "model": "claude-sonnet-5-5",
-      "output_tokens": 3352,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1739,
       "path": "text",
       "source": "synthetic",
       "status": "needs_review",
@@ -4071,14 +4071,14 @@
       "type_pred": "receipt"
     },
     {
-      "cost_usd": "0.025516",
+      "cost_usd": "0.001070",
       "error": null,
-      "escalated": true,
+      "escalated": false,
       "fields": [
         {
           "accepted": true,
           "actual": "Harbourlight Bakery",
-          "confidence": 0.95,
+          "confidence": 0.9,
           "correct": true,
           "expected": "Harbourlight Bakery",
           "flags": [],
@@ -4102,7 +4102,7 @@
         {
           "accepted": true,
           "actual": "EUR",
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": "EUR",
           "flags": [],
@@ -4113,7 +4113,7 @@
         {
           "accepted": true,
           "actual": 828.49,
-          "confidence": 0.97,
+          "confidence": 0.9,
           "correct": true,
           "expected": "828.49",
           "flags": [],
@@ -4124,7 +4124,7 @@
         {
           "accepted": true,
           "actual": 82.85,
-          "confidence": 0.97,
+          "confidence": 0.9,
           "correct": true,
           "expected": "82.85",
           "flags": [],
@@ -4135,7 +4135,7 @@
         {
           "accepted": true,
           "actual": 911.34,
-          "confidence": 0.97,
+          "confidence": 0.9,
           "correct": true,
           "expected": "911.34",
           "flags": [],
@@ -4146,7 +4146,7 @@
         {
           "accepted": true,
           "actual": "Visa",
-          "confidence": 0.95,
+          "confidence": 0.9,
           "correct": true,
           "expected": "Visa",
           "flags": [],
@@ -4156,11 +4156,11 @@
         }
       ],
       "id": "rcpt-011",
-      "input_tokens": 6205,
-      "latency_ms": 16059,
+      "input_tokens": 3602,
+      "latency_ms": 5296,
       "line_item_f1": 1.0,
-      "model": "claude-sonnet-5-5",
-      "output_tokens": 3343,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1419,
       "path": "text",
       "source": "synthetic",
       "status": "needs_review",
@@ -4168,14 +4168,14 @@
       "type_pred": "receipt"
     },
     {
-      "cost_usd": "0.026860",
+      "cost_usd": "0.001202",
       "error": null,
-      "escalated": true,
+      "escalated": false,
       "fields": [
         {
           "accepted": true,
           "actual": "Nimbus Stationery",
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": "Nimbus Stationery",
           "flags": [],
@@ -4185,9 +4185,9 @@
         },
         {
           "accepted": false,
-          "actual": "2026-03-11",
+          "actual": "2026-11-03",
           "confidence": 0.5,
-          "correct": true,
+          "correct": false,
           "expected": "2026-03-11",
           "flags": [
             "date_ambiguous"
@@ -4199,7 +4199,7 @@
         {
           "accepted": true,
           "actual": "USD",
-          "confidence": 0.95,
+          "confidence": 0.9,
           "correct": true,
           "expected": "USD",
           "flags": [],
@@ -4210,7 +4210,7 @@
         {
           "accepted": true,
           "actual": 677.66,
-          "confidence": 0.98,
+          "confidence": 0.95,
           "correct": true,
           "expected": "677.66",
           "flags": [],
@@ -4221,7 +4221,7 @@
         {
           "accepted": true,
           "actual": 0,
-          "confidence": 0.97,
+          "confidence": 0.95,
           "correct": true,
           "expected": "0.00",
           "flags": [],
@@ -4232,7 +4232,7 @@
         {
           "accepted": true,
           "actual": 677.66,
-          "confidence": 0.98,
+          "confidence": 0.95,
           "correct": true,
           "expected": "677.66",
           "flags": [],
@@ -4243,7 +4243,7 @@
         {
           "accepted": true,
           "actual": "Mastercard",
-          "confidence": 0.97,
+          "confidence": 0.9,
           "correct": true,
           "expected": "Mastercard",
           "flags": [],
@@ -4253,11 +4253,11 @@
         }
       ],
       "id": "rcpt-012",
-      "input_tokens": 6148,
-      "latency_ms": 17851,
+      "input_tokens": 3564,
+      "latency_ms": 6008,
       "line_item_f1": 1.0,
-      "model": "claude-sonnet-5-5",
-      "output_tokens": 3741,
+      "model": "claude-haiku-5-5",
+      "output_tokens": 1692,
       "path": "text",
       "source": "synthetic",
       "status": "needs_review",

@@ -24,7 +24,8 @@ from app.llm.pricing import PRICES, cost_usd, record_usage
 from app.models import Document, SpendDay, Usage
 
 HAIKU = "claude-haiku-5-5"
-SONNET = "claude-sonnet-5-5"
+SONNET = "claude-sonnet-5-6"
+OLD_SONNET = "claude-sonnet-5-5"
 TOOL = ToolSpec(name="extract", schema={"type": "object", "properties": {}})
 
 
@@ -257,6 +258,22 @@ def test_forced_tool_choice_for_haiku():
     assert kw["system"] == "sys"
 
 
+def test_sonnet_5_6_request_sends_only_settings_the_model_accepts():
+    stub = _seq(_response([_tool_block()]))
+    _call(AnthropicClient("k", client=stub), model=SONNET)
+    kw = stub.messages.calls[0]
+    assert kw["output_config"] == {"effort": "medium"}
+    assert not {"thinking", "temperature", "top_p", "top_k"} & kw.keys()  # all rejected or limited on 5.6
+    assert kw["tool_choice"] == {"type": "auto"}
+
+
+@pytest.mark.parametrize("model", [HAIKU, OLD_SONNET])
+def test_other_models_keep_their_default_effort(model):
+    stub = _seq(_response([_tool_block()]))
+    _call(AnthropicClient("k", client=stub), model=model)
+    assert "output_config" not in stub.messages.calls[0]
+
+
 def test_auto_tool_choice_for_sonnet_with_system_suffix():
     stub = _seq(_response([_tool_block()]))
     _call(AnthropicClient("k", client=stub), model=SONNET)
@@ -345,6 +362,7 @@ def test_long_prompt_tier_is_priced():
     assert cost_usd("claude-haiku-5-5", 100_000, 1000) == Decimal("0.0105")
     assert cost_usd("claude-haiku-5-5", 100_001, 1000) == Decimal("0.0525005")
     assert cost_usd("claude-sonnet-5-5", 200_000, 0) == Decimal("0.4")
+    assert cost_usd("claude-sonnet-5-6", 200_000, 10_000) == Decimal("0.5")
 
 
 def test_long_line_item_tables_fit_the_output_limit():

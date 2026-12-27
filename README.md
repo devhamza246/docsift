@@ -51,7 +51,7 @@ flowchart LR
   H --> VAL["Validators"]
   V --> VAL
   VAL --> CF["Per-field confidence<br/>grounding + value-in-quote"]
-  CF -->|"text path, unsure or<br/>blocking issue"| E["One Sonnet escalation"]
+  CF -->|"text path, unsure or<br/>blocking issue, not just<br/>an ambiguous date"| E["One Sonnet escalation"]
   E --> VAL
   CF --> R{"Route"}
   R -->|"all fields confident"| SAVE["saved"]
@@ -66,6 +66,8 @@ Containers in the compose stack: `api`, `worker` (Celery, documents), `maintenan
 ## Results
 
 All figures come from real runs on 2026-11-18 against the live API, on the 40-document synthetic set (14 invoices, 13 receipts, 13 service agreements; 10 of them scans). Truth comes from the generator and no LLM grades anything. There are no real documents yet, so the Real column is n/a everywhere. Full reports: [docs/eval-report.md](docs/eval-report.md) (run 2) and [docs/eval-report-run1.md](docs/eval-report-run1.md) (run 1).
+
+**The live setup has changed since run 2, and has not been measured live again.** On 2026-12-27 Sonnet 5.5 was replaced by Sonnet 5.6 (reasoning effort `medium`), and an ambiguous date on its own no longer triggers a second pass. No figure here was measured on Sonnet 5.6. Replaying run 2's saved Sonnet 5.5 answers with the new second-pass rule gives 99.4% (319/321) accuracy, the same 100% auto-accepted precision and 89.8% coverage, 1 second pass instead of 5, and a cost of $0.2424 instead of $0.3275. The extra wrong field is a day/month guess that still goes to review.
 
 **Read these caveats first.**
 
@@ -112,7 +114,7 @@ Prices used for cost tracking are in `backend/app/llm/pricing.py` (Haiku 5.5 at 
 ### Reproduce
 
 ```bash
-make eval-replay    # reproduces run 2 exactly from the committed recordings in evals/recordings; free, offline
+make eval-replay    # replays run 2's recordings (Haiku 5.5, Sonnet 5.5) through the current pipeline; free, offline
 make eval-report    # prints the tables
 
 # Spends real money and refreshes the recordings. Needs ANTHROPIC_API_KEY. Cap with --max-usd (default 3.00):
@@ -153,7 +155,7 @@ Replay only works while prompts, models and documents are unchanged; after chang
   (both paths), 0.6 when a validator names the field, 0.5 for an ambiguous date (on scans: whenever day and month are both 12 or less and differ and the quote does not spell out the month). Fields below 0.8 go to review.
   The thresholds and caps are constants in `backend/app/pipeline/confidence.py` and `REVIEW_THRESHOLD`.
 - **Haiku first, one Sonnet escalation.** Text documents are extracted by Haiku. If the result needs review or a
-  total or line-item validator fails, the document is extracted once more with Sonnet. A schema-invalid Haiku result also triggers that escalation instead of failing the document. If that escalation fails, the
+  total or line-item validator fails, the document is extracted once more with Sonnet. A schema-invalid Haiku result also triggers that escalation instead of failing the document. An ambiguous date (03/04/2026) as the only problem does not: it goes to a person whatever a second model says. If that escalation fails, the
   first pass is kept but never auto-saved.
 - **Scans go straight to Sonnet vision.** A document with any scanned page skips Haiku extraction. The vision multiplier
   is a stricter penalty: a scan needs a model self-score of about 0.95 to clear 0.8. There is no document text to ground
@@ -183,9 +185,9 @@ Replay only works while prompts, models and documents are unchanged; after chang
   and whoever has an id can open that document until it is deleted. Uploads are sent to a
   third-party model API (Anthropic); upload only non-sensitive documents.
 - Agreements are sensitive to wording granularity. In run 1 most agreement misses were the model returning a longer phrase than the schema's short form ("2 years from the Effective Date" for "2 years"); precise field definitions fixed that on the synthetic set, but real contracts phrase these terms far more variably and will need review more often. The one remaining miss in run 2 is `payment_terms` returned as "Net 15" for "due within 15 days of invoice date".
-- Sonnet 5.5 rejects forced tool choice, so it runs with automatic tool choice. It is not guaranteed to call the tool, and a missing or invalid tool output fails closed.
+- Sonnet 5.5 and 5.6 reject forced tool choice, so Sonnet runs with automatic tool choice. It is not guaranteed to call the tool, and a missing or invalid tool output fails closed.
 - Ambiguous numeric dates (03/04/2026) go to review rather than being guessed; this lowers coverage (89.8% of fields auto-accepted in both runs).
-- Latency: text-path p95 is 16.1 s, above the 15 s target, and about 17% of text documents need a Sonnet escalation.
+- Latency: text-path p95 was 16.1 s in run 2, above the 15 s target, when about 17% of text documents had a Sonnet escalation. Replayed with the current rule it is 8.3 s, with 1 escalation in 30 documents; Sonnet 5.6's speed is not measured.
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
 - Maximum 5 pages, 5 MB and 60,000 characters per document.
 - Photos are turned upright and scaled to 2576 px on the long edge before the model sees them.
@@ -297,7 +299,7 @@ is for local development.
 | `MAX_UPLOAD_MB`, `MAX_PAGES`, `MAX_TEXT_CHARS` | 5, 5, 60000 | Size limits per document. nginx refuses more than 6 MB |
 | `MAX_PENDING_RUNS` | 12 | Documents that may wait or run at once |
 | `REVIEW_THRESHOLD` | 0.8 | Fields with a lower confidence go to review |
-| `HAIKU_MODEL`, `SONNET_MODEL` | `claude-haiku-5-5`, `claude-sonnet-5-5` | Models. A new one also needs its price in `backend/app/llm/pricing.py`, or documents are refused |
+| `HAIKU_MODEL`, `SONNET_MODEL` | `claude-haiku-5-5`, `claude-sonnet-5-6` | Models. A new one also needs its price in `backend/app/llm/pricing.py`, or documents are refused |
 | `RETENTION_MINUTES` | 30 | Finished documents are deleted after this time. 0 keeps them until the reset |
 | `DEMO_RESET_INTERVAL_H` | 6 | All documents are deleted this often, in hours |
 | `STALE_AFTER_MIN` | 30 | A document stuck for this long is marked as failed |

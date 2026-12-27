@@ -2,6 +2,7 @@ import copy
 import hashlib
 import json
 import re
+import shutil
 from decimal import Decimal
 from pathlib import Path
 
@@ -182,6 +183,45 @@ def _no_network(monkeypatch):
 
     monkeypatch.setattr(run, "AnthropicClient", boom)
     monkeypatch.setattr("app.llm.client.AnthropicClient", boom)
+
+
+def test_only_a_full_live_run_notes_the_models_of_the_recordings(tmp_path):
+    entries = _text_docs()
+    dataset = tmp_path / "dataset"
+    dataset.mkdir()
+    for e in entries:
+        for name in (e["file"], e["truth"]):
+            shutil.copy(DATASET / name, dataset / name)
+    (dataset / "manifest.json").write_text(json.dumps(entries))
+    docs = [(e["type"], json.loads((DATASET / e["truth"]).read_text()), (DATASET / e["file"]).read_bytes()) for e in entries]
+    rec = tmp_path / "rec"
+
+    def live(**kw):
+        run.run_eval(mode="live", recordings_dir=rec, dataset_dir=dataset, real_dir=None,
+                     client=RecordingClient(OracleClient(docs), rec), log=lambda *_: None, **kw)
+
+    live(ids={entries[0]["id"]})
+    assert not (rec / run.MODELS_FILE).exists()  # the other recordings may be from another model
+    live()
+    settings = get_settings()
+    assert json.loads((rec / run.MODELS_FILE).read_text()) == {
+        "haiku": settings.haiku_model, "sonnet": settings.sonnet_model}
+
+
+def test_replay_uses_the_models_the_recordings_were_made_with(recorded, tmp_path, monkeypatch):
+    rec = tmp_path / "rec"
+    shutil.copytree(recorded["dir"], rec)
+    settings = get_settings()
+    made_with = {"haiku": settings.haiku_model, "sonnet": settings.sonnet_model}
+    (rec / run.MODELS_FILE).write_text(json.dumps(made_with))
+    monkeypatch.setattr(settings, "haiku_model", "claude-newer-haiku")
+    monkeypatch.setattr(settings, "sonnet_model", "claude-newer-sonnet")
+    lines = []
+    data = run.run_eval(mode="replay", recordings_dir=rec, out=tmp_path / "r.json", ids=recorded["ids"], log=lines.append)
+    assert data["missing_recordings"] == 0
+    assert data["models"] == made_with
+    assert any("claude-newer-sonnet" in line and "not measured" in line for line in lines)
+    assert settings.sonnet_model == "claude-newer-sonnet"  # restored afterwards
 
 
 def test_run_replay_mode_is_deterministic_and_costs_nothing(recorded, tmp_path, monkeypatch):

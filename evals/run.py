@@ -38,6 +38,7 @@ REAL_DIR = DATASET_DIR / "real"
 RECORDINGS_DIR = EVALS_DIR / "recordings"
 RESULTS_DIR = EVALS_DIR / "results"
 EVAL_DB = "docsift_eval"
+MODELS_FILE = "models.json"  # in the recordings folder: the models that made them
 DEFAULT_MAX_USD = 3.00
 # Rough per-document spend used ONLY for the pre-run estimate (text: Haiku, sometimes escalated; scan: Sonnet vision).
 EST_USD = {"text": 0.005, "vision": 0.03}
@@ -90,15 +91,30 @@ def _prepare_database():
 
 
 @contextmanager
-def _eval_settings():
-    """Bypass the product's daily spend cap for this process only (the eval has its own --max-usd)."""
+def _eval_settings(models: dict[str, str]):
+    """For this process only: no daily spend cap (the eval has its own --max-usd), and the given models."""
     settings = get_settings()
-    old = settings.daily_spend_cap_usd
+    old = settings.daily_spend_cap_usd, settings.haiku_model, settings.sonnet_model
     settings.daily_spend_cap_usd = UNCAPPED_USD
+    settings.haiku_model, settings.sonnet_model = models["haiku"], models["sonnet"]
     try:
         yield settings
     finally:
-        settings.daily_spend_cap_usd = old
+        settings.daily_spend_cap_usd, settings.haiku_model, settings.sonnet_model = old
+
+
+def _models(mode: str, recordings_dir: Path, log: Callable[..., None]) -> dict[str, str]:
+    """The configured models, or on replay the ones that made the recordings."""
+    settings = get_settings()
+    configured = {"haiku": settings.haiku_model, "sonnet": settings.sonnet_model}
+    path = Path(recordings_dir) / MODELS_FILE
+    if mode != "replay" or not path.exists():
+        return configured
+    recorded = json.loads(path.read_text(encoding="utf-8"))
+    for name, model in configured.items():
+        if recorded[name] != model:
+            log(f"NOTE: replaying {recorded[name]} recordings; the configured {model} is not measured by this run")
+    return recorded
 
 
 # --- dataset ---------------------------------------------------------------------------------
@@ -235,6 +251,7 @@ def run_eval(
         est = sum(EST_USD["vision" if e.get("scanned") else "text"] for e in selected)
         log(f"LIVE run: {len(selected)} documents, rough estimate ${est:.2f} (real money); "
             f"spend cap --max-usd ${max_usd:.2f}; recordings refreshed in {recordings_dir}")
+    models = _models(mode, recordings_dir, log)
     tracked = _Tracking(client)
     results: list[dict] = []
     not_run: list[str] = []
@@ -245,7 +262,7 @@ def run_eval(
     def build() -> dict:
         res: dict = {
             "mode": mode,
-            "models": {"haiku": settings.haiku_model, "sonnet": settings.sonnet_model},
+            "models": models,
             "review_threshold": settings.review_threshold,
             "dataset_manifest_sha256": manifest_hash,
             "dataset_size": len(entries),
@@ -264,7 +281,7 @@ def run_eval(
         return res
 
     try:
-        with _eval_settings():
+        with _eval_settings(models):
             for n, entry in enumerate(selected):
                 res = _run_one(engine, entry, tracked, settings.review_threshold)
                 results.append(res)
@@ -275,6 +292,9 @@ def run_eval(
                     not_run = [e["id"] for e in selected[n + 1:]]
                     log(f"ABORTED: {reason}")
                     break
+        if mode == "live" and not aborted and len(results) == len(entries):
+            # only a full run: after a partial one, other recordings may still be from an earlier model
+            (Path(recordings_dir) / MODELS_FILE).write_text(json.dumps(models, indent=2) + "\n", encoding="utf-8")
     except BaseException as exc:  # incl. Ctrl-C: keep what was done, marked aborted
         aborted, reason = True, f"interrupted by {type(exc).__name__}: {exc}"
         not_run = [e["id"] for e in selected[len(results):]]
