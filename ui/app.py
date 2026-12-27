@@ -16,6 +16,7 @@ import api  # noqa: E402
 import guide  # noqa: E402
 import render  # noqa: E402
 import scroll  # noqa: E402
+import seo  # noqa: E402
 import style  # noqa: E402
 from tour import run_tour, tour_button  # noqa: E402
 import views  # noqa: E402
@@ -273,7 +274,7 @@ def review_item(it: dict) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Docsift", page_icon=str(Path(__file__).parent / style.PAGE_ICON_PNG), layout="wide")
+    st.set_page_config(page_title=seo.TITLE, page_icon=str(Path(__file__).parent / style.PAGE_ICON_PNG), layout="wide")
     style.inject()
     style.inject_icons()
     with st.container(key="masthead"):
