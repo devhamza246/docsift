@@ -102,6 +102,7 @@ def _row_schema() -> dict[str, Any]:
 
 # Everything a document prints that no field above holds. The value is itself the quote, so entries stay short.
 OTHER_DETAILS = "other_details"
+DETAILS_LEFT_OUT = "details_left_out"  # the model says that the list is not everything
 _DETAILS_SCHEMA: dict[str, Any] = {
     "type": "array",
     "items": {
@@ -120,8 +121,20 @@ def tool_schema(doc_type: DocType) -> dict[str, Any]:
     props: dict[str, Any] = {}
     for name, kind in FIELD_KINDS[doc_type].items():
         props[name] = {"type": "array", "items": _row_schema()} if kind == "line_items" else _wrapped(kind, SCHEMAS[doc_type].model_fields[name].description)
-    props[OTHER_DETAILS] = _DETAILS_SCHEMA  # last: the fields above matter most if the reply gets long
+    # Last: if the reply hits its length limit, only the details are cut (run.py keeps the rest).
+    props[OTHER_DETAILS] = _DETAILS_SCHEMA
+    props[DETAILS_LEFT_OUT] = {
+        "type": "boolean",
+        "description": "true if anything printed is neither in a field nor in full in other_details: left out, or shortened.",
+    }
     return {"type": "object", "properties": props, "required": list(props)}
+
+
+def positive(value: Any) -> Any:
+    """A discount is printed as "-25.00" or "25.00"; the field says how much was taken off."""
+    if isinstance(value, str):
+        return value.strip().removeprefix("-").lstrip()
+    return -value if isinstance(value, (int, float)) and value < 0 else value
 
 
 def parse_fields(doc_type: DocType, raw: dict) -> dict[str, ExtractedField]:
@@ -141,7 +154,6 @@ def parse_fields(doc_type: DocType, raw: dict) -> dict[str, ExtractedField]:
             out[name] = ExtractedField(value=rows or None, confidence=conf, evidence=None)
         else:
             out[name] = ExtractedField.model_validate(item)
-            value = out[name].value
-            if name == "discount" and isinstance(value, (int, float)) and value < 0:
-                out[name].value = -value  # printed as "-25.00": the field says how much was taken off
+            if name == "discount":
+                out[name].value = positive(out[name].value)
     return out

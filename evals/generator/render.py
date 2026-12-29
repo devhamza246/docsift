@@ -349,6 +349,7 @@ def _agreement(w: Writer, truth: dict, rng: random.Random, adjustments: list[tup
         w.line(title, w.m, 11, w.bold, color=t.color)
         w.para(body, 10)
         w.y -= 4
+    _details(w, truth)
     w.need(110)
     w.y -= 14
     signers = rng.sample(SIGNATORIES, 2)

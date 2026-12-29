@@ -286,6 +286,15 @@ def test_no_other_details_no_section(fields):
     assert views.details_html(fields) == ""
 
 
+@pytest.mark.parametrize("complete, value, said", [
+    (False, [{"label": "a", "value": "x", "page": 1, "found": None}], True), (False, [], True),
+    (True, [{"label": "a", "value": "x", "page": 1, "found": None}], False), (True, [], False),
+])
+def test_the_page_says_when_details_may_be_missing(complete, value, said):
+    out = views.details_html({"other_details": {"value": value, "complete": complete}})
+    assert ("There may be more details on the page" in out) is said and (out == "") is (complete and not value)
+
+
 def test_no_history_tab_and_documents_list_not_fetched(app_test, stub):
     at = app_test().run()
     assert not at.exception

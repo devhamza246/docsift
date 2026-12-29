@@ -57,6 +57,7 @@ Scalar fields are every schema field except `line_items`. Comparison is exact an
   the dataset holds. A **FAILED DOCUMENTS** banner appears when any document failed, was unsupported or had no recording;
   those documents are in every accuracy figure as wrong, and are excluded from cost/latency figures (their count is shown).
 - A run that is aborted (`--max-usd`, Ctrl-C, an exception) still writes its results file, marked `aborted` with the unrun ids.
+- `--max-usd` counts only new calls when `--resume` reuses recordings; `--first a,b` runs the named documents before the others.
 - Classification, escalation, status, cost and latency are split into Synthetic and Real columns like accuracy.
   A result document without a valid `source` is flagged in an **UNKNOWN SOURCE** banner and counted in neither column.
 

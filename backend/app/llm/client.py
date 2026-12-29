@@ -257,7 +257,11 @@ class RecordingClient:
             "data": result.data, "input_tokens": result.input_tokens,
             "output_tokens": result.output_tokens, "latency_ms": result.latency_ms,
         }
-        (self._dir / f"{key}.json").write_text(json.dumps(payload, indent=2, sort_keys=True))
+        if result.truncated:
+            payload["truncated"] = True
+        tmp = self._dir / f"{key}.tmp"  # renamed when whole, so a killed run leaves no half recording
+        tmp.write_text(json.dumps(payload, indent=2, sort_keys=True))
+        tmp.replace(self._dir / f"{key}.json")
         return result
 
 

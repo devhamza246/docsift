@@ -152,6 +152,7 @@ table.ds-fields{ width:100%; border-collapse:collapse; font-size:.95rem; }
 .ds-fields tr.ds-review{ background:#FBF1EF; }
 .ds-items-title{ margin:1rem 0 .2rem; font-size:1.05rem; font-weight:700; }
 .ds-items-none{ margin:.2rem 0 1rem; }
+.ds-missing{ font-weight:700; color:var(--stamp); }
 .ds-items tbody th{ white-space:normal; overflow-wrap:anywhere; min-width:12rem; }
 .ds-details tbody th{ white-space:normal; overflow-wrap:anywhere; width:32%; }
 .ds-items .ds-val{ white-space:nowrap; }

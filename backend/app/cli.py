@@ -160,6 +160,8 @@ def _export_records(session: Session, doc: Document, *, details: bool = True) ->
             "document_id": str(doc.id), "type": (ex.type if ex is not None else None) or doc.type,
             "pages": ex.pages if ex is not None else None, "original_name": doc.original_name,
             "truth": truth, "unverified": unverified, "corrected_fields": sorted({c.field for c in own}),
+            **({"other_details_complete": ex.fields[OTHER_DETAILS].get("complete")}
+               if details and ex is not None and isinstance((ex.fields or {}).get(OTHER_DETAILS), dict) else {}),
         }, ensure_ascii=False))
     return lines
 

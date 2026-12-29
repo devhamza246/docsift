@@ -7,6 +7,7 @@ review items of the file are written in one transaction.
 
 import logging
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -29,7 +30,7 @@ from app.pipeline.isolated import extract_pages, page_count, render_page
 from app.pipeline.sorting import SORT_TOOL, Group, PageAnswer, group_pages, parse_answer
 from app.pipeline.text import PageText, UnreadableDocument
 from app.pipeline.validators import Issue, run_validators
-from app.schemas.registry import FIELD_KINDS, LINE_KINDS, OTHER_DETAILS, REQUIRED, parse_fields, tool_schema
+from app.schemas.registry import DETAILS_LEFT_OUT, FIELD_KINDS, LINE_KINDS, OTHER_DETAILS, REQUIRED, parse_fields, tool_schema
 from app.schemas.types import DocType
 
 log = logging.getLogger(__name__)
@@ -82,13 +83,14 @@ class BadModelOutput(Exception):
 
 def _call_llm(
     llm: LLMClient, session: Session, doc_id: UUID, *, model: str, system: str, content: list[Block],
-    tool: ToolSpec, stage: str,
+    tool: ToolSpec, stage: str, usable_if_cut: Callable[[dict], bool] | None = None,
 ) -> LLMResult:
     """One LLM call, then its Usage + SpendDay row committed at once in a short transaction of its own.
 
     The spend row lock is held only for that write, never across a call, and a paid call stays
     counted even if the worker dies or the document later fails. Each call is recorded exactly once,
     so a Celery retry that repeats a call records it again only because it was paid for again.
+    A reply cut at the length limit is refused unless `usable_if_cut` says that only the end is missing.
     """
     try:
         result = llm.complete(model=model, system=system, content=content, tool=tool, stage=stage)
@@ -102,7 +104,7 @@ def _call_llm(
             _record(session, doc_id, f"{stage}:timeout", model, est)
         raise
     _record(session, doc_id, stage, model, result)
-    if result.truncated:
+    if result.truncated and not (usable_if_cut and usable_if_cut(result.data)):
         raise BadModelOutput("response truncated at max_tokens")
     return result
 
@@ -326,15 +328,19 @@ def _read_document(
     tool = ToolSpec(name=f"extract_{doc_type}", schema=tool_schema(doc_type))
     system = EXTRACT_SYSTEM.format(doc_type=doc_type)
 
-    details: list[dict] = []
+    details: dict = {}
 
     def extract(model: str, stage: str, prompt: str):
         nonlocal details
         result = _call_llm(
-            llm, session, doc_id, model=model, system=prompt, content=content, tool=tool, stage=stage
+            llm, session, doc_id, model=model, system=prompt, content=content, tool=tool, stage=stage,
+            usable_if_cut=lambda data: OTHER_DETAILS in data and set(FIELD_KINDS[doc_type]) <= set(data),
         )
         evaluated = _evaluate(doc_type, result.data, source_text, is_vision)
-        details = parse_details(result.data.get(OTHER_DETAILS), group.pages, None if is_vision else source_text)
+        details = parse_details(
+            result.data.get(OTHER_DETAILS), None if result.truncated else result.data.get(DETAILS_LEFT_OUT),
+            group.pages, None if is_vision else source_text,
+        )
         return evaluated
 
     escalated = False
@@ -370,7 +376,7 @@ def _read_document(
                 routing.status = "needs_review"
 
     fields = _fields_json(doc_type, scored, set(routing.review_fields), source_text, is_vision)
-    fields[OTHER_DETAILS] = {"value": details}  # shown as printed: not scored, never sent to review
+    fields[OTHER_DETAILS] = details  # shown as printed: not scored, never sent to review
     return Reading(
         group=group, model=model, escalated=escalated, issues=_issues_json(issues), routing=routing, fields=fields,
     )

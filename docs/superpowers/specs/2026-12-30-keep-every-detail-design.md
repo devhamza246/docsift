@@ -27,7 +27,7 @@ fields. What a document prints outside that list (a discount, a fee, a patient n
   A bad entry is dropped and never fails the document.
 - On a text PDF an entry whose numbers are not in the text gets `found: false` and the page says "check this". Scans have no text to compare.
 - **Never in the review queue**, and it does not decide the document's status.
-- **Storage:** inside `extractions.fields`, so no migration, and the 30 minute deletion covers it. `export-corrections` includes it.
+- **Storage:** inside `extractions.fields`, so no migration, and it is deleted together with the document (finished documents after 30 minutes, those waiting for review with the demo reset). `export-corrections` includes it.
   The optional archive that outlives the deletion leaves it out, because it can hold personal data. Nothing is logged.
 - **Page:** an "Other details" table under the fields of each document.
 
@@ -41,3 +41,14 @@ fields. What a document prints outside that list (a discount, a fee, a patient n
 The prompt and the tool schema change, so every extraction must be recorded again: one paid run, approved for about $0.35.
 `evals.run --mode live --resume` reuses recordings that still match and pays only for the missing ones, so a stopped run is not
 paid for twice. Two synthetic documents with discounts, fees and extra details join the set.
+
+## Added after the review
+
+- **Nothing is lost silently.** The model also answers `details_left_out`. The list is stored with `complete`, which is false when the
+  model says something was left out or shortened (or does not say), when the list has reached 40 entries, when an entry was cut or
+  dropped, or when the reply hit its length limit. The page then says "There may be more details on the page than Docsift shows here."
+- A reply cut inside the list keeps the fields above it, because the list comes last. A reply cut earlier still fails.
+- Several discounts or fees are quoted as separate lines joined with ` | `, and each line is looked up on its own.
+- When the lines add up to the subtotal, a printed discount or fee must be in the total. Tips and rounding up count as fees,
+  rounding down as a discount; deposits already paid count as neither.
+- The paid run stops at $0.35 in total, the most useful documents first.

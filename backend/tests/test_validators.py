@@ -323,7 +323,6 @@ def test_receipt_with_cents_in_its_totals_gets_no_rounding():
     {"fees": f(1), "total": f(501)},
     {"discount": f(100), "total": f(400)},
     {"discount": f(100), "fees": f(1), "total": f(401)},
-    {"discount": f(100), "total": f(500)},  # the printed subtotal already has it
     {"tax": f(None), "discount": f(100), "total": f(350)},  # no tax printed
 ])
 def test_discount_and_fees_explain_the_total(over):
@@ -339,6 +338,18 @@ def test_discount_and_fees_explain_the_total(over):
 def test_a_gap_they_do_not_explain_is_flagged(over, names):
     [issue] = [i for i in run_validators("receipt", receipt([300, 200], **over)) if i.code == "total_mismatch"]
     assert set(issue.fields) == names
+
+
+def test_a_total_that_ignores_the_printed_discount_is_flagged():
+    """The lines add up to the subtotal, so the discount must still come off."""
+    fields = invoice(discount=f(20))
+    assert mismatches(fields, "invoice") == {"total_mismatch"}
+
+
+def test_the_subtotal_may_already_include_the_fees():
+    fields = invoice(subtotal=f(105), fees=f(5), tax=f(10), total=f(115))
+    assert mismatches(fields, "invoice") == set()
+    assert mismatches({**fields, "fees": f(None)}, "invoice") == {"line_items_mismatch"}
 
 
 def test_lines_may_add_up_to_the_amount_before_the_discount():

@@ -290,8 +290,26 @@ def _currency_ok(value: Any, evidence: str) -> bool:
     return any(sym in evidence and code in codes for sym, codes in CURRENCY_SYMBOLS.items())
 
 
+SUM_SEPARATOR = "|"  # between the quoted lines of an amount_sum (asked for in schemas/types.py)
+_NOT_AMOUNT_BEFORE = re.compile(r"\w$")
+_PERCENT_AFTER = re.compile(r"^\s*%")
+
+
+def _printed_amounts(text: str) -> list[Decimal]:
+    """Amounts of one quoted line without their sign; not percentages ("10%") or parts of a code ("SAVE20")."""
+    out = []
+    for m in _AMOUNT_TOKEN.finditer(text):
+        if _NOT_AMOUNT_BEFORE.search(text[:m.start()]) or _PERCENT_AFTER.match(text[m.end():]):
+            continue
+        try:
+            out.append(abs(parse_amount(m[0])))
+        except (ValueError, TypeError, InvalidOperation):
+            continue
+    return out
+
+
 def _sum_ok(value: Any, evidence: str) -> bool:
-    """The value is one amount of the quote, or all of them added up (signs ignored: "Discount -25.00")."""
+    """The value is one amount of the quote, or the amounts of its lines added up (signs ignored)."""
     if isinstance(value, bool):
         return False
     try:
@@ -300,13 +318,10 @@ def _sum_ok(value: Any, evidence: str) -> bool:
         return False
     if not want.is_finite():
         return False
-    amounts = []
-    for tok in _AMOUNT_TOKEN.findall(evidence):
-        try:
-            amounts.append(abs(parse_amount(tok)))
-        except (ValueError, TypeError, InvalidOperation):
-            continue
-    return any(abs(a - want) <= AMOUNT_TOLERANCE for a in [*amounts, sum(amounts, Decimal(0))]) if amounts else False
+    parts = [found for part in evidence.split(SUM_SEPARATOR) if (found := _printed_amounts(part))]
+    amounts = [a for part in parts for a in part]
+    sums = [sum((part[-1] for part in parts), Decimal(0)), sum(amounts, Decimal(0))]
+    return bool(amounts) and any(abs(a - want) <= AMOUNT_TOLERANCE for a in [*amounts, *sums])
 
 
 def _value_in_evidence(kind: str, value: Any, evidence: str) -> bool:
@@ -353,7 +368,11 @@ def _cell_score(
     if source_norm is None:
         # text mode without text: nothing to check against, treat as ungrounded
         return min(c, UNGROUNDED_CAP), {"ungrounded"}
-    flag = _grounding_flag(evidence, source_norm)
+    # the lines of a sum need not be next to each other in the document, so each is looked up on its own
+    quotes = [evidence]
+    if kind == "amount_sum" and evidence:
+        quotes = [q for q in evidence.split(SUM_SEPARATOR) if q.strip()] or [evidence]
+    flag = next(filter(None, (_grounding_flag(q, source_norm) for q in quotes)), None)
     if flag:
         return min(c, UNGROUNDED_CAP), {flag}
     if not _value_in_evidence(kind, value, evidence or ""):

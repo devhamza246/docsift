@@ -137,12 +137,19 @@ def items_html(kind: str | None, fields: dict) -> str:
 
 
 def details_html(fields: dict | None) -> str:
-    """Everything else the document prints, as one escaped table; empty when there is nothing."""
+    """Everything else the document prints, as one escaped table, and a warning when something may be missing."""
     field = (fields or {}).get("other_details")
     rows = field.get("value") if isinstance(field, dict) else None
     rows = [r for r in rows or [] if isinstance(r, dict) and r.get("value")]
-    if not rows:
+    missing = isinstance(field, dict) and field.get("complete") is False
+    if not rows and not missing:
         return ""
+    intro = '<h4 class="ds-items-title">Other details</h4>'
+    if missing:
+        intro += ('<p class="ds-items-none ds-missing">There may be more details on the page than Docsift shows here. '
+                  "Please look at the document too.</p>")
+    if not rows:
+        return intro
     several = len({r.get("page") for r in rows}) > 1
     body = "".join(
         f'<tr style="--i:{min(n, STAGGER_MAX)}">'
@@ -155,8 +162,7 @@ def details_html(fields: dict | None) -> str:
         for n, r in enumerate(rows)
     )
     return (
-        '<h4 class="ds-items-title">Other details</h4>'
-        '<p class="ds-items-none">Copied from the document as printed. Docsift does not check these.</p>'
+        intro + '<p class="ds-items-none">Copied from the document as printed. Docsift does not check these.</p>'
         '<div class="ds-sheet" role="region" aria-label="Other details" tabindex="0">'
         '<table class="ds-fields ds-details"><thead><tr><th>Detail</th><th>Value</th>'
         + ("<th>Page</th>" if several else "") + f"</tr></thead><tbody>{body}</tbody></table></div>"

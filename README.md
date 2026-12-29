@@ -192,11 +192,11 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - Latency: text-path p95 was 16.1 s in run 2, above the 15 s target, when about 17% of text documents had a Sonnet escalation. Replayed with the current rule it is 8.3 s, with 1 escalation in 30 documents; Sonnet 5.6's speed is not measured.
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
 - Maximum 5 pages, 5 MB and 60,000 characters per file.
-- Sorting the pages of a file is tested with scripted model answers only. All 40 documents of the evaluation set have one page, so no figure
+- Sorting the pages of a file is tested with scripted model answers only. Every document of the evaluation set has one page, so no figure
   above says how often a real model groups the pages of a longer file correctly. Two receipts on one page are read as one document.
 - `other_details` is copied, not checked: no confidence, no review. In a text PDF an entry with a number that is not in the text is
   marked "check this"; a scan has no text to compare with. Long legal text is shortened, extra columns of an item table are listed only
-  for tables of up to 10 rows, and at most 40 entries are asked for. Pages of other document types are still skipped.
+  for tables of up to 10 rows, and at most 40 entries are asked for. When something may be missing the page says so. Pages of other document types are still skipped.
 - Photos are turned upright and scaled to 2576 px on the long edge before the model sees them.
 - The Celery worker runs at concurrency 1; a restart can fail or sweep in-flight documents.
 - The synthetic set is generated from templates, so it is cleaner than real-world paperwork. Real accuracy will differ.

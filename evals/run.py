@@ -27,6 +27,7 @@ from app import storage
 from app.config import get_settings
 from app.db import Base
 from app.llm.client import AnthropicClient, LLMClient, LLMError, RecordingClient, ReplayClient
+from app.llm.pricing import cost_usd
 from app.models import Document, Extraction, Usage
 from app.pipeline.run import process_document
 from evals.metrics import details_summary, score_document
@@ -175,13 +176,15 @@ class _Reuse:
     """Answers from the recordings that still match; only a call without one goes to the paid client."""
 
     def __init__(self, recordings_dir: Path, inner: LLMClient):
-        self.replay, self.inner, self.paid = ReplayClient(recordings_dir), inner, 0
+        self.replay, self.inner = ReplayClient(recordings_dir), inner
+        self.reused_usd = Decimal(0)
 
     def complete(self, **kw):
         try:
-            return self.replay.complete(**kw)
+            result = self.replay.complete(**kw)
+            self.reused_usd += cost_usd(kw["model"], result.input_tokens, result.output_tokens)
+            return result
         except LLMError:
-            self.paid += 1
             return self.inner.complete(**kw)
 
 
@@ -245,9 +248,10 @@ def run_eval(
     *, mode: str, recordings_dir: Path = RECORDINGS_DIR, out: Path | None = None, limit: int | None = None,
     types: set[str] | None = None, ids: set[str] | None = None, max_usd: float = DEFAULT_MAX_USD,
     client: LLMClient | None = None, dataset_dir: Path = DATASET_DIR, real_dir: Path | None = REAL_DIR,
-    log: Callable[..., None] = print, resume: bool = False,
+    log: Callable[..., None] = print, resume: bool = False, first: list[str] | None = None,
 ) -> dict:
-    """Run the dataset through the pipeline. With `resume`, a live run reuses recordings that still match. `client` overrides the mode's default client (tests)."""
+    """Run the dataset through the pipeline. With `resume`, a live run reuses recordings that still match;
+    only new calls count towards `max_usd`. `first` names documents to run before the others. `client` overrides the mode's default client (tests)."""
     if mode not in ("live", "replay"):
         raise ValueError(f"unknown mode {mode!r}")
     if limit is not None and limit < 1:
@@ -255,6 +259,8 @@ def run_eval(
     settings = get_settings()
     entries, manifest_hash = load_dataset(dataset_dir, real_dir)
     selected = _select(entries, limit, types, ids)
+    order = {doc_id: n for n, doc_id in enumerate(first or [])}
+    selected.sort(key=lambda e: order.get(e["id"], len(order)))
     if client is None:
         if mode == "live":
             if not settings.anthropic_api_key:
@@ -300,20 +306,25 @@ def run_eval(
     try:
         with _eval_settings(models):
             for n, entry in enumerate(selected):
+                paid = spent - (client.reused_usd if isinstance(client, _Reuse) else 0)
+                next_usd = Decimal(str(EST_USD["vision" if entry.get("scanned") else "text"]))
+                if mode == "live" and n and paid + next_usd > Decimal(str(max_usd)):
+                    aborted, reason = True, f"${paid} paid; the next document could exceed --max-usd ${max_usd}"
+                    not_run = [e["id"] for e in selected[n:]]
+                    log(f"ABORTED: {reason}")
+                    break
                 res = _run_one(engine, entry, tracked, settings.review_threshold)
                 results.append(res)
                 spent += Decimal(res["cost_usd"])
                 log(f"[{n + 1}/{len(selected)}] {res['id']} {res['status']} ${res['cost_usd']}")
-                if mode == "live" and spent > Decimal(str(max_usd)):
-                    aborted, reason = True, f"cumulative cost ${spent} exceeded --max-usd ${max_usd}"
-                    not_run = [e["id"] for e in selected[n + 1:]]
-                    log(f"ABORTED: {reason}")
-                    break
-        if mode == "live" and not aborted and len(results) == len(entries):
+        if isinstance(client, _Reuse):
+            log(f"paid in this run: ${spent - client.reused_usd}; reused recordings: ${client.reused_usd}")
+        failed_calls = [d["id"] for d in results if d["error"]]
+        if failed_calls and mode == "live":
+            log(f"WARNING: calls failed for {', '.join(failed_calls)}; run again with --resume")
+        if mode == "live" and not aborted and not failed_calls and len(results) == len(entries):
             # only a full run: after a partial one, other recordings may still be from an earlier model
             (Path(recordings_dir) / MODELS_FILE).write_text(json.dumps(models, indent=2) + "\n", encoding="utf-8")
-        if isinstance(client, _Reuse):
-            log(f"{client.paid} calls were paid for in this run; the costs above also count the reused recordings")
     except BaseException as exc:  # incl. Ctrl-C: keep what was done, marked aborted
         aborted, reason = True, f"interrupted by {type(exc).__name__}: {exc}"
         not_run = [e["id"] for e in selected[len(results):]]
@@ -344,6 +355,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="live mode spend cap (default 3.00)")
     ap.add_argument("--resume", action="store_true",
                     help="live mode: reuse recordings that still match, pay only for the missing calls")
+    ap.add_argument("--first", help="comma-separated ids to run before the others, for when --max-usd stops the run")
     args = ap.parse_args(argv)
     types = {t.strip() for t in args.types.split(",") if t.strip()} if args.types else None
     ids = {t.strip() for t in args.ids.split(",") if t.strip()} if args.ids else None
@@ -359,7 +371,7 @@ def main(argv: list[str] | None = None) -> int:
     # a narrowed run never overwrites the full-run file unless --out says so explicitly
     out = args.out or RESULTS_DIR / f"{args.mode}{'.partial' if narrowed else ''}.json"
     result = run_eval(mode=args.mode, out=out, limit=args.limit, types=types, ids=ids, max_usd=args.max_usd,
-                      resume=args.resume)
+                      resume=args.resume, first=args.first.split(",") if args.first else None)
     print(f"wrote {out} ({len(result['documents'])} documents, cost ${result['cost_usd_total']})")
     if result["missing_recordings"]:
         print(f"WARNING: {result['missing_recordings']} documents had no recording and are scored as failed", file=sys.stderr)

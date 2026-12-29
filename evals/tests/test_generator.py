@@ -157,7 +157,7 @@ def test_cli_writes_the_documents_with_expected_split(tmp_path):
     assert (out / "keep.txt").read_text() == "not ours"
     manifest = json.loads((out / "manifest.json").read_text())
     manifest, extras = manifest[:40], manifest[40:]
-    assert [(r["id"], r["scanned"]) for r in extras] == [("inv-101", False), ("rcpt-101", True)]
+    assert [(r["id"], r["scanned"]) for r in extras] == [("inv-101", False), ("rcpt-101", True), ("agr-101", False)]
     ids = [r["id"] for r in manifest]
     assert ids == sorted(ids)
     by_type = {t: [r for r in manifest if r["type"] == t] for t in TYPES}
@@ -165,7 +165,7 @@ def test_cli_writes_the_documents_with_expected_split(tmp_path):
     assert ids[0].startswith("agr-") and "inv-001" in ids and "rcpt-001" in ids
     assert [r["scanned"] for r in manifest] == [(i + 1) % 4 == 0 for i in range(40)]
     assert sum(r["scanned"] for r in manifest) == 10
-    assert len(list(out.glob("*.pdf"))) == 42 and len(list(out.glob("*.json"))) == 43
+    assert len(list(out.glob("*.pdf"))) == 43 and len(list(out.glob("*.json"))) == 44
     for r in manifest + extras:
         assert set(r) == {"id", "type", "source", "scanned", "template", "file", "truth"}
         assert r["source"] == "synthetic" and r["file"] == f"{r['id']}.pdf" and r["truth"] == f"{r['id']}.json"

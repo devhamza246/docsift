@@ -175,6 +175,9 @@ def test_details_summary_counts_the_labelled_details_that_were_kept():
 
     truth = {"other_details": [{"label": "Order", "value": "PO-1"}, {"label": "Card", "value": "ending in 0000"}]}
     fields = {"other_details": {"value": [
-        {"label": "Order no.", "value": "po-1", "found": True}, {"label": "Note", "value": "77", "found": False}]}}
-    assert details_summary(truth, fields) == {"count": 2, "not_in_text": 1, "expected": 2, "expected_found": 1}
-    assert details_summary({}, None) == {"count": 0, "not_in_text": 0, "expected": 0, "expected_found": 0}
+        {"label": "Order no.", "value": "po-1", "found": True}, {"label": "Note", "value": "77", "found": False}], "complete": False},
+        "total": {"value": 77}}
+    assert details_summary(truth, fields) == {"count": 2, "not_in_text": 1, "repeated": 1, "said_incomplete": True,
+                                              "expected": 2, "expected_found": 1}
+    assert details_summary({}, None) == {"count": 0, "not_in_text": 0, "repeated": 0, "said_incomplete": False,
+                                         "expected": 0, "expected_found": 0}

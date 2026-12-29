@@ -12,11 +12,12 @@ from evals.generator.truth import random_truth, with_extras
 
 COUNTS = {"invoice": ("inv", 14), "receipt": ("rcpt", 13), "agreement": ("agr", 13)}
 
-# Bills with discounts, fees and details that no field holds. Added after the 40 above, whose files stay as they are.
+# Documents with discounts, fees and details that no field holds. Added after the 40 above, whose files stay as they are.
 EXTRAS = [
     {
         "id": "inv-101", "type": "invoice", "template": TEMPLATES["invoice"][0].name, "scanned": False,
-        "adjustments": [("discount", "Loyalty discount", "125.00"), ("fees", "Shipping and handling", "48.50")],
+        "adjustments": [("discount", "Loyalty discount", "125.00"), ("fees", "Shipping and handling", "48.50"),
+                        ("discount", "Volume rebate", "30.00")],
         "details": [
             ("Purchase order", "PO-77-4410"), ("Your contact", "Odalys Fennimore, extension 214"),
             ("Account reference", "CUST-009182"), ("Delivery note", "DN 5530 of the north warehouse"),
@@ -29,6 +30,13 @@ EXTRAS = [
         "details": [
             ("Cashier", "Tobias W."), ("Register", "POS 04"), ("Member number", "M-0032178"),
             ("Card", "ending in 0000"), ("Returns", "within 14 days"),
+        ],
+    },
+    {
+        "id": "agr-101", "type": "agreement", "template": TEMPLATES["agreement"][0].name, "scanned": False,
+        "adjustments": [],
+        "details": [
+            ("Contract number", "SA-2207-B"), ("Deposit", "refundable, 2,500.00"), ("Notices", "in writing to Gantry Road 12"),
         ],
     },
 ]

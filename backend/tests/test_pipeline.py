@@ -129,19 +129,19 @@ def test_clean_invoice_is_saved(db_session, make_doc):
 
 def test_other_details_are_stored_and_need_no_review(db_session, make_doc):
     doc = make_doc(_invoice_pdf())
-    details = [{"label": "Order", "value": "Invoice INV-1001", "page": 1}, {"label": "Ref", "value": "ZZ-404", "page": 1}, "junk"]
-    doc = _run(db_session, doc, FakeClient([CLASSIFY_INVOICE, _invoice_fields(other_details=details)]))
+    details = [{"label": "Order", "value": "Invoice INV-1001", "page": 1}, {"label": "Ref", "value": "ZZ-404", "page": 1}]
+    doc = _run(db_session, doc, FakeClient([CLASSIFY_INVOICE, _invoice_fields(other_details=details, details_left_out=False)]))
     assert doc.status == "saved" and _reviews(db_session, doc) == []
     [ext] = _extractions(db_session, doc)
     assert ext.fields["other_details"] == {"value": [
         {"label": "Order", "value": "Invoice INV-1001", "page": 1, "found": True},
         {"label": "Ref", "value": "ZZ-404", "page": 1, "found": False},
-    ]}
+    ], "complete": True}
 
 
 def test_a_reply_without_other_details_is_still_good(db_session, make_doc):
     doc = _run(db_session, make_doc(_invoice_pdf()), FakeClient([CLASSIFY_INVOICE, _invoice_fields()]))
-    assert doc.status == "saved" and _extractions(db_session, doc)[0].fields["other_details"] == {"value": []}
+    assert doc.status == "saved" and _extractions(db_session, doc)[0].fields["other_details"] == {"value": [], "complete": False}
 
 
 def test_the_second_model_replaces_the_other_details(db_session, make_doc):
@@ -678,6 +678,15 @@ def test_truncated_extraction_fails_the_document_but_counts_its_cost(db_session,
     assert doc.status == "failed" and doc.status_reason == "The model could not process this document."
     assert _extractions(db_session, doc) == []
     assert [u.stage for u in _usage(db_session, doc)] == ["classify", "extract"]
+
+
+def test_a_reply_cut_in_the_details_keeps_the_fields_and_says_so(db_session, make_doc):
+    cut = _invoice_fields(discount=_f(None, None, 0), fees=_f(None, None, 0),
+                          other_details=[{"label": "Ref", "value": "INV-1001", "page": 1}], details_left_out=False)
+    doc = _run(db_session, make_doc(_invoice_pdf()), FakeClient([CLASSIFY_INVOICE, _truncated(cut)]))
+    [ext] = _extractions(db_session, doc)
+    assert doc.status == "saved" and ext.fields["total"]["value"] is not None
+    assert len(ext.fields["other_details"]["value"]) == 1 and ext.fields["other_details"]["complete"] is False
 
 
 def test_truncated_escalation_keeps_first_pass_for_review(db_session, make_doc):

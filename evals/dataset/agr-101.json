@@ -1,0 +1,27 @@
+{
+  "parties": [
+    "Hollowpine Provisions",
+    "Ptarmigan Outfitters Inc."
+  ],
+  "effective_date": "2026-02-27",
+  "term": "24 months",
+  "auto_renew": true,
+  "payment_terms": "Net 45",
+  "termination_notice": "90 days",
+  "governing_law": "the Republic of Ireland",
+  "total_fees": "766341.30",
+  "other_details": [
+    {
+      "label": "Contract number",
+      "value": "SA-2207-B"
+    },
+    {
+      "label": "Deposit",
+      "value": "refundable, 2,500.00"
+    },
+    {
+      "label": "Notices",
+      "value": "in writing to Gantry Road 12"
+    }
+  ]
+}

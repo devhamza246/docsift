@@ -3,9 +3,8 @@
 import re
 from typing import Any
 
-from app.pipeline.confidence import _digit_tokens_in_source, _norm
-
-MAX_ENTRIES = 100  # the prompt asks for 40; this only bounds what is stored
+ASKED_ENTRIES = 40  # the limit in the prompt: a list this long may have been cut
+MAX_ENTRIES = 100  # only bounds what is stored
 MAX_LABEL = 120
 MAX_VALUE = 500
 # Postgres JSONB cannot hold NUL or lone surrogates; other control characters are never part of a detail
@@ -18,27 +17,39 @@ def _clean(text: Any, limit: int) -> str:
     return re.sub(r"\s+", " ", _CONTROL.sub(" ", str(text))).strip()[:limit]
 
 
-def parse_details(raw: Any, pages: list[int], source_text: str | None) -> list[dict]:
-    """Entries as {label, value, page, found}.
+def _numbers_in(value: str, source: set[str]) -> bool:
+    """Every longer number of the value is in the text. Short ones prove little: "Row 1" need not be printed."""
+    return all(run in source for run in re.findall(r"\d+", value) if len(run) >= 3)
+
+
+def parse_details(raw: Any, left_out: Any, pages: list[int], source_text: str | None) -> dict:
+    """{"value": entries as {label, value, page, found}, "complete": bool}.
+
+    `complete` is False when something may be missing: the model says so or does not say, the list reached the
+    limit it was given, or an entry was cut or dropped here. The page then tells the reader.
 
     `pages` are the pages of this document. `found` is False when a number of the value is not in the text of
     the document, and None when there is no text to compare with (`source_text` is None: a scan).
     """
-    source = _norm(source_text) if source_text is not None else None
+    source = set(re.findall(r"\d+", source_text)) if source_text is not None else None
+    complete = left_out is False and isinstance(raw, list) and len(raw) < ASKED_ENTRIES
     out: list[dict] = []
     seen = set()
     for item in raw if isinstance(raw, list) else []:
         if not isinstance(item, dict):
+            complete = False
             continue
         label, value = _clean(item.get("label"), MAX_LABEL), _clean(item.get("value"), MAX_VALUE)
         page = item.get("page")
         if isinstance(page, bool) or page not in pages:
             page = pages[0] if len(pages) == 1 else None
+        if not value or len(str(item["value"]).strip()) > MAX_VALUE or len(str(item.get("label")).strip()) > MAX_LABEL:
+            complete = False
         if not value or (label, value, page) in seen:
             continue
         seen.add((label, value, page))
-        found = None if source is None else _digit_tokens_in_source(_norm(value), source)
+        found = None if source is None else _numbers_in(value, source)
         out.append({"label": label, "value": value, "page": page, "found": found})
         if len(out) == MAX_ENTRIES:
             break
-    return out
+    return {"value": out, "complete": complete}

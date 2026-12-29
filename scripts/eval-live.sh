@@ -4,7 +4,7 @@
 # Only ANTHROPIC_API_KEY is read from ENV_FILE; it is never printed. Recordings that still match are reused (--resume),
 # so a stopped run is not paid for twice. The database and the storage are new and are removed at the end.
 set -euo pipefail
-env_file=$1 image=$2 max_usd=$3
+env_file=$(realpath "$1") image=$2 max_usd=$3
 shift 3
 cd "$(dirname "$0")/.."
 key=$(sed -n 's/^ANTHROPIC_API_KEY=//p' "$env_file" | tail -n 1 | tr -d "\"'\r")
@@ -12,7 +12,7 @@ key=$(sed -n 's/^ANTHROPIC_API_KEY=//p' "$env_file" | tail -n 1 | tr -d "\"'\r")
 minio=$(sed -n 's/^ *image: \(bitnamilegacy\/minio@sha256:[0-9a-f]*\).*/\1/p' docker-compose.yml)
 net="docsift-eval-$$"
 cleanup() {
-  docker rm -f "$net-pg" "$net-s3" >/dev/null 2>&1 || true
+  docker rm -fv "$net-pg" "$net-s3" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT

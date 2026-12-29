@@ -4,7 +4,7 @@ import re
 from typing import Any
 
 from app.pipeline.validators import ISO_4217, parse_amount, parse_date
-from app.schemas.registry import LINE_KINDS, REQUIRED
+from app.schemas.registry import LINE_KINDS, REQUIRED, positive
 
 
 MAX_STR = 500
@@ -130,4 +130,5 @@ def coerce(doc_type: str, field: str, kind: str, v: Any) -> Any:
         if field in REQUIRED.get(doc_type, ()):
             raise Invalid("This field is required.")
         return None
-    return coerce_scalar(kind, v)
+    value = coerce_scalar(kind, v)
+    return positive(value) if field == "discount" else value

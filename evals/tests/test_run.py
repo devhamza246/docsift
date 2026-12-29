@@ -302,6 +302,18 @@ def test_resume_pays_only_for_calls_without_a_recording(recorded, tmp_path):
     assert len(list(rec.glob("*.json"))) == len(list(recorded["dir"].glob("*.json")))
 
 
+def test_resume_counts_only_new_calls_towards_the_cap_and_first_goes_first(recorded, tmp_path):
+    rec = tmp_path / "rec"
+    shutil.copytree(recorded["dir"], rec)
+    last = max(recorded["ids"])
+    data = run.run_eval(
+        mode="live", recordings_dir=rec, out=tmp_path / "r.json", ids=recorded["ids"], resume=True, max_usd=0.0052,
+        first=[last], client=run._Reuse(rec, RecordingClient(OracleClient([]), rec)), log=lambda *_: None,
+    )
+    assert Decimal(data["cost_usd_total"]) > Decimal("0.0002") and data["aborted"] is False  # reused cost would stop it
+    assert data["documents"][0]["id"] == last and len(data["documents"]) == len(recorded["ids"])
+
+
 def test_max_usd_aborts_the_run(recorded, tmp_path):
     docs = [
         (e["type"], json.loads((DATASET / e["truth"]).read_text()), (DATASET / e["file"]).read_bytes()) for e in _text_docs()

@@ -212,10 +212,14 @@ def details_summary(truth: dict, extraction_fields: dict | None) -> dict:
     """
     field = (extraction_fields or {}).get("other_details")
     kept = field.get("value") or [] if isinstance(field, dict) else []
+    scalars = {norm_text(f["value"]) for n, f in (extraction_fields or {}).items()
+               if isinstance(f, dict) and isinstance(f.get("value"), (str, int, float)) and not isinstance(f.get("value"), bool)}
     values = [norm_text(f"{d.get('label')} {d.get('value')}") for d in kept]
     expected = [norm_text(d["value"]) for d in truth.get("other_details") or []]
     return {
         "count": len(kept), "not_in_text": sum(d.get("found") is False for d in kept),
+        "repeated": sum(norm_text(d.get("value")) in scalars for d in kept),  # already held by a fixed field
+        "said_incomplete": isinstance(field, dict) and field.get("complete") is False,
         "expected": len(expected), "expected_found": sum(any(e in v for v in values) for e in expected),
     }
 

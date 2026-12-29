@@ -114,6 +114,8 @@ def render(results: dict, title: str = "Docsift eval report") -> str:
                 _table(["", "Synthetic", "Real"], [
                     ["Entries kept", *(str(total(s, "count")) if extra[s] else "n/a" for s in SOURCES)],
                     ["Entries with a number that is not in the text", *(str(total(s, "not_in_text")) if extra[s] else "n/a" for s in SOURCES)],
+                    ["Entries that repeat a field", *(str(total(s, "repeated")) if extra[s] else "n/a" for s in SOURCES)],
+                    ["Documents that say something is missing", *(str(total(s, "said_incomplete")) if extra[s] else "n/a" for s in SOURCES)],
                     ["Labelled details found", *(
                         f"{total(s, 'expected_found')}/{total(s, 'expected')}" if extra[s] and total(s, "expected") else "n/a" for s in SOURCES)],
                 ]), ""]

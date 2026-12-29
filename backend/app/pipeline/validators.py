@@ -201,13 +201,16 @@ def run_validators(doc_type: str, fields: dict[str, ExtractedField]) -> list[Iss
     li = fields.get("line_items")
     line_issues: list[Issue] = []
     lines = _line_sum(li, line_issues) if sub is not None else None
-    lines_agree = lines is not None and _lines_agree(doc_type, lines, sub, tax, total, discount)
+    lines_agree = lines is not None and _lines_agree(doc_type, lines, sub, tax, total, discount, fees)
 
     adjusted = [n for n in ("discount", "fees") if amounts.get(n)]
     if sub is not None and total is not None and (tax is not None or adjusted):
         net = sub + (tax or 0)
-        # The printed subtotal may already include the discount or the fees, so each may also be left out.
-        if not any(abs(net - d + f - total) <= TOLERANCE for d in (discount, Decimal(0)) for f in (fees, Decimal(0))):
+        # The printed subtotal may already include the discount or the fees, so each may also be left out,
+        # unless the lines add up to the subtotal: then it includes neither.
+        plain = lines is not None and _lines_agree(doc_type, lines, sub, tax, total, Decimal(0), Decimal(0))
+        discounts, extras = ([discount], [fees]) if plain else ([discount, Decimal(0)], [fees, Decimal(0)])
+        if not any(abs(net - d + f - total) <= TOLERANCE for d in discounts for f in extras):
             names = ["subtotal", *(["tax"] if tax is not None else []), *adjusted, "total"]
             printed = " + ".join(f"{n} {amounts[n]}" for n in names if n not in ("discount", "total"))
             less = f" - discount {discount}" if discount else ""
@@ -243,14 +246,16 @@ def _line_sum(li, issues: list[Issue]) -> Decimal | None:
 
 
 def _lines_agree(
-    doc_type: str, lines: Decimal, sub: Decimal, tax: Decimal | None, total: Decimal | None, discount: Decimal
+    doc_type: str, lines: Decimal, sub: Decimal, tax: Decimal | None, total: Decimal | None, discount: Decimal,
+    fees: Decimal,
 ) -> bool:
-    """Line prices may be before tax (sum = subtotal) or include it, and before a discount the subtotal already has.
+    """Line prices may be before tax (sum = subtotal) or include it, and the subtotal may already have the discount or fees.
 
     A till often rounds the whole bill, so a receipt whose totals are all whole numbers may differ a little.
     """
-    targets = [sub + t + d for t in (tax or Decimal(0), Decimal(0)) for d in (discount, Decimal(0))]
-    whole = all(v == v.to_integral_value() for v in (sub, tax, total, discount) if v is not None)
+    targets = [sub + t + d - f for t in (tax or Decimal(0), Decimal(0)) for d in (discount, Decimal(0))
+               for f in (fees, Decimal(0))]
+    whole = all(v == v.to_integral_value() for v in (sub, tax, total, discount, fees) if v is not None)
     tolerance = ROUNDING if doc_type == "receipt" and whole else TOLERANCE
     return any(abs(lines - target) <= tolerance for target in targets)
 

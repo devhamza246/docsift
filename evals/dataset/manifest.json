@@ -376,5 +376,14 @@
     "template": "rcpt-thermal-mono",
     "file": "rcpt-101.pdf",
     "truth": "rcpt-101.json"
+  },
+  {
+    "id": "agr-101",
+    "type": "agreement",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "agr-formal-times",
+    "file": "agr-101.pdf",
+    "truth": "agr-101.json"
   }
 ]

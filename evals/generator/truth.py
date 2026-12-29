@@ -148,13 +148,15 @@ def _agreement(rng: random.Random, currency: str) -> dict:
 def with_extras(truth: dict, adjustments: list[tuple[str, str, str]], details: list[tuple[str, str]]) -> dict:
     """The truth of a bill that also prints adjustments (field, label, amount) and details that no field holds."""
     out = dict(truth)
+    out["other_details"] = [{"label": label, "value": value} for label, value in details]
+    if "subtotal" not in truth:
+        return out
     for name in ("discount", "fees"):
         amounts = [Decimal(a) for field, _, a in adjustments if field == name]
         out[name] = money_str(sum(amounts, Decimal(0))) if amounts else None
     out["total"] = money_str(
         Decimal(out["subtotal"]) + Decimal(out["tax"]) + Decimal(out["fees"] or 0) - Decimal(out["discount"] or 0)
     )
-    out["other_details"] = [{"label": label, "value": value} for label, value in details]
     return out
 
 
