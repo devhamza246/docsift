@@ -46,7 +46,7 @@ redis 192 m, minio 512 m.
 
 ## 2. Configure `.env`
 
-README, steps 2 and 3, creates `.env`, `deploy.env` and `docker-compose.override.yml` and lists every setting.
+The README's quick steps 4 and 5 create `.env`, `deploy.env` and `docker-compose.override.yml`; its settings tables list every setting.
 
 `deploy.sh` refuses to run without `.env`: the compose fallbacks for `POSTGRES_PASSWORD` and the S3 credentials
 (`docsift`, `docsift-secret`) exist only for local throwaway checks and must never be used on the public instance.
@@ -179,7 +179,7 @@ worker cannot hold them up. Keep one `maintenance` replica; a second would run t
 
 ## 7. Teardown
 
-To go back to an earlier version, see [Rollback](../README.md#8-rollback-) in the README.
+To go back to an earlier version, see [Rollback](../README.md#rollback-) in the README.
 
 ```bash
 # Take the demo offline but keep data:
