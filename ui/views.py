@@ -103,6 +103,39 @@ def line_item_rows(fields: dict) -> list[dict]:
     return [{col: fmt_value(plain(cell)) for col, cell in row.items()} for row in line_items_of(fields)]
 
 
+# The database does not keep the order of a row's columns, so it is fixed here: what it is comes first.
+_ITEM_COLUMNS = (("description", "Item"), ("quantity", "Quantity"), ("unit_price", "Unit price"), ("amount", "Amount"))
+
+
+def items_html(kind: str | None, fields: dict) -> str:
+    """What a bill is for, as one escaped table. Only bills have items; one without any says so."""
+    if kind not in ("invoice", "receipt"):
+        return ""
+    title = '<h4 class="ds-items-title">What the payment is for</h4>'
+    rows = [r for r in line_item_rows(fields) if any(r.get(key) for key, _ in _ITEM_COLUMNS)]
+    if not rows:
+        return title + '<p class="ds-items-none">Docsift did not find what the payment is for.</p>'
+    columns = [(k, label) for k, label in _ITEM_COLUMNS if k == "description" or any(r.get(k) for r in rows)]
+    field = fields.get("line_items")
+    review = isinstance(field, dict) and field.get("review")
+    head = "".join(f"<th>{label}</th>" for _, label in columns)
+    body = "".join(
+        f'<tr style="--i:{min(n, STAGGER_MAX)}">'
+        + "".join(
+            f'<th scope="row" data-label="{label}">{html.escape(r.get(k) or "not found")}</th>' if k == "description"
+            else f'<td data-label="{label}" class="ds-val">{html.escape(r.get(k) or "")}</td>'
+            for k, label in columns
+        )
+        + "</tr>"
+        for n, r in enumerate(rows)
+    )
+    return (
+        title + ('<p class="ds-flag">needs review</p>' if review else "")
+        + '<div class="ds-sheet" role="region" aria-label="What the payment is for" tabindex="0">'
+        f'<table class="ds-fields ds-items"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+    )
+
+
 TYPE_LABEL = {"invoice": "Invoice", "receipt": "Receipt", "agreement": "Service agreement"}
 _TYPE_ARTICLE = {"invoice": "an invoice", "receipt": "a receipt", "agreement": "a service agreement"}
 

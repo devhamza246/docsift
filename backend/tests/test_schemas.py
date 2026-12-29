@@ -88,3 +88,11 @@ def test_extract_prompt_demands_canonical_short_form_and_nested_shape():
     assert "canonical short form as described for the field" in EXTRACT_SYSTEM
     assert "put the full surrounding wording in evidence, not in value" in EXTRACT_SYSTEM
     assert "never flatten into separate keys" in EXTRACT_SYSTEM
+
+
+def test_empty_cells_do_not_lower_the_confidence_of_the_items():
+    empty = {"value": None, "confidence": 0, "evidence": None}
+    row = {"description": {"value": "Widget", "confidence": 0.9, "evidence": "Widget 5"}, "quantity": empty,
+           "unit_price": empty, "amount": {"value": 5, "confidence": 0.8, "evidence": "Widget 5"}}
+    assert parse_fields("invoice", {"line_items": [row]})["line_items"].confidence == 0.8
+    assert parse_fields("invoice", {"line_items": [dict.fromkeys(row, empty)]})["line_items"].confidence == 0
