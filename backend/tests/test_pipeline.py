@@ -697,7 +697,8 @@ def test_a_cut_reply_with_a_field_after_the_details_is_refused(db_session, make_
     assert doc.status == "failed"
 
 
-def test_a_picture_on_a_text_page_may_hold_more_details(db_session, make_doc):
+@pytest.mark.parametrize("picture", [True, False])
+def test_a_picture_on_a_text_page_may_hold_more_details(db_session, make_doc, picture):
     import pymupdf
 
     with pymupdf.open(stream=_invoice_pdf(), filetype="pdf") as pdf:
@@ -705,9 +706,8 @@ def test_a_picture_on_a_text_page_may_hold_more_details(db_session, make_doc):
         pdf[0].insert_image(pymupdf.Rect(100, 400, 500, 600), pixmap=pix)
         data = pdf.tobytes()
     answer = _invoice_fields(other_details=[], details_left_out=False)
-    for source, complete in ((data, False), (_invoice_pdf(), True)):
-        doc = _run(db_session, make_doc(source), FakeClient([CLASSIFY_INVOICE, answer]))
-        assert _extractions(db_session, doc)[0].fields["other_details"]["complete"] is complete
+    doc = _run(db_session, make_doc(data if picture else _invoice_pdf()), FakeClient([CLASSIFY_INVOICE, answer]))
+    assert _extractions(db_session, doc)[0].fields["other_details"]["complete"] is not picture
 
 
 def test_truncated_escalation_keeps_first_pass_for_review(db_session, make_doc):
