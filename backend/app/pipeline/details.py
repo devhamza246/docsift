@@ -23,7 +23,7 @@ def _numbers_in(value: str, source: set[str]) -> bool:
 
 
 # "1,250.00", "1.250,00", "1'250" and "1,25,000" are 1250 or 125000 in a parsed amount
-_GROUPING = re.compile(r"(?<=\d)(?:,(?=\d)|[.'\u2019](?=\d{3}(?!\d)))")
+_GROUPING = re.compile(r"(?<=\d)(?:,(?=\d{3}(?!\d)|\d\d,\d)|[.'\u2019](?=\d{3}(?!\d)))")
 
 
 def _long_numbers(text: str) -> set[str]:
