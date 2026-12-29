@@ -388,3 +388,47 @@ def test_recording_key_changes_with_the_tool_schema():
 
     assert key(ToolSpec("a", {"x": 1})) == key(ToolSpec("a", {"x": 1}))
     assert len({key(ToolSpec("a", {"x": 1})), key(ToolSpec("a", {"x": 2})), key(ToolSpec("b", {"x": 1}))}) == 3
+
+
+# --- What the home server is told (app/service_status.py) ---------------------------------------------
+
+
+def _alert(state):
+    return f'HOMELAB_ALERT {{"service": "claude", "state": "{state}"}}\n'
+
+
+@pytest.mark.parametrize("code,message,state", [
+    (401, "invalid x-api-key", "key"),
+    (400, "Your credit balance is too low to access the Anthropic API.", "credit"),
+    (404, "model: claude-haiku-5-5", "model"),
+])
+def test_a_refused_account_is_reported_without_the_message(capfd, code, message, state):
+    client = AnthropicClient(api_key="x", client=_seq(_status_error_msg(code, message)))
+    with pytest.raises(LLMError):
+        _call(client)
+    assert capfd.readouterr().err == _alert(state)
+
+
+@pytest.mark.parametrize("outcome", [
+    _status_error_msg(429, "rate limit"),
+    _status_error_msg(529, "Overloaded"),
+    anthropic.APITimeoutError(request=httpx2.Request("POST", "http://x")),
+])
+def test_problems_that_pass_by_themselves_are_not_reported(capfd, outcome):
+    client = AnthropicClient(api_key="x", client=_seq(outcome))
+    with pytest.raises(LLMError):
+        _call(client)
+    assert capfd.readouterr().err == ""
+
+
+def test_any_answer_is_reported_as_ok_even_a_refusal(capfd):
+    client = AnthropicClient(api_key="x", client=_seq(_response([], stop_reason="refusal")))
+    with pytest.raises(LLMRefusal):
+        _call(client)
+    assert capfd.readouterr().err == _alert("ok")
+
+
+def test_a_tool_choice_retry_reports_only_the_final_answer(capfd):
+    client = AnthropicClient(api_key="x", client=_seq(_status_error_msg(400, TC_MSG), _response([_tool_block()])))
+    _call(client)
+    assert capfd.readouterr().err == _alert("ok")

@@ -337,7 +337,7 @@ starts again at zero.
 | The site answers `502` | The UI is down, or `docker-compose.override.yml` is missing (quick step 5) |
 | The site answers `530` | The Cloudflare tunnel is down (homelab step 8) |
 | The site is not found | The tunnel needs the route `docsift.hamzacodes.dev` to `http://my_portfolio_nginx:80` (homelab step 8). nginx's file for the site is already in the homelab repository |
-| Every document fails | Usually the Anthropic key. Look at `docker compose -p docsift-demo logs --tail 50 worker` |
+| Every document fails | Usually the Anthropic key. Look at `docker compose -p docsift-demo logs --tail 50 worker`. A refused key or used-up credit also writes a `HOMELAB_ALERT` line there, which the home server turns into a Slack message |
 
 More checks on the server ✅
 
