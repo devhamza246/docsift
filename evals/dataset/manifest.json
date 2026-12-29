@@ -358,5 +358,23 @@
     "template": "rcpt-ca-band",
     "file": "rcpt-013.pdf",
     "truth": "rcpt-013.json"
+  },
+  {
+    "id": "inv-101",
+    "type": "invoice",
+    "source": "synthetic",
+    "scanned": false,
+    "template": "inv-classic-us",
+    "file": "inv-101.pdf",
+    "truth": "inv-101.json"
+  },
+  {
+    "id": "rcpt-101",
+    "type": "receipt",
+    "source": "synthetic",
+    "scanned": true,
+    "template": "rcpt-thermal-mono",
+    "file": "rcpt-101.pdf",
+    "truth": "rcpt-101.json"
   }
 ]

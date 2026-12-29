@@ -20,7 +20,8 @@ The runner uses its own database, `docsift_eval` (created, migrated and truncate
 database. It overrides the daily spend cap for its own process only, uploads each PDF under `evals/<random>/` in
 object storage and deletes that prefix afterwards. Recordings are keyed by model, stage, prompt and content, so
 replay only works while prompts, models and documents are unchanged; otherwise the document is reported as failed
-with `no recording for key ...` (counted, listed, never a crash). Re-run `make eval-live` after changing prompts.
+with `no recording for key ...` (counted, listed, never a crash). Re-run `make eval-live` after changing prompts; `--resume` reuses
+every recording that still matches and pays only for the missing calls.
 
 ## Dataset and truth format
 

@@ -23,6 +23,20 @@ class InvoiceData(BaseModel):
     currency: str | None = None
     line_items: list[LineItem] | None = None
     subtotal: Decimal | None = None
+    discount: Decimal | None = Field(
+        None,
+        description=(
+            "Total taken off the bill (discounts, coupons, reductions), as a positive number. "
+            "If there are several, their sum, with each one quoted in evidence."
+        ),
+    )
+    fees: Decimal | None = Field(
+        None,
+        description=(
+            "Total of extra charges that are neither tax nor line items (shipping, delivery, service fee). "
+            "If there are several, their sum, with each one quoted in evidence."
+        ),
+    )
     tax: Decimal | None = None
     total: Decimal | None = None
 
@@ -33,6 +47,20 @@ class ReceiptData(BaseModel):
     currency: str | None = None
     line_items: list[LineItem] | None = None
     subtotal: Decimal | None = None
+    discount: Decimal | None = Field(
+        None,
+        description=(
+            "Total taken off the bill (discounts, coupons, reductions), as a positive number. "
+            "If there are several, their sum, with each one quoted in evidence."
+        ),
+    )
+    fees: Decimal | None = Field(
+        None,
+        description=(
+            "Total of extra charges that are neither tax nor line items (shipping, delivery, service fee). "
+            "If there are several, their sum, with each one quoted in evidence."
+        ),
+    )
     tax: Decimal | None = None
     total: Decimal | None = None
     payment_method: str | None = None

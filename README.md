@@ -21,8 +21,8 @@ real documents.** See [Results](#results) for both runs and the caveats. The liv
 | Upload | PDF up to 5 MB and 5 pages through the API or the Streamlit UI. The file goes to MinIO, a job row to Postgres, a task to Celery. |
 | Sort the pages | One Haiku call looks at every page (the start of its text, or an 80 dpi image of a scan) and says what each page is: `invoice`, `receipt`, `agreement`, `other` or blank, and whether it continues an earlier page. A file can hold several documents. Pages that are not supported are skipped and the result says which and why; a file with no supported page ends as `unsupported`. |
 | Read | PyMuPDF text for text pages. Scanned pages are rendered as images; a document with any scanned page goes straight to Sonnet vision. Each document in a file is read from its own pages, and one that cannot be read does not lose the others. |
-| Extract | One tool call per type (forced tool choice where the model supports it, automatic elsewhere) fills a Pydantic schema: each field has a value, a model confidence and a verbatim quote from the document. |
-| Validate | Deterministic checks: totals against line items, date order and ambiguity, currency, required fields. |
+| Extract | One tool call per type (forced tool choice where the model supports it, automatic elsewhere) fills a Pydantic schema: each field has a value, a model confidence and a verbatim quote from the document. Everything else that is printed (order numbers, contacts, notes) goes into an open list, `other_details`, as label, value and page. |
+| Validate | Deterministic checks: totals against line items, discounts and fees, date order and ambiguity, currency, required fields. |
 | Score | Per-field confidence from the model score, evidence grounding, a value-in-quote check and the validators (see Design decisions). |
 | Route | Fields under the review threshold (0.8 by default) open review items. A required-field problem or a blocking validator issue makes the whole document `needs_review`; otherwise it is `saved`. |
 | Correct | A reviewer edits a field and clicks Save in the Review queue tab. The correction is stored. |
@@ -119,6 +119,8 @@ make eval-report    # prints the tables
 
 # Spends real money and refreshes the recordings. Needs ANTHROPIC_API_KEY. Cap with --max-usd (default 3.00):
 make eval-live
+# the same in throwaway containers, with a spend limit; reuses recordings that still match
+scripts/eval-live.sh ENV_FILE IMAGE MAX_USD
 cd backend && PYTHONPATH=.. .venv/bin/python -m evals.run --mode live --max-usd 1.50
 ```
 
@@ -192,6 +194,9 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - Maximum 5 pages, 5 MB and 60,000 characters per file.
 - Sorting the pages of a file is tested with scripted model answers only. All 40 documents of the evaluation set have one page, so no figure
   above says how often a real model groups the pages of a longer file correctly. Two receipts on one page are read as one document.
+- `other_details` is copied, not checked: no confidence, no review. In a text PDF an entry with a number that is not in the text is
+  marked "check this"; a scan has no text to compare with. Long legal text is shortened, extra columns of an item table are listed only
+  for tables of up to 10 rows, and at most 40 entries are asked for. Pages of other document types are still skipped.
 - Photos are turned upright and scaled to 2576 px on the long edge before the model sees them.
 - The Celery worker runs at concurrency 1; a restart can fail or sweep in-flight documents.
 - The synthetic set is generated from templates, so it is cleaner than real-world paperwork. Real accuracy will differ.

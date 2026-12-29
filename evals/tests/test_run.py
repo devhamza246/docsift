@@ -281,6 +281,27 @@ def test_live_mode_without_key_exits_2(monkeypatch, capsys, tmp_path):
     assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
 
 
+def test_resume_pays_only_for_calls_without_a_recording(recorded, tmp_path):
+    rec = tmp_path / "rec"
+    shutil.copytree(recorded["dir"], rec)
+    next(rec.glob("*.json")).unlink()  # one of the calls was never recorded
+    docs = [(e["type"], json.loads((DATASET / e["truth"]).read_text()), (DATASET / e["file"]).read_bytes()) for e in _text_docs()]
+
+    class Counting(OracleClient):
+        calls = 0
+
+        def complete(self, **kw):
+            Counting.calls += 1
+            return super().complete(**kw)
+
+    data = run.run_eval(
+        mode="live", recordings_dir=rec, out=tmp_path / "r.json", ids=recorded["ids"], resume=True,
+        client=run._Reuse(rec, RecordingClient(Counting(docs), rec)), log=lambda *_: None,
+    )
+    assert Counting.calls == 1 and [d["fields"] for d in data["documents"]] == [d["fields"] for d in recorded["live"]["documents"]]
+    assert len(list(rec.glob("*.json"))) == len(list(recorded["dir"].glob("*.json")))
+
+
 def test_max_usd_aborts_the_run(recorded, tmp_path):
     docs = [
         (e["type"], json.loads((DATASET / e["truth"]).read_text()), (DATASET / e["file"]).read_bytes()) for e in _text_docs()
@@ -396,11 +417,11 @@ def test_end_to_end_with_wrong_answers_and_a_missing_recording(tmp_path):
     wrong = {(d["id"], f["name"]) for d in data["documents"] for f in d["fields"] if not f["correct"]}
     assert wrong == {("inv-001", "vendor"), ("rcpt-010", "payment_method")} | {("agr-001", f["name"]) for f in by["agr-001"]["fields"]}
     s = summarize(FieldScore.from_dict(f) for d in data["documents"] for f in d["fields"])
-    assert (s["total"], s["correct"]) == (32, 22)
+    assert (s["total"], s["correct"]) == (36, 26)
     assert (s["eligible"], s["accepted"], s["accepted_correct"]) == (31, 22, 21)
     assert s["auto_accepted_precision"] == 21 / 22
     assert s["coverage"] == 22 / 31
-    assert s["review_adjusted_correct"] == 23  # the corrupted vendor was routed to review
+    assert s["review_adjusted_correct"] == 27  # the corrupted vendor was routed to review
     vendor = next(f for f in by["inv-001"]["fields"] if f["name"] == "vendor")
     assert vendor["review"] and not vendor["accepted"]
     halluc = next(f for f in by["rcpt-010"]["fields"] if f["name"] == "payment_method")
@@ -443,7 +464,7 @@ def test_real_source_flows_through_run_eval(recorded, tmp_path):
                         ids={"inv-001", "real-001"}, log=lambda *_: None)
     assert {d["id"]: d["source"] for d in data["documents"]} == {"inv-001": "synthetic", "real-001": "real"}
     md = report.render(data)
-    assert "| **Accuracy** | 100.0% (9/9) | 100.0% (9/9) |" in md
+    assert "| **Accuracy** | 100.0% (11/11) | 100.0% (11/11) |" in md
 
 
 def test_limit_spreads_across_types_and_is_validated(tmp_path):

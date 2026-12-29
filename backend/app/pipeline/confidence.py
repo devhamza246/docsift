@@ -290,7 +290,28 @@ def _currency_ok(value: Any, evidence: str) -> bool:
     return any(sym in evidence and code in codes for sym, codes in CURRENCY_SYMBOLS.items())
 
 
+def _sum_ok(value: Any, evidence: str) -> bool:
+    """The value is one amount of the quote, or all of them added up (signs ignored: "Discount -25.00")."""
+    if isinstance(value, bool):
+        return False
+    try:
+        want = abs(Decimal(str(value)))
+    except (InvalidOperation, ValueError, TypeError):
+        return False
+    if not want.is_finite():
+        return False
+    amounts = []
+    for tok in _AMOUNT_TOKEN.findall(evidence):
+        try:
+            amounts.append(abs(parse_amount(tok)))
+        except (ValueError, TypeError, InvalidOperation):
+            continue
+    return any(abs(a - want) <= AMOUNT_TOLERANCE for a in [*amounts, sum(amounts, Decimal(0))]) if amounts else False
+
+
 def _value_in_evidence(kind: str, value: Any, evidence: str) -> bool:
+    if kind == "amount_sum":
+        return _sum_ok(value, evidence)
     if kind == "amount":
         return _amount_ok(value, evidence)
     if kind == "int":

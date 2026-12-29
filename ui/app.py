@@ -79,6 +79,9 @@ def show_result(doc: dict) -> None:
         rows = views.field_rows(ex.get("fields"))
         if rows:
             st.html(views.fields_table_html(rows))
+        other = views.details_html(ex.get("fields"))
+        if other:
+            st.html(other)
         for issue in ex.get("issues") or []:
             st.text(f"Issue: {issue if isinstance(issue, str) else views.fmt_value(issue)}")
     if status in views.TERMINAL:

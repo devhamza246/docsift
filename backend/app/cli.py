@@ -22,6 +22,7 @@ from app import storage
 from app.config import get_settings
 from app.db import session_scope
 from app.models import Correction, Document, Extraction
+from app.schemas.registry import OTHER_DETAILS
 
 log = logging.getLogger(__name__)
 
@@ -133,7 +134,7 @@ def _corrected_docs(session: Session, only: set[uuid.UUID] | None = None) -> lis
     return list(session.scalars(stmt.order_by(Document.created_at, Document.id)).all())
 
 
-def _export_records(session: Session, doc: Document) -> list[str]:
+def _export_records(session: Session, doc: Document, *, details: bool = True) -> list[str]:
     """One JSON line per corrected document in the file: `truth` = only what a human corrected, `unverified` = the rest."""
     corrections = session.scalars(
         select(Correction).where(Correction.document_id == doc.id).order_by(Correction.at, Correction.id)
@@ -153,7 +154,7 @@ def _export_records(session: Session, doc: Document) -> list[str]:
                 truth[c.field] = _plain_value(c.corrected.get("value"))
         unverified = {
             name: _plain_value(cell) for name, cell in ((ex.fields if ex is not None else None) or {}).items()
-            if name not in truth
+            if name not in truth and (details or name != OTHER_DETAILS)
         }
         lines.append(json.dumps({
             "document_id": str(doc.id), "type": (ex.type if ex is not None else None) or doc.type,
@@ -194,7 +195,10 @@ def export_corrections(session: Session, out: Path, *, files_dir: Path | None = 
 
 
 def archive_corrections(session: Session, doc_ids: set[uuid.UUID], path: Path) -> int:
-    """Append export lines of the given documents to `path` (parent dirs created); returns how many."""
+    """Append export lines of the given documents to `path` (parent dirs created); returns how many.
+
+    The archive outlives the deletion of the documents, so it leaves out the other details: they can be personal.
+    """
     docs = _corrected_docs(session, doc_ids)
     if not docs:
         return 0
@@ -205,7 +209,7 @@ def archive_corrections(session: Session, doc_ids: set[uuid.UUID], path: Path) -
         if new:
             fh.write(_header_line() + "\n")
         for doc in docs:
-            fh.writelines(line + "\n" for line in _export_records(session, doc))
+            fh.writelines(line + "\n" for line in _export_records(session, doc, details=False))
     return len(docs)
 
 

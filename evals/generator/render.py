@@ -234,9 +234,10 @@ def _items_table(w: Writer, items: list[dict], rng: random.Random, doc_type: str
     w.y -= 10
 
 
-def _totals(w: Writer, truth: dict) -> None:
+def _totals(w: Writer, truth: dict, adjustments: list[tuple[str, str, str]]) -> None:
     t, lb = w.tpl, w.tpl.labels
-    rows = [(lb["sub"], truth["subtotal"], False), (lb["tax"], truth["tax"], False), (lb["total"], truth["total"], True)]
+    extra = [(label, f"-{amount}" if field == "discount" else amount, False) for field, label, amount in adjustments]
+    rows = [(lb["sub"], truth["subtotal"], False), *extra, (lb["tax"], truth["tax"], False), (lb["total"], truth["total"], True)]
     size = 10 if w.W > 300 else 8.5
     box_w = min(210, w.inner)
     w.need(len(rows) * size * 1.7 + 30)
@@ -258,7 +259,12 @@ def _totals(w: Writer, truth: dict) -> None:
     w.y -= 8
 
 
-def _invoice(w: Writer, truth: dict, rng: random.Random) -> None:
+def _details(w: Writer, truth: dict) -> None:
+    for d in truth.get("other_details") or []:
+        w.line(f"{d['label']}: {d['value']}", w.m, 9)
+
+
+def _invoice(w: Writer, truth: dict, rng: random.Random, adjustments: list[tuple[str, str, str]]) -> None:
     t, lb = w.tpl, w.tpl.labels
     meta = [(lb["num"], truth["invoice_number"]), (lb["issue"], fmt_date(truth["issue_date"], t.datefmt))]
     if truth["due_date"]:
@@ -270,16 +276,18 @@ def _invoice(w: Writer, truth: dict, rng: random.Random) -> None:
         w.line(a, w.m, 9)
     w.y -= 10
     _items_table(w, truth["line_items"], rng, "invoice")
-    _totals(w, truth)
+    _totals(w, truth, adjustments)
+    _details(w, truth)
     w.para("Please quote the invoice number with your payment.", 8, w.ital)
 
 
-def _receipt(w: Writer, truth: dict, rng: random.Random) -> None:
+def _receipt(w: Writer, truth: dict, rng: random.Random, adjustments: list[tuple[str, str, str]]) -> None:
     t, lb = w.tpl, w.tpl.labels
     meta = [(lb["date"], fmt_date(truth["date"], t.datefmt)), ("Time", f"{rng.randint(8, 21):02d}:{rng.randint(0, 59):02d}")]
     _header(w, truth["merchant"], _address(rng), "RECEIPT", meta)
     _items_table(w, truth["line_items"], rng, "receipt")
-    _totals(w, truth)
+    _totals(w, truth, adjustments)
+    _details(w, truth)
     if truth["payment_method"]:
         w.line(f"{lb['pay']}: {truth['payment_method']}", w.m, 9)
     w.line(f"Receipt no. {rng.randint(100000, 999999)}", w.m, 8, w.ital)
@@ -321,7 +329,7 @@ def _clauses(truth: dict, t: Template) -> dict[str, tuple[str, str]]:
     return out
 
 
-def _agreement(w: Writer, truth: dict, rng: random.Random) -> None:
+def _agreement(w: Writer, truth: dict, rng: random.Random, adjustments: list[tuple[str, str, str]]) -> None:
     t = w.tpl
     _header(w, truth["parties"][0], _address(rng), "SERVICES AGREEMENT", [])
     clauses = _clauses(truth, t)
@@ -353,10 +361,14 @@ def _agreement(w: Writer, truth: dict, rng: random.Random) -> None:
         w.y -= 8
 
 
-def render_pdf(doc_type: str, truth: dict, template: str, rng: random.Random) -> bytes:
+def render_pdf(
+    doc_type: str, truth: dict, template: str, rng: random.Random, adjustments: list[tuple[str, str, str]] | None = None
+) -> bytes:
     tpl = get_template(doc_type, template)
     base = PAGES[tpl.page]
     height = base[1] or max(320, 200 + 44 * len(truth.get("line_items") or []))
+    if base[1] == 0:
+        height += 14 * (len(adjustments or []) + len(truth.get("other_details") or []))
     w = Writer(tpl, (base[0], height), margin=42 if tpl.page != "RECEIPT" else 16)
-    {"invoice": _invoice, "receipt": _receipt, "agreement": _agreement}[doc_type](w, truth, rng)
+    {"invoice": _invoice, "receipt": _receipt, "agreement": _agreement}[doc_type](w, truth, rng, adjustments or [])
     return w.finish()

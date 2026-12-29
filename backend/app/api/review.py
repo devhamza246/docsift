@@ -30,6 +30,8 @@ def _text(v: str) -> str:
 
 
 def coerce_scalar(kind: str, v: Any) -> Any:
+    if kind == "amount_sum":
+        kind = "amount"
     if isinstance(v, str) and len(v) > (MAX_AMOUNT_STR if kind == "amount" else MAX_STR):
         raise Invalid("Value is too long.")
     if kind == "amount":

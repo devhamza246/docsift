@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.schemas.types import AgreementData, DocType, InvoiceData, LineItem, ReceiptData
 
-Kind = Literal["str", "amount", "date", "bool", "currency", "int", "list_str", "line_items"]
+Kind = Literal["str", "amount", "date", "bool", "currency", "int", "list_str", "line_items", "amount_sum"]
 
 SCHEMAS: dict[DocType, type[BaseModel]] = {
     "invoice": InvoiceData,
@@ -43,6 +43,8 @@ def _kind(name: str, annotation: Any) -> Kind:
         return "currency"
     if typing.get_origin(base) is list:
         return "line_items" if typing.get_args(base)[0] is LineItem else "list_str"
+    if name in ("discount", "fees"):
+        return "amount_sum"  # may add up several printed amounts
     if base is Decimal:
         return "amount"
     if base is date:
@@ -66,6 +68,7 @@ LINE_KINDS = _LINE_KINDS  # public alias: kind of each line-item column
 _VALUE_SCHEMA: dict[Kind, dict[str, Any]] = {
     "str": {"type": ["string", "null"]},
     "amount": {"type": ["number", "null"], "description": "Plain decimal number, no currency symbol."},
+    "amount_sum": {"type": ["number", "null"]},
     "date": {
         "type": ["string", "null"],
         "description": "ISO date YYYY-MM-DD, normalised by you. Quote the date exactly as printed in evidence.",
@@ -97,10 +100,27 @@ def _row_schema() -> dict[str, Any]:
     return {"type": "object", "properties": props, "required": list(props)}
 
 
+# Everything a document prints that no field above holds. The value is itself the quote, so entries stay short.
+OTHER_DETAILS = "other_details"
+_DETAILS_SCHEMA: dict[str, Any] = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {
+            "label": {"type": "string"},
+            "value": {"type": "string"},
+            "page": {"type": "integer"},
+        },
+        "required": ["label", "value", "page"],
+    },
+}
+
+
 def tool_schema(doc_type: DocType) -> dict[str, Any]:
     props: dict[str, Any] = {}
     for name, kind in FIELD_KINDS[doc_type].items():
         props[name] = {"type": "array", "items": _row_schema()} if kind == "line_items" else _wrapped(kind, SCHEMAS[doc_type].model_fields[name].description)
+    props[OTHER_DETAILS] = _DETAILS_SCHEMA  # last: the fields above matter most if the reply gets long
     return {"type": "object", "properties": props, "required": list(props)}
 
 
@@ -121,4 +141,7 @@ def parse_fields(doc_type: DocType, raw: dict) -> dict[str, ExtractedField]:
             out[name] = ExtractedField(value=rows or None, confidence=conf, evidence=None)
         else:
             out[name] = ExtractedField.model_validate(item)
+            value = out[name].value
+            if name == "discount" and isinstance(value, (int, float)) and value < 0:
+                out[name].value = -value  # printed as "-25.00": the field says how much was taken off
     return out

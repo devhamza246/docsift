@@ -105,6 +105,19 @@ def render(results: dict, title: str = "Docsift eval report") -> str:
     rows.append(["Line-item F1 (mean over documents with line-item truth)", *(pct(sum(f1[s]) / len(f1[s])) if f1[s] else "n/a" for s in SOURCES)])
     out += [_table(["", "Synthetic", "Real"], rows), ""]
 
+    extra = {s: [d["other_details"] for d in src[s] if d.get("other_details")] for s in SOURCES}
+    if any(extra.values()):
+        def total(s, key):
+            return sum(e[key] for e in extra[s])
+
+        out += ["## Other details", "", "The open list for everything that has no field of its own. Not part of the accuracy above.", "",
+                _table(["", "Synthetic", "Real"], [
+                    ["Entries kept", *(str(total(s, "count")) if extra[s] else "n/a" for s in SOURCES)],
+                    ["Entries with a number that is not in the text", *(str(total(s, "not_in_text")) if extra[s] else "n/a" for s in SOURCES)],
+                    ["Labelled details found", *(
+                        f"{total(s, 'expected_found')}/{total(s, 'expected')}" if extra[s] and total(s, "expected") else "n/a" for s in SOURCES)],
+                ]), ""]
+
     out += ["## Accuracy by document type", ""]
     types = sorted({d["type_expected"] for d in docs})
     rows = []

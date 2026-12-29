@@ -127,6 +127,31 @@ def test_clean_invoice_is_saved(db_session, make_doc):
     assert [c["stage"] for c in llm.calls] == ["classify", "extract"]
 
 
+def test_other_details_are_stored_and_need_no_review(db_session, make_doc):
+    doc = make_doc(_invoice_pdf())
+    details = [{"label": "Order", "value": "Invoice INV-1001", "page": 1}, {"label": "Ref", "value": "ZZ-404", "page": 1}, "junk"]
+    doc = _run(db_session, doc, FakeClient([CLASSIFY_INVOICE, _invoice_fields(other_details=details)]))
+    assert doc.status == "saved" and _reviews(db_session, doc) == []
+    [ext] = _extractions(db_session, doc)
+    assert ext.fields["other_details"] == {"value": [
+        {"label": "Order", "value": "Invoice INV-1001", "page": 1, "found": True},
+        {"label": "Ref", "value": "ZZ-404", "page": 1, "found": False},
+    ]}
+
+
+def test_a_reply_without_other_details_is_still_good(db_session, make_doc):
+    doc = _run(db_session, make_doc(_invoice_pdf()), FakeClient([CLASSIFY_INVOICE, _invoice_fields()]))
+    assert doc.status == "saved" and _extractions(db_session, doc)[0].fields["other_details"] == {"value": []}
+
+
+def test_the_second_model_replaces_the_other_details(db_session, make_doc):
+    first = _invoice_fields(total=_f(999.0, "Total 110.00", 0.9), other_details=[{"label": "a", "value": "first", "page": 1}])
+    second = _invoice_fields(other_details=[{"label": "a", "value": "second", "page": 1}])
+    doc = _run(db_session, make_doc(_invoice_pdf()), FakeClient([CLASSIFY_INVOICE, first, second]))
+    [ext] = _extractions(db_session, doc)
+    assert ext.escalated and [e["value"] for e in ext.fields["other_details"]["value"]] == ["second"]
+
+
 def test_extraction_json_round_trips(db_session, make_doc):
     doc = make_doc(_invoice_pdf())
     mismatched = _invoice_fields(tax=_f(15.0, "Tax 10.00"))  # issues + flags to serialise

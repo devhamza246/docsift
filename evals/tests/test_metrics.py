@@ -101,7 +101,7 @@ INVOICE_TRUTH = {
 def test_failed_and_unsupported_docs_score_every_field_wrong():
     for status in ("failed", "unsupported"):
         s = score_document("invoice", INVOICE_TRUTH, None, status, 0.8)
-        assert len(s.fields) == 9  # every schema field except line_items, even null-truth ones
+        assert len(s.fields) == 11  # every schema field except line_items, even null-truth ones
         assert not any(f.correct or f.accepted for f in s.fields)
         assert s.line_item_f1 == 0.0
         assert s.status == status
@@ -123,8 +123,8 @@ def test_score_document_null_null_correct_but_excluded():
     assert by["vendor"].correct and by["vendor"].accepted
     assert s.line_item_f1 == 1.0
     summ = summarize(s.fields)
-    assert summ["total"] == 9 and summ["eligible"] == 7  # customer and due_date are null/null
-    assert summ["correct"] == 8
+    assert summ["total"] == 11 and summ["eligible"] == 7  # customer, due_date, discount and fees are null/null
+    assert summ["correct"] == 10
     assert summ["accepted"] == 6 and summ["accepted_correct"] == 6
     assert summ["coverage"] == 6 / 7
     # no review key: fall back to confidence vs threshold
@@ -168,3 +168,13 @@ def test_article_normalisation_does_not_merge_different_names():
     assert not field_match("str", "Theta Corp", "Corp")
     assert field_match("str", "Bank of the West", "bank of the west")
     assert not field_match("str", "Bank of the West", "Bank of West")
+
+
+def test_details_summary_counts_the_labelled_details_that_were_kept():
+    from evals.metrics import details_summary
+
+    truth = {"other_details": [{"label": "Order", "value": "PO-1"}, {"label": "Card", "value": "ending in 0000"}]}
+    fields = {"other_details": {"value": [
+        {"label": "Order no.", "value": "po-1", "found": True}, {"label": "Note", "value": "77", "found": False}]}}
+    assert details_summary(truth, fields) == {"count": 2, "not_in_text": 1, "expected": 2, "expected_found": 1}
+    assert details_summary({}, None) == {"count": 0, "not_in_text": 0, "expected": 0, "expected_found": 0}

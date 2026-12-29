@@ -29,7 +29,7 @@ from app.db import Base
 from app.llm.client import AnthropicClient, LLMClient, LLMError, RecordingClient, ReplayClient
 from app.models import Document, Extraction, Usage
 from app.pipeline.run import process_document
-from evals.metrics import score_document
+from evals.metrics import details_summary, score_document
 
 EVALS_DIR = Path(__file__).resolve().parent
 BACKEND_DIR = EVALS_DIR.parent / "backend"
@@ -171,6 +171,20 @@ class _Tracking:
             raise
 
 
+class _Reuse:
+    """Answers from the recordings that still match; only a call without one goes to the paid client."""
+
+    def __init__(self, recordings_dir: Path, inner: LLMClient):
+        self.replay, self.inner, self.paid = ReplayClient(recordings_dir), inner, 0
+
+    def complete(self, **kw):
+        try:
+            return self.replay.complete(**kw)
+        except LLMError:
+            self.paid += 1
+            return self.inner.complete(**kw)
+
+
 def _run_one(engine, entry: dict, client: _Tracking, threshold: float) -> dict:
     data = entry["_file"].read_bytes()
     truth = json.loads(entry["_truth"].read_text(encoding="utf-8"))
@@ -216,6 +230,7 @@ def _run_one(engine, entry: dict, client: _Tracking, threshold: float) -> dict:
         "path": "vision" if scanned else "text",
         "fields": [f.to_dict() for f in doc_score.fields],
         "line_item_f1": doc_score.line_item_f1,
+        "other_details": details_summary(truth, fields),
         "cost_usd": format(cost, "f"),
         "latency_ms": int(usage[1]),
         "input_tokens": int(usage[2]),
@@ -230,9 +245,9 @@ def run_eval(
     *, mode: str, recordings_dir: Path = RECORDINGS_DIR, out: Path | None = None, limit: int | None = None,
     types: set[str] | None = None, ids: set[str] | None = None, max_usd: float = DEFAULT_MAX_USD,
     client: LLMClient | None = None, dataset_dir: Path = DATASET_DIR, real_dir: Path | None = REAL_DIR,
-    log: Callable[..., None] = print,
+    log: Callable[..., None] = print, resume: bool = False,
 ) -> dict:
-    """Run the dataset through the pipeline. `client` overrides the mode's default client (tests)."""
+    """Run the dataset through the pipeline. With `resume`, a live run reuses recordings that still match. `client` overrides the mode's default client (tests)."""
     if mode not in ("live", "replay"):
         raise ValueError(f"unknown mode {mode!r}")
     if limit is not None and limit < 1:
@@ -251,6 +266,8 @@ def run_eval(
         est = sum(EST_USD["vision" if e.get("scanned") else "text"] for e in selected)
         log(f"LIVE run: {len(selected)} documents, rough estimate ${est:.2f} (real money); "
             f"spend cap --max-usd ${max_usd:.2f}; recordings refreshed in {recordings_dir}")
+        if resume:
+            client = _Reuse(recordings_dir, client)
     models = _models(mode, recordings_dir, log)
     tracked = _Tracking(client)
     results: list[dict] = []
@@ -295,6 +312,8 @@ def run_eval(
         if mode == "live" and not aborted and len(results) == len(entries):
             # only a full run: after a partial one, other recordings may still be from an earlier model
             (Path(recordings_dir) / MODELS_FILE).write_text(json.dumps(models, indent=2) + "\n", encoding="utf-8")
+        if isinstance(client, _Reuse):
+            log(f"{client.paid} calls were paid for in this run; the costs above also count the reused recordings")
     except BaseException as exc:  # incl. Ctrl-C: keep what was done, marked aborted
         aborted, reason = True, f"interrupted by {type(exc).__name__}: {exc}"
         not_run = [e["id"] for e in selected[len(results):]]
@@ -323,6 +342,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source", choices=["synthetic", "real"], help="run only one source (writes a .partial.json file)")
     ap.add_argument("--out", type=Path, help="default evals/results/<mode>.json")
     ap.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="live mode spend cap (default 3.00)")
+    ap.add_argument("--resume", action="store_true",
+                    help="live mode: reuse recordings that still match, pay only for the missing calls")
     args = ap.parse_args(argv)
     types = {t.strip() for t in args.types.split(",") if t.strip()} if args.types else None
     ids = {t.strip() for t in args.ids.split(",") if t.strip()} if args.ids else None
@@ -337,7 +358,8 @@ def main(argv: list[str] | None = None) -> int:
     narrowed = bool(args.limit or types or ids)
     # a narrowed run never overwrites the full-run file unless --out says so explicitly
     out = args.out or RESULTS_DIR / f"{args.mode}{'.partial' if narrowed else ''}.json"
-    result = run_eval(mode=args.mode, out=out, limit=args.limit, types=types, ids=ids, max_usd=args.max_usd)
+    result = run_eval(mode=args.mode, out=out, limit=args.limit, types=types, ids=ids, max_usd=args.max_usd,
+                      resume=args.resume)
     print(f"wrote {out} ({len(result['documents'])} documents, cost ${result['cost_usd_total']})")
     if result["missing_recordings"]:
         print(f"WARNING: {result['missing_recordings']} documents had no recording and are scored as failed", file=sys.stderr)

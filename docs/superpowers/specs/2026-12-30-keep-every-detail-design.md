@@ -1,0 +1,43 @@
+# Keep every detail on a document
+
+**Why.** Hamza, 2026-12-29: "I want it dynamic. Because otherwise the users can lose data." Docsift has a fixed list of
+fields. What a document prints outside that list (a discount, a fee, a patient number, a card number) was dropped without a word.
+
+**Goal.** Whatever is printed on an invoice, receipt or agreement appears in the result.
+
+**Not goals.** Reading other document types. Checking the extra details. More work in the review queue.
+
+## Approaches
+
+1. **Fixed fields plus an open list, in the same model call (chosen).** The fixed fields keep their checks and their columns.
+   Two are added, `discount` and `fees`, because the total cannot be checked without them. Everything else goes in `other_details`.
+   Costs some more output tokens per document and new eval recordings.
+2. A second model call for the rest. The recordings stay valid, but the page is paid for twice and the two answers can overlap.
+3. Only an open list. Truly dynamic, but no field has a known name any more: no checks, no stable columns, no review.
+
+## Design
+
+- **`discount`, `fees`** (invoice, receipt): totals of what was taken off or added, not tax. A new kind `amount_sum`: the value may
+  also be the sum of the amounts in its quote ("Discount 7999.00, Less 1.00" gives 8000).
+- **Total check:** subtotal + tax + fees - discount = total. The printed subtotal may already include either, so each may also be
+  left out. With no tax printed the check runs when there is a discount or a fee. Lines may add up to the subtotal before the discount.
+  The special rule for Pakistan's Re 1 fee goes away: the fee is now read.
+- **`other_details`** (all types): a list of `{label, value, page}`, value as printed. No confidence and no quote: the value is the
+  quote, and each entry costs about 25 output tokens. At most 40 are asked for, so a long item table still fits in the 12,000 token reply.
+  A bad entry is dropped and never fails the document.
+- On a text PDF an entry whose numbers are not in the text gets `found: false` and the page says "check this". Scans have no text to compare.
+- **Never in the review queue**, and it does not decide the document's status.
+- **Storage:** inside `extractions.fields`, so no migration, and the 30 minute deletion covers it. `export-corrections` includes it.
+  The optional archive that outlives the deletion leaves it out, because it can hold personal data. Nothing is logged.
+- **Page:** an "Other details" table under the fields of each document.
+
+## Limits
+
+- Long legal text is shortened to its key facts. Extra columns of an item table are listed only for tables of 10 rows or fewer.
+- Skipped pages (not a bill or an agreement) are still not read.
+
+## Evals
+
+The prompt and the tool schema change, so every extraction must be recorded again: one paid run, approved for about $0.35.
+`evals.run --mode live --resume` reuses recordings that still match and pays only for the missing ones, so a stopped run is not
+paid for twice. Two synthetic documents with discounts, fees and extra details join the set.

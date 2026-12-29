@@ -84,7 +84,7 @@ def line_items_of(fields: dict) -> list[dict]:
 def field_rows(fields: dict) -> list[dict]:
     rows = []
     for name, f in (fields or {}).items():
-        if name == "line_items":
+        if name in ("line_items", "other_details"):  # shown in tables of their own
             continue
         f = f if isinstance(f, dict) else {"value": f}
         rows.append({
@@ -133,6 +133,33 @@ def items_html(kind: str | None, fields: dict) -> str:
         title + ('<p class="ds-flag">needs review</p>' if review else "")
         + '<div class="ds-sheet" role="region" aria-label="What the payment is for" tabindex="0">'
         f'<table class="ds-fields ds-items"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+    )
+
+
+def details_html(fields: dict | None) -> str:
+    """Everything else the document prints, as one escaped table; empty when there is nothing."""
+    field = (fields or {}).get("other_details")
+    rows = field.get("value") if isinstance(field, dict) else None
+    rows = [r for r in rows or [] if isinstance(r, dict) and r.get("value")]
+    if not rows:
+        return ""
+    several = len({r.get("page") for r in rows}) > 1
+    body = "".join(
+        f'<tr style="--i:{min(n, STAGGER_MAX)}">'
+        f'<th scope="row" data-label="Detail">{html.escape(str(r.get("label") or "Detail"))}</th>'
+        f'<td data-label="Value" class="ds-val">{html.escape(str(r["value"]))}'
+        + ('<br><span class="ds-flag">check this</span>' if r.get("found") is False else "")
+        + "</td>"
+        + (f'<td data-label="Page">{html.escape(str(r.get("page") or ""))}</td>' if several else "")
+        + "</tr>"
+        for n, r in enumerate(rows)
+    )
+    return (
+        '<h4 class="ds-items-title">Other details</h4>'
+        '<p class="ds-items-none">Copied from the document as printed. Docsift does not check these.</p>'
+        '<div class="ds-sheet" role="region" aria-label="Other details" tabindex="0">'
+        '<table class="ds-fields ds-details"><thead><tr><th>Detail</th><th>Value</th>'
+        + ("<th>Page</th>" if several else "") + f"</tr></thead><tbody>{body}</tbody></table></div>"
     )
 
 

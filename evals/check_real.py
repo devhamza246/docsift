@@ -23,7 +23,7 @@ _LINE_COLS = {"description", "quantity", "unit_price", "amount"}
 def _check_value(kind: str, v) -> str | None:
     if v is None:
         return None
-    if kind == "amount":
+    if kind in ("amount", "amount_sum"):
         try:
             Decimal(str(v))
         except InvalidOperation:

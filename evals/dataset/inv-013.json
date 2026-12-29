@@ -32,6 +32,8 @@
     }
   ],
   "subtotal": "76708.31",
+  "discount": null,
+  "fees": null,
   "tax": "14574.58",
   "total": "91282.89"
 }

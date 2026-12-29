@@ -249,6 +249,43 @@ def test_an_agreement_has_no_items_section():
     assert views.items_html("agreement", {}) == ""
 
 
+def details(*entries):
+    return {"other_details": {"value": [
+        {"label": label, "value": value, "page": page, "found": found} for label, value, page, found in entries
+    ]}}
+
+
+def test_other_details_are_shown_after_the_fields_and_not_among_them(app_test, stub):
+    doc = doc_payload()
+    doc["extractions"][0]["fields"].update(details(("Order number", "PO-7781", 1, True)))
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc)
+    at = app_test()
+    at.session_state["doc_id"] = DOC_ID
+    at.run()
+    assert not at.exception
+    bodies = [h.proto.body for h in at.get("html")]
+    fields = next(i for i, b in enumerate(bodies) if 'aria-label="Extracted fields"' in b)
+    other = next(i for i, b in enumerate(bodies) if 'aria-label="Other details"' in b)
+    assert fields < other and "PO-7781" in bodies[other]
+    assert "other_details" not in bodies[fields] and "PO-7781" not in bodies[fields]
+
+
+def test_other_details_are_escaped_and_doubtful_ones_marked():
+    out = views.details_html(details(("a", EVIL, 1, None), ("b", "PO-1", 1, False)))
+    assert "<script>" not in out and "&lt;script&gt;" in out
+    assert out.count("check this") == 1 and out.index("PO-1") < out.index("check this")
+
+
+def test_other_details_name_the_page_only_when_there_are_several():
+    assert "Page" not in views.details_html(details(("a", "x", 2, None), ("b", "y", 2, None)))
+    assert "Page" in views.details_html(details(("a", "x", 1, None), ("b", "y", 2, None)))
+
+
+@pytest.mark.parametrize("fields", [{}, None, {"other_details": {"value": []}}, {"other_details": {"value": None}}])
+def test_no_other_details_no_section(fields):
+    assert views.details_html(fields) == ""
+
+
 def test_no_history_tab_and_documents_list_not_fetched(app_test, stub):
     at = app_test().run()
     assert not at.exception

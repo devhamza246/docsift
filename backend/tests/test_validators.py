@@ -261,7 +261,7 @@ def test_line_item_math_never_trips_on_synthetic_truth():
     assert rows > 0
 
 
-# --- till receipts: tax inside the line prices, rounded totals, the fixed Re 1 fee ------------------
+# --- till receipts: tax inside the line prices, rounded totals ------------------------------------
 
 
 def receipt(lines, **over):
@@ -316,25 +316,32 @@ def test_receipt_with_cents_in_its_totals_gets_no_rounding():
     assert mismatches(fields) == {"line_items_mismatch"}
 
 
-def test_pakistani_receipt_may_add_the_one_rupee_fee():
-    assert mismatches(receipt(["299.70", "199.90"], total=f(501))) == set()
+# --- discount and fees ------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("over", [
-    {"total": f(502)},  # another gap
-    {"total": f(499)},  # one rupee less is not a fee
-    {"total": f(501), "currency": f("USD")},
-    {"total": f(501), "currency": f(None)},
-    {"total": f(501), "line_items": f(None)},  # nothing confirms the other amounts
+    {"fees": f(1), "total": f(501)},
+    {"discount": f(100), "total": f(400)},
+    {"discount": f(100), "fees": f(1), "total": f(401)},
+    {"discount": f(100), "total": f(500)},  # the printed subtotal already has it
+    {"tax": f(None), "discount": f(100), "total": f(350)},  # no tax printed
 ])
-def test_any_other_gap_in_the_total_is_flagged(over):
-    assert "total_mismatch" in mismatches(receipt([300, 200], **over))
+def test_discount_and_fees_explain_the_total(over):
+    assert "total_mismatch" not in mismatches(receipt([300, 200], **over))
 
 
-def test_one_rupee_gap_is_flagged_when_the_lines_do_not_add_up():
-    assert mismatches(receipt([300, 175], total=f(501))) == MISMATCHES
+@pytest.mark.parametrize("over, names", [
+    ({"total": f(501)}, {"subtotal", "tax", "total"}),  # nothing printed explains the 1
+    ({"discount": f(100), "total": f(390)}, {"subtotal", "tax", "discount", "total"}),
+    ({"fees": f(5), "total": f(510)}, {"subtotal", "tax", "fees", "total"}),
+    ({"tax": f(None), "discount": f(100), "total": f(300)}, {"subtotal", "discount", "total"}),
+])
+def test_a_gap_they_do_not_explain_is_flagged(over, names):
+    [issue] = [i for i in run_validators("receipt", receipt([300, 200], **over)) if i.code == "total_mismatch"]
+    assert set(issue.fields) == names
 
 
-def test_one_rupee_gap_on_an_invoice_is_flagged():
-    fields = invoice(currency=f("PKR"), total=f(111))
-    assert mismatches(fields, "invoice") == {"total_mismatch"}
+def test_lines_may_add_up_to_the_amount_before_the_discount():
+    fields = invoice(subtotal=f(80), discount=f(20), tax=f(8), total=f(88))
+    assert mismatches(fields, "invoice") == set()
+    assert mismatches({**fields, "discount": f(None)}, "invoice") == {"line_items_mismatch"}

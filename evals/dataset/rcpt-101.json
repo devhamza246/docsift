@@ -1,0 +1,47 @@
+{
+  "merchant": "Tinderbox Electronics",
+  "date": "2026-03-29",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Potting compost, 40 litre bag",
+      "quantity": 3,
+      "unit_price": "21.57",
+      "amount": "64.71"
+    },
+    {
+      "description": "Almond croissant",
+      "quantity": 3,
+      "unit_price": "105.04",
+      "amount": "315.12"
+    }
+  ],
+  "subtotal": "379.83",
+  "discount": "15.00",
+  "fees": "1.00",
+  "tax": "37.98",
+  "total": "403.81",
+  "payment_method": "Debit card",
+  "other_details": [
+    {
+      "label": "Cashier",
+      "value": "Tobias W."
+    },
+    {
+      "label": "Register",
+      "value": "POS 04"
+    },
+    {
+      "label": "Member number",
+      "value": "M-0032178"
+    },
+    {
+      "label": "Card",
+      "value": "ending in 0000"
+    },
+    {
+      "label": "Returns",
+      "value": "within 14 days"
+    }
+  ]
+}

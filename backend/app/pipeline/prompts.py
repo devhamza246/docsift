@@ -39,7 +39,14 @@ EXTRACT_SYSTEM = (
     "- confidence in [0,1]: your certainty that the value is correct.\n"
     "- Return the field value in canonical short form as described for the field; put the full "
     "surrounding wording in evidence, not in value.\n"
-    "- Every field must be an object with value, confidence and evidence; never flatten into separate keys."
+    "- Every field must be an object with value, confidence and evidence; never flatten into separate keys.\n"
+    "Then other_details, a plain list, so that nothing printed is lost: every fact that no field above holds, such as "
+    "reference and registration numbers, names, addresses, contacts, card digits, notes, remarks and conditions.\n"
+    "- One entry per fact, in reading order. label: as printed, or a short plain name if none is printed. "
+    "value: copied exactly as printed. page: the number in its 'Page N:' marker.\n"
+    "- Never repeat what a field above holds. Shorten a long paragraph or clause to its key facts, at most 200 characters.\n"
+    "- If the item table has columns without a field, give them too, one entry per row, but only up to 10 rows.\n"
+    "- Leave out slogans, decoration and page numbers. At most 40 entries; if there are more, the most useful ones."
 )
 
 ESCALATE_SYSTEM = EXTRACT_SYSTEM + "\nA faster model was unsure about this document: read it carefully."

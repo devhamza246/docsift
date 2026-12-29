@@ -23,12 +23,13 @@ from app.llm.client import Block, ImageBlock, LLMClient, LLMError, LLMResult, Te
 from app.llm.pricing import MSG_PRICING, record_usage, unpriced_models
 from app.models import Document, Extraction, ReviewItem, SpendDay
 from app.pipeline.confidence import REQUIRED_BLOCKING_FLAGS, Routing, ScoredField, route, score
+from app.pipeline.details import parse_details
 from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM, SORT_SYSTEM
 from app.pipeline.isolated import extract_pages, page_count, render_page
 from app.pipeline.sorting import SORT_TOOL, Group, PageAnswer, group_pages, parse_answer
 from app.pipeline.text import PageText, UnreadableDocument
 from app.pipeline.validators import Issue, run_validators
-from app.schemas.registry import FIELD_KINDS, LINE_KINDS, REQUIRED, parse_fields, tool_schema
+from app.schemas.registry import FIELD_KINDS, LINE_KINDS, OTHER_DETAILS, REQUIRED, parse_fields, tool_schema
 from app.schemas.types import DocType
 
 log = logging.getLogger(__name__)
@@ -325,11 +326,16 @@ def _read_document(
     tool = ToolSpec(name=f"extract_{doc_type}", schema=tool_schema(doc_type))
     system = EXTRACT_SYSTEM.format(doc_type=doc_type)
 
+    details: list[dict] = []
+
     def extract(model: str, stage: str, prompt: str):
+        nonlocal details
         result = _call_llm(
             llm, session, doc_id, model=model, system=prompt, content=content, tool=tool, stage=stage
         )
-        return _evaluate(doc_type, result.data, source_text, is_vision)
+        evaluated = _evaluate(doc_type, result.data, source_text, is_vision)
+        details = parse_details(result.data.get(OTHER_DETAILS), group.pages, None if is_vision else source_text)
+        return evaluated
 
     escalated = False
     if is_vision:  # any scanned page: Sonnet vision from the start, no second pass
@@ -363,9 +369,10 @@ def _read_document(
                 issues = [*issues, Issue("escalation_failed", [], ESCALATION_FAILED_MESSAGE)]
                 routing.status = "needs_review"
 
+    fields = _fields_json(doc_type, scored, set(routing.review_fields), source_text, is_vision)
+    fields[OTHER_DETAILS] = {"value": details}  # shown as printed: not scored, never sent to review
     return Reading(
-        group=group, model=model, escalated=escalated, issues=_issues_json(issues), routing=routing,
-        fields=_fields_json(doc_type, scored, set(routing.review_fields), source_text, is_vision),
+        group=group, model=model, escalated=escalated, issues=_issues_json(issues), routing=routing, fields=fields,
     )
 
 

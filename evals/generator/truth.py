@@ -96,7 +96,7 @@ def _totals(rng: random.Random, items: list[dict]) -> dict:
     subtotal = sum((Decimal(i["amount"]) for i in items), Decimal("0"))
     rate = rng.choice(TAX_RATES)
     tax = (subtotal * rate / 100).quantize(CENT, ROUND_HALF_UP)
-    return {"subtotal": money_str(subtotal), "tax": money_str(tax), "total": money_str(subtotal + tax)}
+    return {"subtotal": money_str(subtotal), "discount": None, "fees": None, "tax": money_str(tax), "total": money_str(subtotal + tax)}
 
 
 def _invoice(rng: random.Random, currency: str) -> dict:
@@ -143,6 +143,19 @@ def _agreement(rng: random.Random, currency: str) -> dict:
         "governing_law": rng.choice(GOVERNING_LAWS),
         "total_fees": money_str(Decimal(rng.randint(500_000, 90_000_000)) / 100) if rng.random() > 0.15 else None,
     }
+
+
+def with_extras(truth: dict, adjustments: list[tuple[str, str, str]], details: list[tuple[str, str]]) -> dict:
+    """The truth of a bill that also prints adjustments (field, label, amount) and details that no field holds."""
+    out = dict(truth)
+    for name in ("discount", "fees"):
+        amounts = [Decimal(a) for field, _, a in adjustments if field == name]
+        out[name] = money_str(sum(amounts, Decimal(0))) if amounts else None
+    out["total"] = money_str(
+        Decimal(out["subtotal"]) + Decimal(out["tax"]) + Decimal(out["fees"] or 0) - Decimal(out["discount"] or 0)
+    )
+    out["other_details"] = [{"label": label, "value": value} for label, value in details]
+    return out
 
 
 def random_truth(doc_type: str, rng: random.Random, currency: str | None = None) -> dict:
