@@ -28,7 +28,7 @@ def with_documents(app_test, *ids):
 
 def review_item(**kw):
     base = {"id": ITEM_ID, "document_id": DOC_ID, "original_name": "inv.png", "doc_type": "invoice",
-            "field": "total", "value": "12.50", "confidence": 0.4, "evidence": "Total: 12.50"}
+            "extraction_id": "e1", "pages": [1], "field": "total", "value": "12.50", "confidence": 0.4, "evidence": "Total: 12.50"}
     return {**base, **kw}
 
 
@@ -36,11 +36,12 @@ def doc_payload(**kw):
     base = {
         "id": DOC_ID, "status": "needs_review", "status_reason": None, "type": "invoice", "pages": 1,
         "is_scanned": False, "original_name": "inv.png", "created_at": "2026-11-18T10:00:00+00:00",
-        "extraction": {"fields": {
+        "page_report": None,
+        "extractions": [{"type": "invoice", "pages": [1], "fields": {
             "total": {"value": "12.50", "confidence": 0.9, "evidence": "Total 12.50", "flags": [], "review": False},
             "vendor": {"value": EVIL, "confidence": 0.3, "evidence": "ev", "flags": ["low"], "review": True},
             "line_items": {"value": [{"description": {"value": "Pen", "confidence": 1}, "amount": {"value": "1.00", "confidence": 1}}]},
-        }, "issues": ["Totals mismatch"], "model": "m", "escalated": False},
+        }, "issues": ["Totals mismatch"], "model": "m", "escalated": False}],
         "usage": [], "total_cost_usd": "0.012000", "total_latency_ms": 2300,
     }
     return {**base, **kw}
@@ -145,7 +146,7 @@ def test_result_view_shows_fields_status_and_issues(app_test, stub):
 
 def test_unsupported_shows_status_reason(app_test, stub):
     stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(
-        status="unsupported", status_reason="Not an invoice or receipt.", extraction=None))
+        status="unsupported", status_reason="Not an invoice or receipt.", extractions=[]))
     at = app_test()
     at.session_state["doc_id"] = DOC_ID
     at.run()
@@ -196,7 +197,7 @@ def test_confidence_color_boundaries():
 
 
 def test_field_rows_and_line_items():
-    f = doc_payload()["extraction"]["fields"]
+    f = doc_payload()["extractions"][0]["fields"]
     rows = views.field_rows(f)
     assert [r["Field"] for r in rows] == ["total", "vendor"]
     assert rows[1]["Review"] == "needs review" and rows[1]["Flags"] == "low"
@@ -261,7 +262,7 @@ def md_rendering_text(at):
 
 def test_issue_and_status_reason_not_rendered_as_markdown(app_test, stub):
     payload = doc_payload(status_reason=PAYLOAD, status="failed")
-    payload["extraction"]["issues"] = [f"Bad value {PAYLOAD}"]
+    payload["extractions"][0]["issues"] = [f"Bad value {PAYLOAD}"]
     stub.set("GET", f"/documents/{DOC_ID}", json=payload)
     at = app_test()
     at.session_state["doc_id"] = DOC_ID
@@ -547,3 +548,105 @@ def test_daily_limit_message_does_not_count_seconds(app_test, stub):
     at.button(key="upload_btn").click().run()
     assert any("Daily upload limit" in w.value and "tomorrow" in w.value for w in at.warning)
     assert not any("70000" in w.value for w in at.warning)
+
+
+# ---- several documents in one file -----------------------------------------
+
+
+def receipt(total, page):
+    cell = {"value": total, "confidence": 0.9, "evidence": f"Total {total}", "flags": [], "review": False}
+    return {"type": "receipt", "pages": [page], "fields": {"total": cell}, "issues": [], "model": "m", "escalated": False}
+
+
+def page(n, outcome, kind=None):
+    return {"page": n, "outcome": outcome, "type": kind}
+
+
+def mixed_file(**kw):
+    return doc_payload(status="saved", type=None, pages=5, extractions=[receipt("12.00", 2), receipt("30.00", 3)], **{
+        "page_report": [page(1, "skipped"), page(2, "read", "receipt"), page(3, "read", "receipt"), page(4, "blank"),
+                        page(5, "failed", "invoice")], **kw})
+
+
+def html_of(at):
+    return " ".join(h.proto.body for h in at.get("html"))
+
+
+def shown(app_test, stub, payload):
+    stub.set("GET", f"/documents/{DOC_ID}", json=payload)
+    at = app_test()
+    at.session_state["doc_id"] = DOC_ID
+    at.run()
+    assert not at.exception
+    return at
+
+
+def test_page_lines_say_what_was_read_and_why_the_rest_was_not():
+    assert views.page_lines(mixed_file()["page_report"]) == [
+        ("Page 1", "Skipped", "It is not an invoice, a receipt or a service agreement.", "no"),
+        ("Page 2", "Read", "Receipt", "ok"),
+        ("Page 3", "Read", "Receipt", "ok"),
+        ("Page 4", "Skipped", "It is blank.", "no"),
+        ("Page 5", "Not read", "It looks like an invoice, but reading it failed. Try uploading this page alone.", "bad"),
+    ]
+
+
+def test_page_summary_counts_pages_and_documents():
+    assert views.page_summary(mixed_file()) == "Docsift checked all 5 pages. It read 2 of them and found 2 documents."
+    one = doc_payload(pages=2, extractions=[{**receipt("1", 1), "pages": [1, 2]}],
+                      page_report=[page(1, "read", "receipt"), page(2, "read", "receipt")])
+    assert views.page_summary(one) == "Docsift checked all 2 pages. It read 2 of them and found 1 document."
+
+
+def test_part_title_names_the_type_and_pages():
+    assert views.part_title("receipt", [3]) == "Receipt (page 3)"
+    assert views.part_title("agreement", [1, 2, 3]) == "Service agreement (pages 1 to 3)"
+    assert views.part_title("invoice", [1, 3]) == "Invoice (pages 1 and 3)"
+    assert views.part_title("invoice", [1, 2, 4]) == "Invoice (pages 1, 2 and 4)"
+    assert views.part_title("invoice", None) == "Invoice"
+
+
+def test_result_lists_the_pages_then_each_document(app_test, stub):
+    at = shown(app_test, stub, mixed_file())
+    body = html_of(at)
+    assert "ds-pages" in body and "It is blank." in body
+    assert [s.value for s in at.subheader][-2:] == ["Receipt (page 2)", "Receipt (page 3)"]
+    assert body.index("ds-pages") < body.index("12.00") < body.index("30.00")
+
+
+def test_a_single_page_result_has_no_page_list_or_document_titles(app_test, stub):
+    at = shown(app_test, stub, doc_payload())
+    assert 'class="ds-pages"' not in html_of(at)
+    assert [s.value for s in at.subheader] == ["Try a sample"]
+    assert any("Type: invoice" in t.value for t in at.text)
+
+
+def test_unsupported_file_still_lists_every_page(app_test, stub):
+    at = shown(app_test, stub, doc_payload(status="unsupported", type=None, pages=2, extractions=[], status_reason="None of the pages.",
+                                           page_report=[page(1, "skipped"), page(2, "skipped")]))
+    assert html_of(at).count("It is not an invoice") == 2
+
+
+def test_review_fields_are_grouped_by_document_inside_a_file(app_test, stub):
+    stub.set("GET", "/review", json=[
+        review_item(doc_type="receipt", extraction_id="e1", pages=[2]),
+        review_item(id="3" * 32, doc_type="receipt", extraction_id="e2", pages=[3], value="30.00"),
+    ])
+    stub.set("GET", f"/documents/{DOC_ID}/file", content=PNG)
+    at = with_documents(app_test, DOC_ID).run()
+    assert not at.exception
+    titles = [s.value for s in at.subheader]
+    assert titles[-2:] == ["Receipt (page 2)", "Receipt (page 3)"]
+    assert at.text_input(key="in_" + "3" * 32).value == "30.00"
+
+
+def test_the_only_document_in_review_is_named_when_the_file_has_several_pages(app_test, stub):
+    import pymupdf
+
+    pdf = pymupdf.open()
+    pdf.new_page()
+    pdf.new_page()
+    stub.set("GET", "/review", json=[review_item(doc_type="receipt", pages=[2])])
+    stub.set("GET", f"/documents/{DOC_ID}/file", content=pdf.tobytes())
+    at = with_documents(app_test, DOC_ID).run()
+    assert at.subheader[-1].value == "Receipt (page 2)"

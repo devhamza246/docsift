@@ -12,6 +12,21 @@ CLASSIFY_SYSTEM = (
     "Return the type and a one-sentence reason."
 )
 
+# Files with more than one page. CLASSIFY_SYSTEM stays as it is: the eval recordings are keyed on it.
+SORT_SYSTEM = (
+    "You sort the pages of one uploaded file. It may hold one document over several pages, or several separate "
+    "documents, and some pages may be something else. " + _UNTRUSTED + "\n"
+    "Types: invoice (a bill requesting payment), receipt (proof of a completed payment), "
+    "agreement (a contract or service agreement between parties), blank (nothing readable on it), "
+    "other (anything else, such as a form, a letter or a report).\n"
+    "For every page give:\n"
+    "- type: the type of the document that the page belongs to.\n"
+    "- continues: true only if the page is a further page of the same document as an earlier page: the same parties "
+    "and the same document number, a page number that runs on, a table that goes on, or its terms, signatures or annexes. "
+    "Two receipts are two documents, even from the same shop. A page with its own heading, number, date or total "
+    "starts a new document: false."
+)
+
 EXTRACT_SYSTEM = (
     "You extract fields from a {doc_type} into the given tool schema. " + _UNTRUSTED + "\n"
     "Rules for every field:\n"

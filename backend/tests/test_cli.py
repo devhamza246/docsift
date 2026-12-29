@@ -275,6 +275,25 @@ def test_export_line_items_correction_is_plain_truth(db_session, prefix, tmp_pat
     assert row["unverified"] == {"total": "5"}
 
 
+def test_export_writes_one_line_per_corrected_document_of_a_file(db_session, prefix, tmp_path):
+    doc = make_doc(db_session, prefix, type=None)
+    parts = [
+        Extraction(document_id=doc.id, type=t, pages=[i + 1], position=i, model="m", fields={"total": cell(v), "tax": cell("1")})
+        for i, (t, v) in enumerate((("invoice", "5"), ("receipt", "6"), ("receipt", "7")))
+    ]
+    db_session.add_all(parts)
+    db_session.flush()
+    for part, value in ((parts[2], "70"), (parts[1], "60")):
+        db_session.add(Correction(document_id=doc.id, extraction_id=part.id, field="total", corrected={"value": value}))
+    db_session.commit()
+    out = tmp_path / "c.jsonl"
+    assert cli.export_corrections(db_session, out) == (1, 0)
+    rows = [json.loads(line) for line in out.read_text().splitlines()[1:]]
+    assert [(r["type"], r["pages"], r["truth"], r["unverified"]) for r in rows] == [
+        ("receipt", [2], {"total": "60"}, {"tax": "1"}), ("receipt", [3], {"total": "70"}, {"tax": "1"}),
+    ]
+
+
 # ---- reset keeps corrections when an archive is configured -----------------------
 
 

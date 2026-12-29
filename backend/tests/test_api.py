@@ -202,12 +202,14 @@ def test_get_document_includes_cost_total(client, db_session):
         Usage(document_id=d.id, stage="classify", model="m", cost_usd=Decimal("0.001"), latency_ms=100),
         Usage(document_id=d.id, stage="extract", model="m", cost_usd=Decimal("0.0025"), latency_ms=250),
     ])
-    db_session.add(Extraction(document_id=d.id, model="m", fields={"vendor": {"value": "A"}}, issues=[]))
+    db_session.add(Extraction(document_id=d.id, model="m", fields={"vendor": {"value": "A"}}, issues=[], type="invoice"))
     db_session.commit()
     j = client.get(f"/documents/{d.id}").json()
     assert j["total_cost_usd"] == "0.003500" and j["total_latency_ms"] == 350
-    assert len(j["usage"]) == 2 and j["extraction"]["fields"]["vendor"]["value"] == "A"
-    assert j["extraction"]["escalated"] is False and j["type"] == "invoice"
+    [ex] = j["extractions"]
+    assert len(j["usage"]) == 2 and ex["fields"]["vendor"]["value"] == "A"
+    assert ex["escalated"] is False and ex["type"] == j["type"] == "invoice"
+    assert j["page_report"] is None
 
 
 def test_documents_cannot_be_listed(client, db_session):
@@ -220,7 +222,7 @@ def test_get_document_without_extraction(client, db_session):
     d = _doc(db_session)
     db_session.commit()
     j = client.get(f"/documents/{d.id}").json()
-    assert j["extraction"] is None and j["total_cost_usd"] == "0.000000" and j["usage"] == []
+    assert j["extractions"] == [] and j["total_cost_usd"] == "0.000000" and j["usage"] == []
 
 
 def test_invalid_or_unknown_uuid_404(client):
@@ -252,10 +254,12 @@ def _review_setup(db, doc_type="invoice", fields=None, items=("total",)):
         "currency": {"value": "USD", "confidence": 0.3, "evidence": "e", "flags": [], "review": True},
         "line_items": {"value": [], "confidence": 0.3, "evidence": None, "flags": [], "review": True},
     }
-    db.add(Extraction(document_id=d.id, model="m", fields=fields, issues=[]))
+    ex = Extraction(document_id=d.id, type=doc_type, model="m", fields=fields, issues=[])
+    db.add(ex)
+    db.flush()
     its = []
     for f in items:
-        it = ReviewItem(document_id=d.id, field=f, original=fields[f])
+        it = ReviewItem(document_id=d.id, extraction_id=ex.id, field=f, original=fields[f])
         db.add(it)
         its.append(it)
     db.commit()
@@ -529,8 +533,9 @@ def test_review_clears_stale_evidence_and_keeps_reviewed_flag(client, db_session
 
 def test_submit_review_stamps_status_changed_at_when_last_item_closes(client, db_session):
     d = _doc(db_session, type="invoice", status="needs_review", pages=1)
-    db_session.add(Extraction(document_id=d.id, model="m", fields={"vendor": {"value": "A"}}, issues=[]))
-    item = ReviewItem(document_id=d.id, field="vendor", original={"value": "A"})
+    ex = Extraction(id=uuid.uuid4(), document_id=d.id, type="invoice", model="m", fields={"vendor": {"value": "A"}}, issues=[])
+    item = ReviewItem(document_id=d.id, extraction_id=ex.id, field="vendor", original={"value": "A"})
+    db_session.add(ex)
     db_session.add(item)
     db_session.commit()
     before = datetime.now(UTC)
@@ -569,7 +574,9 @@ def test_review_lists_only_the_documents_asked_for(client, db_session):
     mine = _doc(db_session, type="invoice", status="needs_review")
     other = _doc(db_session, type="invoice", status="needs_review")
     for d in (mine, other):
-        db_session.add(ReviewItem(document_id=d.id, field="total", original={"value": "1"}, status="open"))
+        ex = Extraction(id=uuid.uuid4(), document_id=d.id, type="invoice", model="m", fields={}, issues=[])
+        db_session.add(ex)
+        db_session.add(ReviewItem(document_id=d.id, extraction_id=ex.id, field="total", original={"value": "1"}, status="open"))
     db_session.commit()
     assert client.get("/review").json() == []
     got = client.get("/review", params={"document_id": [str(mine.id), str(uuid.uuid4())]}).json()
@@ -601,3 +608,59 @@ def test_database_errors_do_not_log_values():
     from app.db import engine
 
     assert engine.hide_parameters is True  # document text and corrections are parameters
+
+
+# ---- several documents in one file -----------------------------------------
+
+
+def _two_receipts(db):
+    """A file with two receipts on pages 2 and 3; both totals wait for review."""
+    d = _doc(db, type="receipt", status="needs_review", pages=3, page_report=[
+        {"page": 1, "outcome": "skipped", "type": None},
+        {"page": 2, "outcome": "read", "type": "receipt"}, {"page": 3, "outcome": "read", "type": "receipt"},
+    ])
+    items = []
+    for position, total in ((1, "30"), (0, "12")):  # stored out of order on purpose
+        fields = {"total": {"value": total, "confidence": 0.4, "evidence": None, "flags": [], "review": True}}
+        ex = Extraction(document_id=d.id, type="receipt", pages=[position + 2], position=position, model="m", fields=fields, issues=[])
+        db.add(ex)
+        db.flush()
+        items.insert(0, ReviewItem(document_id=d.id, extraction_id=ex.id, field="total", original=fields["total"]))
+    db.add_all(items)
+    db.commit()
+    return d, items
+
+
+def test_document_lists_each_document_of_the_file_in_page_order(client, db_session):
+    d, _ = _two_receipts(db_session)
+    j = client.get(f"/documents/{d.id}").json()
+    assert [(e["type"], e["pages"], e["fields"]["total"]["value"]) for e in j["extractions"]] == [
+        ("receipt", [2], "12"), ("receipt", [3], "30"),
+    ]
+    assert j["page_report"][0] == {"page": 1, "outcome": "skipped", "type": None}
+
+
+def test_review_items_say_which_pages_they_belong_to(client, db_session):
+    d, _ = _two_receipts(db_session)
+    j = client.get("/review", params={"document_id": str(d.id)}).json()
+    assert [(i["doc_type"], i["pages"], i["value"]) for i in j] == [("receipt", [2], "12"), ("receipt", [3], "30")]
+    assert len({i["extraction_id"] for i in j}) == 2
+
+
+def test_a_correction_changes_only_its_own_receipt(client, db_session):
+    d, (first, second) = _two_receipts(db_session)
+    r = client.post(f"/review/{second.id}", json={"value": "31"})
+    assert r.status_code == 200 and r.json()["document_status"] == "needs_review"
+    db_session.expire_all()
+    totals = [e["fields"]["total"]["value"] for e in client.get(f"/documents/{d.id}").json()["extractions"]]
+    assert totals == ["12", "31"]
+    assert db_session.scalars(select(Correction)).one().extraction_id == second.extraction_id
+    assert client.post(f"/review/{first.id}", json={"value": "12"}).json()["document_status"] == "reviewed"
+
+
+def test_review_uses_the_type_of_the_document_not_of_the_file(client, db_session):
+    d, (item, _) = _two_receipts(db_session)
+    d.type = None  # an invoice and a receipt in one file
+    db_session.commit()
+    assert client.post(f"/review/{item.id}", json={"value": "abc"}).status_code == 422
+    assert client.post(f"/review/{item.id}", json={"value": "12"}).status_code == 200

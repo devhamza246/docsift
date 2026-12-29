@@ -133,24 +133,34 @@ def _corrected_docs(session: Session, only: set[uuid.UUID] | None = None) -> lis
     return list(session.scalars(stmt.order_by(Document.created_at, Document.id)).all())
 
 
-def _export_record(session: Session, doc: Document) -> str:
-    """One JSON line: `truth` = only what a human corrected, `unverified` = everything else."""
-    ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
+def _export_records(session: Session, doc: Document) -> list[str]:
+    """One JSON line per corrected document in the file: `truth` = only what a human corrected, `unverified` = the rest."""
     corrections = session.scalars(
         select(Correction).where(Correction.document_id == doc.id).order_by(Correction.at, Correction.id)
     ).all()
-    truth: dict = {}
-    for c in corrections:  # the last correction of a field wins
-        if isinstance(c.corrected, dict):
-            truth[c.field] = _plain_value(c.corrected.get("value"))
-    unverified = {
-        name: _plain_value(cell) for name, cell in ((ex.fields if ex is not None else None) or {}).items()
-        if name not in truth
-    }
-    return json.dumps({
-        "document_id": str(doc.id), "type": doc.type, "original_name": doc.original_name,
-        "truth": truth, "unverified": unverified, "corrected_fields": sorted({c.field for c in corrections}),
-    }, ensure_ascii=False)
+    extractions = session.scalars(
+        select(Extraction).where(Extraction.document_id == doc.id).order_by(Extraction.position)
+    ).all()
+    lines = []
+    for n, ex in enumerate(extractions or [None]):
+        # a correction that names no extraction belongs to the first
+        own = [c for c in corrections if (c.extraction_id == ex.id if c.extraction_id and ex else n == 0)]
+        if not own:
+            continue
+        truth: dict = {}
+        for c in own:  # the last correction of a field wins
+            if isinstance(c.corrected, dict):
+                truth[c.field] = _plain_value(c.corrected.get("value"))
+        unverified = {
+            name: _plain_value(cell) for name, cell in ((ex.fields if ex is not None else None) or {}).items()
+            if name not in truth
+        }
+        lines.append(json.dumps({
+            "document_id": str(doc.id), "type": (ex.type if ex is not None else None) or doc.type,
+            "pages": ex.pages if ex is not None else None, "original_name": doc.original_name,
+            "truth": truth, "unverified": unverified, "corrected_fields": sorted({c.field for c in own}),
+        }, ensure_ascii=False))
+    return lines
 
 
 def _header_line() -> str:
@@ -158,14 +168,14 @@ def _header_line() -> str:
 
 
 def export_corrections(session: Session, out: Path, *, files_dir: Path | None = None) -> tuple[int, int]:
-    """Write a notice line, then one JSON line per document with corrections, to `out` (overwritten).
+    """Write a notice line, then the JSON lines of each file with corrections, to `out` (overwritten).
 
     Returns (exported, skipped). With `files_dir`, a document whose original object is missing
     is skipped (not exported) rather than aborting the export.
     """
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    lines, skipped = [], 0
+    lines, exported, skipped = [], 0, 0
     for doc in _corrected_docs(session):
         if files_dir is not None:
             try:
@@ -173,13 +183,14 @@ def export_corrections(session: Session, out: Path, *, files_dir: Path | None = 
             except Exception:
                 skipped += 1
                 continue
-        lines.append(_export_record(session, doc))
+        lines += _export_records(session, doc)
+        exported += 1
         if files_dir is not None:
             dest = Path(files_dir) / str(doc.id) / _safe_filename(doc.original_name)
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
     out.write_text("".join(line + "\n" for line in [_header_line(), *lines]), encoding="utf-8")
-    return len(lines), skipped
+    return exported, skipped
 
 
 def archive_corrections(session: Session, doc_ids: set[uuid.UUID], path: Path) -> int:
@@ -194,7 +205,7 @@ def archive_corrections(session: Session, doc_ids: set[uuid.UUID], path: Path) -
         if new:
             fh.write(_header_line() + "\n")
         for doc in docs:
-            fh.write(_export_record(session, doc) + "\n")
+            fh.writelines(line + "\n" for line in _export_records(session, doc))
     return len(docs)
 
 
