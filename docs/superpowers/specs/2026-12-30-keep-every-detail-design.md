@@ -48,7 +48,7 @@ paid for twice. Two synthetic documents with discounts, fees and extra details j
   model says something was left out or shortened (or does not say), when the list has reached 40 entries, when an entry was cut or
   dropped, when the reply hit its length limit, or when a text page has a
   picture on it (at least 5% of the page), whose words the model never gets. The page then says "There may be more details on the page than Docsift shows here."
-- The live eval showed that the smaller model never says it left something out: 0 of 10 contracts as text, against 3 of 3 scans
+- The live eval showed that the smaller model never says it left something out: 0 of 11 contracts as text, against 3 of 3 scans
   read by the larger one. So the code does not rely on its word: the list of a contract is always marked incomplete (its clauses are
   shortened on purpose), and so is any text document that prints a number of 3 or more digits that is nowhere in the reply.
   None of the 32 text documents of the evaluation set has such a number missing, so this gives no false alarms there.

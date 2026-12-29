@@ -22,6 +22,14 @@ def _numbers_in(value: str, source: set[str]) -> bool:
     return all(run in source for run in re.findall(r"\d+", value) if len(run) >= 3)
 
 
+# "1,250.00", "1.250,00", "1'250" and "1,25,000" are 1250 or 125000 in a parsed amount
+_GROUPING = re.compile(r"(?<=\d)(?:,(?=\d)|[.'\u2019 ](?=\d{3}(?!\d)))")
+
+
+def _long_numbers(text: str) -> set[str]:
+    return {n for n in re.findall(r"\d+", _GROUPING.sub("", text)) if len(n) >= 3}
+
+
 def numbers_left_out(reply: Any, source_text: str) -> bool:
     """True when the document prints a longer number that is nowhere in the reply (values, quotes or details).
 
@@ -32,8 +40,7 @@ def numbers_left_out(reply: Any, source_text: str) -> bool:
             x = list(x.values())
         return " ".join(map(words, x)) if isinstance(x, list) else str(x)
 
-    printed = {n for n in re.findall(r"\d+", source_text) if len(n) >= 3}
-    return not printed <= set(re.findall(r"\d+", words(reply)))
+    return not _long_numbers(source_text) <= _long_numbers(words(reply))
 
 
 def parse_details(raw: Any, left_out: Any, pages: list[int], source_text: str | None, *, cut: bool = False) -> dict:

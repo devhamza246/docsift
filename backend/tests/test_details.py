@@ -83,7 +83,10 @@ def test_the_list_says_when_something_may_be_missing(raw, left_out, complete):
     ("Total 1,250.00\nPO-7781\nPage 1", False),  # in a quote and in a detail; short numbers are ignored
     ("Total 1,250.00\nPO-7781\nTax ID 991234", True),
     ("", False),
+    ("Rice 1,250.00", False), ("Rice 1.250,00", False), ("Rice 1'250.00", False), ("Lakh 1,25,000", False),  # amounts without a quote
+    ("Rice 1,350.00", True),
 ])
 def test_a_printed_number_that_is_nowhere_in_the_reply_is_noticed(source, missing):
-    reply = {"total": {"value": 1250.0, "evidence": "Total 1,250.00"}, "other_details": [entry()], "details_left_out": False}
+    reply = {"total": {"value": 1250.0, "evidence": "Total 1,250.00"}, "other_details": [entry()],
+             "line_items": [{"amount": {"value": 125000.0, "evidence": None}}]}
     assert numbers_left_out(reply, source) is missing

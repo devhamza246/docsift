@@ -192,7 +192,7 @@ Replay only works while prompts, models and documents are unchanged; after chang
   third-party model API (Anthropic); upload only non-sensitive documents.
 - Agreements are sensitive to wording granularity. In run 1 most agreement misses were the model returning a longer phrase than the schema's short form ("2 years from the Effective Date" for "2 years"); precise field definitions fixed that on the synthetic set, but real contracts phrase these terms far more variably and will need review more often. The one remaining miss in run 2 is `payment_terms` returned as "Net 15" for "due within 15 days of invoice date".
 - Sonnet 5.5 and 5.6 reject forced tool choice, so Sonnet runs with automatic tool choice. It is not guaranteed to call the tool, and a missing or invalid tool output fails closed.
-- Ambiguous numeric dates (03/04/2026) go to review rather than being guessed; this lowers coverage (89.8% of fields auto-accepted in both runs).
+- Ambiguous numeric dates (03/04/2026) go to review rather than being guessed; this lowers coverage (96.8% of fields auto-accepted in run 3).
 - Latency: a text document that needs a second pass takes longer than the 15 s target (18.8 s in run 3, 1 document in 32).
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
 - Maximum 5 pages, 5 MB and 60,000 characters per file.
