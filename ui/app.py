@@ -9,7 +9,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import json  # noqa: E402
 
-import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 
 import api  # noqa: E402
@@ -74,13 +73,12 @@ def show_result(doc: dict) -> None:
     for ex in parts:
         if several:
             st.subheader(views.part_title(ex.get("type"), ex.get("pages")), anchor=False)
+        items = views.items_html(ex.get("type"), ex.get("fields") or {})
+        if items:
+            st.html(items)
         rows = views.field_rows(ex.get("fields"))
         if rows:
             st.html(views.fields_table_html(rows))
-        items = views.line_item_rows(ex.get("fields"))
-        if items:
-            st.text("Line items")
-            st.dataframe(pd.DataFrame(items), hide_index=True, width="stretch")
         for issue in ex.get("issues") or []:
             st.text(f"Issue: {issue if isinstance(issue, str) else views.fmt_value(issue)}")
     if status in views.TERMINAL:

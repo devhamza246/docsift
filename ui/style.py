@@ -150,6 +150,10 @@ table.ds-fields{ width:100%; border-collapse:collapse; font-size:.95rem; }
 .ds-fields mark{ background:var(--mark); color:var(--ink); padding:.05em .2em; box-decoration-break:clone; -webkit-box-decoration-break:clone; font-weight:500; }
 .ds-fields tr.ds-review > th:first-child{ box-shadow:inset 6px 0 0 var(--stamp); padding-left:1.15rem; }
 .ds-fields tr.ds-review{ background:#FBF1EF; }
+.ds-items-title{ margin:1rem 0 .2rem; font-size:1.05rem; font-weight:700; }
+.ds-items-none{ margin:.2rem 0 1rem; }
+.ds-items tbody th{ white-space:normal; overflow-wrap:anywhere; min-width:12rem; }
+.ds-items .ds-val{ white-space:nowrap; }
 .ds-conf{ display:flex; align-items:center; gap:.6rem; }
 .ds-meter{ display:block; width:4.2rem; height:.55rem; background:#DCE2E8; border-radius:1px; overflow:hidden; flex:none; }
 .ds-meter i{ display:block; height:100%; }

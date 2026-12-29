@@ -138,8 +138,7 @@ def test_result_view_shows_fields_status_and_issues(app_test, stub):
     assert not at.exception
     assert any("Totals mismatch" in w.value for w in at.text)
     assert "$0.012000" in texts(at) and "2300 ms" in texts(at)
-    assert len(at.dataframe) >= 1  # line items
-    table = next(h for h in at.get("html") if "ds-fields" in h.proto.body)
+    table = next(h for h in at.get("html") if 'aria-label="Extracted fields"' in h.proto.body)
     assert "<script>" not in table.proto.body and "&lt;script&gt;" in table.proto.body
     assert "needs review" in table.proto.body
 
@@ -202,6 +201,52 @@ def test_field_rows_and_line_items():
     assert [r["Field"] for r in rows] == ["total", "vendor"]
     assert rows[1]["Review"] == "needs review" and rows[1]["Flags"] == "low"
     assert views.line_item_rows(f) == [{"description": "Pen", "amount": "1.00"}]
+
+
+def items(*rows, **kw):
+    cells = [{k: {"value": v, "confidence": 0.9} for k, v in row.items()} for row in rows]
+    return {"line_items": {"value": cells, "confidence": 0.9, **kw}}
+
+
+def test_what_the_payment_is_for_comes_before_the_other_fields(app_test, stub):
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload())
+    at = app_test()
+    at.session_state["doc_id"] = DOC_ID
+    at.run()
+    bodies = [h.proto.body for h in at.get("html")]
+    what = next(i for i, b in enumerate(bodies) if "What the payment is for" in b)
+    assert "Pen" in bodies[what]
+    assert what < next(i for i, b in enumerate(bodies) if 'aria-label="Extracted fields"' in b)
+
+
+def test_items_show_the_whole_text_escaped():
+    long = "Garden set " + "with many parts, " * 20
+    out = views.items_html("invoice", items({"description": long + EVIL, "quantity": None, "unit_price": None, "amount": 5}))
+    assert long in out and "<script>" not in out and "&lt;script&gt;" in out
+
+
+def test_items_leave_out_columns_that_are_empty_on_every_row():
+    out = views.items_html("receipt", items({"description": "Pen", "quantity": None, "unit_price": None, "amount": 5}))
+    assert "Item" in out and "Amount" in out
+    assert "Quantity" not in out and "Unit price" not in out
+    out = views.items_html("receipt", items({"description": "Pen", "quantity": 2, "unit_price": None, "amount": 5}))
+    assert "Quantity" in out and "Unit price" not in out
+
+
+def test_items_say_so_when_they_need_a_check():
+    row = {"description": "Pen", "amount": 5}
+    assert "needs review" in views.items_html("receipt", items(row, review=True))
+    assert "needs review" not in views.items_html("receipt", items(row, review=False))
+
+
+@pytest.mark.parametrize("kind", ["invoice", "receipt"])
+def test_a_bill_without_items_says_so(kind):
+    for fields in ({}, {"line_items": {"value": None}}, items({"description": None, "amount": None})):
+        assert "Docsift did not find what the payment is for." in views.items_html(kind, fields)
+
+
+def test_an_agreement_has_no_items_section():
+    assert views.items_html("agreement", {}) == ""
 
 
 def test_no_history_tab_and_documents_list_not_fetched(app_test, stub):

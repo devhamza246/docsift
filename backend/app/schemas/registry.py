@@ -108,7 +108,7 @@ def parse_fields(doc_type: DocType, raw: dict) -> dict[str, ExtractedField]:
     """Validate raw model output. Absent fields become null with confidence 0.
 
     For line_items, value is a list of rows (dict of column -> ExtractedField) and
-    confidence is the minimum cell confidence.
+    confidence is the minimum over the cells that have a value.
     """
     out: dict[str, ExtractedField] = {}
     for name, kind in FIELD_KINDS[doc_type].items():
@@ -117,7 +117,7 @@ def parse_fields(doc_type: DocType, raw: dict) -> dict[str, ExtractedField]:
             out[name] = ExtractedField(value=None, confidence=0, evidence=None)
         elif kind == "line_items":
             rows = [{c: ExtractedField.model_validate(v) for c, v in row.items()} for row in item]
-            conf = min((f.confidence for r in rows for f in r.values()), default=0)
+            conf = min((f.confidence for r in rows for f in r.values() if f.value is not None), default=0)
             out[name] = ExtractedField(value=rows or None, confidence=conf, evidence=None)
         else:
             out[name] = ExtractedField.model_validate(item)
