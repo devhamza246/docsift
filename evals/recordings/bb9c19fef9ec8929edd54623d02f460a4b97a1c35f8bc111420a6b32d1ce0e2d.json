@@ -1,0 +1,78 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Wrenfield Medical Devices Ltd",
+        "Ptarmigan Outfitters Inc."
+      ],
+      "confidence": 0.95,
+      "evidence": "This Agreement is made between Wrenfield Medical Devices Ltd (the \"Provider\") and Ptarmigan Outfitters Inc. (the \"Client\")."
+    },
+    "effective_date": {
+      "value": "2026-05-28",
+      "confidence": 0.9,
+      "evidence": "This Agreement takes effect on 28/05/2026 (the \"Effective Date\")."
+    },
+    "term": {
+      "value": "18 months",
+      "confidence": 0.95,
+      "evidence": "The initial term of this Agreement is 18 months from the Effective Date."
+    },
+    "auto_renew": {
+      "value": false,
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties."
+    },
+    "payment_terms": {
+      "value": "Net 60",
+      "confidence": 0.95,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: Net 60."
+    },
+    "termination_notice": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "governing_law": {
+      "value": "Federal Republic of Germany",
+      "confidence": 0.95,
+      "evidence": "This Agreement shall be governed by and construed in accordance with the laws of the Federal Republic of Germany."
+    },
+    "total_fees": {
+      "value": 217549.49,
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are \u00a3217,549.49."
+    },
+    "other_details": [
+      {
+        "label": "Provider address",
+        "value": "172 Quarry Wharf, Aldermouth 4600",
+        "page": 1
+      },
+      {
+        "label": "Document status",
+        "value": "DRAFT COPY",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality survival",
+        "value": "This obligation survives for five (5) years after the Agreement ends.",
+        "page": 1
+      },
+      {
+        "label": "Provider signatory",
+        "value": "Name: Perpetua Quill, Title: Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Client signatory",
+        "value": "Name: Caspian Hollis Reed, Title: Authorised Signatory",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3198,
+  "latency_ms": 3293,
+  "output_tokens": 925
+}

@@ -1,0 +1,9 @@
+{
+  "data": {
+    "type": "receipt",
+    "reason": "The document is titled \"RECEIPT\" from Tinderbox Electronics, lists purchased items with a total of $403.81, and states it was \"Paid by: Debit card,\" which is proof of a completed payment."
+  },
+  "input_tokens": 811,
+  "latency_ms": 1180,
+  "output_tokens": 121
+}

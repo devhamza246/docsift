@@ -1,0 +1,118 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Wrenfield Medical Devices Ltd",
+        "Alderwick Community Trust"
+      ],
+      "confidence": 0.99,
+      "evidence": "This agreement is between Wrenfield Medical Devices Ltd (\"Provider\") and Alderwick Community Trust (\"Client\")."
+    },
+    "effective_date": {
+      "value": "2026-09-21",
+      "confidence": 0.99,
+      "evidence": "It starts on 21.09.2026."
+    },
+    "term": {
+      "value": "36 months",
+      "confidence": 0.99,
+      "evidence": "The agreement runs for 36 months from the start date."
+    },
+    "auto_renew": {
+      "value": true,
+      "confidence": 0.99,
+      "evidence": "this Agreement renews automatically for successive periods of equal length"
+    },
+    "payment_terms": {
+      "value": "50% on signing, balance on delivery",
+      "confidence": 0.98,
+      "evidence": "Payment terms: 50% on signing, balance on delivery."
+    },
+    "termination_notice": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "governing_law": {
+      "value": "State of New York",
+      "confidence": 0.98,
+      "evidence": "The laws of the State of New York apply."
+    },
+    "total_fees": {
+      "value": 815526.76,
+      "confidence": 0.99,
+      "evidence": "Total fees: 815.526,76 EUR for the whole engagement."
+    },
+    "other_details": [
+      {
+        "label": "Document title",
+        "value": "SERVICES AGREEMENT",
+        "page": 1
+      },
+      {
+        "label": "Address (Wrenfield Medical Devices Ltd letterhead)",
+        "value": "78 Lantern Yard, Aldermouth 3913",
+        "page": 1
+      },
+      {
+        "label": "Provider role",
+        "value": "Wrenfield Medical Devices Ltd (\"Provider\")",
+        "page": 1
+      },
+      {
+        "label": "Client role",
+        "value": "Alderwick Community Trust (\"Client\")",
+        "page": 1
+      },
+      {
+        "label": "Fees currency",
+        "value": "EUR",
+        "page": 1
+      },
+      {
+        "label": "Non-renewal",
+        "value": "renews for successive periods of equal length unless a party gives notice of non-renewal",
+        "page": 1
+      },
+      {
+        "label": "Entire Agreement",
+        "value": "entire understanding of the parties; may only be amended in writing signed by both parties",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality",
+        "value": "Keep other party's confidential information secret; use only for this Agreement; survives five (5) years after it ends",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Wrenfield Medical Devices Ltd",
+        "value": "Anselm Dovecote",
+        "page": 1
+      },
+      {
+        "label": "Title (Anselm Dovecote)",
+        "value": "Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Alderwick Community Trust",
+        "value": "Lucan Ashby-Crane",
+        "page": 1
+      },
+      {
+        "label": "Title (Lucan Ashby-Crane)",
+        "value": "Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signature lines",
+        "value": "By: lines are blank for both parties",
+        "page": 1
+      }
+    ],
+    "details_left_out": true
+  },
+  "input_tokens": 3977,
+  "latency_ms": 6539,
+  "output_tokens": 1153
+}

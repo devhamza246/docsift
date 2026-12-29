@@ -23,6 +23,21 @@ class InvoiceData(BaseModel):
     currency: str | None = None
     line_items: list[LineItem] | None = None
     subtotal: Decimal | None = None
+    discount: Decimal | None = Field(
+        None,
+        description=(
+            "Total taken off the bill (discounts, coupons, reductions, rounding down), as a positive number. Not one "
+            "that is already a line item, not amounts already paid, and not savings that are only mentioned because the prices already include them. "
+            "If there are several, their sum; evidence then quotes each printed line, joined with ' | '."
+        ),
+    )
+    fees: Decimal | None = Field(
+        None,
+        description=(
+            "Total of extra charges that are neither tax nor line items (shipping, delivery, service fee, tip, rounding up). "
+            "If there are several, their sum; evidence then quotes each printed line, joined with ' | '."
+        ),
+    )
     tax: Decimal | None = None
     total: Decimal | None = None
 
@@ -33,6 +48,21 @@ class ReceiptData(BaseModel):
     currency: str | None = None
     line_items: list[LineItem] | None = None
     subtotal: Decimal | None = None
+    discount: Decimal | None = Field(
+        None,
+        description=(
+            "Total taken off the bill (discounts, coupons, reductions, rounding down), as a positive number. Not one "
+            "that is already a line item, not amounts already paid, and not savings that are only mentioned because the prices already include them. "
+            "If there are several, their sum; evidence then quotes each printed line, joined with ' | '."
+        ),
+    )
+    fees: Decimal | None = Field(
+        None,
+        description=(
+            "Total of extra charges that are neither tax nor line items (shipping, delivery, service fee, tip, rounding up). "
+            "If there are several, their sum; evidence then quotes each printed line, joined with ' | '."
+        ),
+    )
     tax: Decimal | None = None
     total: Decimal | None = None
     payment_method: str | None = None

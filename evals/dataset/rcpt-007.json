@@ -41,6 +41,8 @@
     }
   ],
   "subtotal": "645.34",
+  "discount": null,
+  "fees": null,
   "tax": "64.53",
   "total": "709.87",
   "payment_method": "Contactless card"

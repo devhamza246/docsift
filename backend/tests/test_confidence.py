@@ -676,3 +676,37 @@ def test_blocking_issue_fields_are_added_to_review_even_at_low_threshold():
 def test_non_blocking_issue_does_not_force_review_fields():
     r = route({"total": sf(0.9, "10")}, frozenset({"total"}), 0.1, [Issue("date_order", ["total"], "x")])
     assert r.review_fields == [] and r.status == "saved"
+
+
+@pytest.mark.parametrize("value, evidence, ok", [
+    (8000, "Less: 1.00 Discount: 7999.00", True),  # several, added up
+    (7999, "Less: 1.00 Discount: 7999.00", True),  # one of them
+    (125, "Loyalty -125.00 | Rebate -30.00", False),  # one of the lines is forgotten
+    (155, "Loyalty -125.00 | Rebate -30.00", True),
+    (25, "Discount -25.00", True),
+    (8001, "Less: 1.00 Discount: 7999.00", False),
+    (5, "Discount", False),
+    (30, "Member 10% -20.00 | Coupon SAVE50 -10.00", True),
+    (10, "Member 10% -20.00", False),  # a percentage is not an amount
+    (50, "Coupon SAVE50 -10.00", False),  # nor is a part of a code
+    (True, "Discount 1.00", False),
+])
+def test_an_amount_sum_may_add_up_the_amounts_of_its_quote(value, evidence, ok):
+    fields = {"discount": F(value=value, confidence=1.0, evidence=evidence)}
+    flags = score(fields, [], None, True, kinds={"discount": "amount_sum"})["discount"].flags
+    assert ("value_not_in_evidence" not in flags) is ok
+
+
+@pytest.mark.parametrize("evidence, ok", [
+    ("Loyalty -20.00 | Rebate -5.00", True), ("Loyalty -20.00 | ", False), ("Loyalty -20.00 | Voucher -5.00", False),
+])
+def test_the_lines_of_a_sum_may_stand_apart_in_the_document(evidence, ok):
+    text = "Subtotal 100.00\nLoyalty -20.00\nShipping 7.00\nRebate -5.00\nTotal 82.00"
+    fields = {"discount": F(value=25, confidence=1.0, evidence=evidence)}
+    flags = score(fields, [], text, False, kinds={"discount": "amount_sum"})["discount"].flags
+    assert (flags == []) is ok
+
+
+def test_a_plain_amount_is_never_a_sum():
+    fields = {"total": F(value=110, confidence=1.0, evidence="Subtotal 100.00 Tax 10.00")}
+    assert "value_not_in_evidence" in score(fields, [], None, True, kinds={"total": "amount"})["total"].flags

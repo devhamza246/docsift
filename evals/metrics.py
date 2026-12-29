@@ -58,7 +58,7 @@ def field_match(kind: str, expected: Any, actual: Any) -> bool:
         return False
     if kind == "str":
         return norm_str(expected) == norm_str(actual)
-    if kind == "amount":
+    if kind in ("amount", "amount_sum"):
         a, b = _dec(expected), _dec(actual)
         return a is not None and b is not None and abs(a - b) <= AMOUNT_TOLERANCE
     if kind == "date":
@@ -203,6 +203,25 @@ def score_document(
             stored = extraction_fields.get("line_items")
             f1 = line_item_f1(truth["line_items"], (stored or {}).get("value") if isinstance(stored, dict) else None)
     return DocScore(doc_type, status, out, f1)
+
+
+def details_summary(truth: dict, extraction_fields: dict | None) -> dict:
+    """The open list of other details: how many were kept, how many look wrong, and how many labelled ones are there.
+
+    Not part of the accuracy: only documents whose truth lists `other_details` say what should be found.
+    """
+    field = (extraction_fields or {}).get("other_details")
+    kept = field.get("value") or [] if isinstance(field, dict) else []
+    scalars = {norm_text(f["value"]) for n, f in (extraction_fields or {}).items()
+               if isinstance(f, dict) and isinstance(f.get("value"), (str, int, float)) and not isinstance(f.get("value"), bool)}
+    values = [norm_text(f"{d.get('label')} {d.get('value')}") for d in kept]
+    expected = [norm_text(d["value"]) for d in truth.get("other_details") or []]
+    return {
+        "count": len(kept), "not_in_text": sum(d.get("found") is False for d in kept),
+        "repeated": sum(norm_text(d.get("value")) in scalars for d in kept),  # already held by a fixed field
+        "said_incomplete": isinstance(field, dict) and field.get("complete") is False,
+        "expected": len(expected), "expected_found": sum(any(e in v for v in values) for e in expected),
+    }
 
 
 # --- aggregates ----------------------------------------------------------------

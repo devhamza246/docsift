@@ -1,0 +1,195 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Velvetmoss Print Works",
+      "confidence": 0.9,
+      "evidence": "Velvetmoss Print Works"
+    },
+    "customer": {
+      "value": "Fernhollow Veterinary Clinic",
+      "confidence": 0.9,
+      "evidence": "Fernhollow Veterinary Clinic"
+    },
+    "invoice_number": {
+      "value": "INV-2026-7628",
+      "confidence": 0.98,
+      "evidence": "Invoice number: INV-2026-7628"
+    },
+    "issue_date": {
+      "value": "2026-02-06",
+      "confidence": 0.97,
+      "evidence": "Issued: 6 February 2026"
+    },
+    "due_date": {
+      "value": "2026-03-08",
+      "confidence": 0.97,
+      "evidence": "Due: 8 March 2026"
+    },
+    "currency": {
+      "value": "CHF",
+      "confidence": 0.97,
+      "evidence": "Subtotal\nCHF 35'089.55"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Data migration and verification",
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\nPart of framework order\n2.5\n925.64\n2'314.10"
+        },
+        "quantity": {
+          "value": 2.5,
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\nPart of framework order\n2.5\n925.64\n2'314.10"
+        },
+        "unit_price": {
+          "value": 925.64,
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\nPart of framework order\n2.5\n925.64\n2'314.10"
+        },
+        "amount": {
+          "value": 2314.1,
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\nPart of framework order\n2.5\n925.64\n2'314.10"
+        }
+      },
+      {
+        "description": {
+          "value": "Cloud hosting, production cluster",
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nBilled per calendar month\n13.5\n521.26\n7'037.01"
+        },
+        "quantity": {
+          "value": 13.5,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nBilled per calendar month\n13.5\n521.26\n7'037.01"
+        },
+        "unit_price": {
+          "value": 521.26,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nBilled per calendar month\n13.5\n521.26\n7'037.01"
+        },
+        "amount": {
+          "value": 7037.01,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nBilled per calendar month\n13.5\n521.26\n7'037.01"
+        }
+      },
+      {
+        "description": {
+          "value": "Custom report design and layout",
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\nDelivered to main office\n12\n611.51\n7'338.12"
+        },
+        "quantity": {
+          "value": 12,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\nDelivered to main office\n12\n611.51\n7'338.12"
+        },
+        "unit_price": {
+          "value": 611.51,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\nDelivered to main office\n12\n611.51\n7'338.12"
+        },
+        "amount": {
+          "value": 7338.12,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\nDelivered to main office\n12\n611.51\n7'338.12"
+        }
+      },
+      {
+        "description": {
+          "value": "Technical support retainer",
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n12\n1'533.36\n18'400.32"
+        },
+        "quantity": {
+          "value": 12,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n12\n1'533.36\n18'400.32"
+        },
+        "unit_price": {
+          "value": 1533.36,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n12\n1'533.36\n18'400.32"
+        },
+        "amount": {
+          "value": 18400.32,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nRef: contract schedule 2\n12\n1'533.36\n18'400.32"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 35089.55,
+      "confidence": 0.97,
+      "evidence": "Subtotal\nCHF 35'089.55"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 6667.01,
+      "confidence": 0.95,
+      "evidence": "VAT\nCHF 6'667.01"
+    },
+    "total": {
+      "value": 41756.56,
+      "confidence": 0.97,
+      "evidence": "Grand total\nCHF 41'756.56"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "134 Lantern Yard, Marlowe Cross 5192",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "28 Gantry Road, Marlowe Cross 3047",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Part of framework order",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Billed per calendar month",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Delivered to main office",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Ref: contract schedule 2",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Terms",
+        "value": "Payment within the period stated. Goods remain our property until paid in full.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3942,
+  "latency_ms": 6444,
+  "output_tokens": 2154
+}

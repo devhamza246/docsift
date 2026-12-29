@@ -1,0 +1,131 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Windlass Outdoor Supply",
+      "confidence": 0.99,
+      "evidence": "Windlass Outdoor Supply"
+    },
+    "date": {
+      "value": "2026-11-07",
+      "confidence": 0.99,
+      "evidence": "7 November 2026"
+    },
+    "currency": {
+      "value": "CHF",
+      "confidence": 0.99,
+      "evidence": "Amount (CHF)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Vitamin C tablets",
+          "confidence": 0.99,
+          "evidence": "Vitamin C tablets 1 40.94 40.94"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.99,
+          "evidence": "Vitamin C tablets 1 40.94 40.94"
+        },
+        "unit_price": {
+          "value": 40.94,
+          "confidence": 0.99,
+          "evidence": "Vitamin C tablets 1 40.94 40.94"
+        },
+        "amount": {
+          "value": 40.94,
+          "confidence": 0.99,
+          "evidence": "Vitamin C tablets 1 40.94 40.94"
+        }
+      },
+      {
+        "description": {
+          "value": "Almond croissant",
+          "confidence": 0.99,
+          "evidence": "Almond croissant 3 14.35 43.05"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.99,
+          "evidence": "Almond croissant 3 14.35 43.05"
+        },
+        "unit_price": {
+          "value": 14.35,
+          "confidence": 0.99,
+          "evidence": "Almond croissant 3 14.35 43.05"
+        },
+        "amount": {
+          "value": 43.05,
+          "confidence": 0.99,
+          "evidence": "Almond croissant 3 14.35 43.05"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 83.99,
+      "confidence": 0.99,
+      "evidence": "Subtotal CHF 83.99"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 4.2,
+      "confidence": 0.95,
+      "evidence": "VAT incl. CHF 4.20"
+    },
+    "total": {
+      "value": 88.19,
+      "confidence": 0.99,
+      "evidence": "Total CHF 88.19"
+    },
+    "payment_method": {
+      "value": "Mastercard",
+      "confidence": 0.99,
+      "evidence": "Method: Mastercard"
+    },
+    "other_details": [
+      {
+        "label": "Time",
+        "value": "18:03",
+        "page": 1
+      },
+      {
+        "label": "Address",
+        "value": "4 Harebell Court, Marlowe Cross 5278",
+        "page": 1
+      },
+      {
+        "label": "Item note (Vitamin C tablets)",
+        "value": "Includes setup and onboarding",
+        "page": 1
+      },
+      {
+        "label": "Item note (Almond croissant)",
+        "value": "Delivered to main office",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "484821",
+        "page": 1
+      },
+      {
+        "label": "Exchange policy",
+        "value": "Exchange within 14 days with this receipt.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3944,
+  "latency_ms": 6706,
+  "output_tokens": 1158
+}

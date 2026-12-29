@@ -152,7 +152,9 @@ table.ds-fields{ width:100%; border-collapse:collapse; font-size:.95rem; }
 .ds-fields tr.ds-review{ background:#FBF1EF; }
 .ds-items-title{ margin:1rem 0 .2rem; font-size:1.05rem; font-weight:700; }
 .ds-items-none{ margin:.2rem 0 1rem; }
+.ds-missing{ font-weight:700; color:var(--stamp); }
 .ds-items tbody th{ white-space:normal; overflow-wrap:anywhere; min-width:12rem; }
+.ds-details tbody th{ white-space:normal; overflow-wrap:anywhere; width:32%; }
 .ds-items .ds-val{ white-space:nowrap; }
 .ds-conf{ display:flex; align-items:center; gap:.6rem; }
 .ds-meter{ display:block; width:4.2rem; height:.55rem; background:#DCE2E8; border-radius:1px; overflow:hidden; flex:none; }
@@ -166,6 +168,7 @@ table.ds-fields{ width:100%; border-collapse:collapse; font-size:.95rem; }
   .ds-fields, .ds-fields tbody, .ds-fields tr, .ds-fields th, .ds-fields td{ display:block; }
   .ds-fields tbody tr{ border-bottom:1.5px solid var(--ink); padding:.4rem 0; }
   .ds-fields th, .ds-fields td{ border:0; padding:.25rem .9rem; }
+  .ds-details tbody th{ width:auto; }
   .ds-fields td::before{ content:attr(data-label); display:block; color:var(--muted); font-family:"Schibsted Grotesk",sans-serif; font-size:.8rem; }
   .ds-fields tr.ds-review > th:first-child{ box-shadow:none; padding-left:.9rem; }
   .ds-fields tr.ds-review{ box-shadow:inset 6px 0 0 var(--stamp); }

@@ -9,7 +9,6 @@ from app.schemas.registry import FIELD_KINDS, REQUIRED, ExtractedField
 
 TOLERANCE = Decimal("0.01")
 ROUNDING = Decimal("0.50")  # what a till can drop or add when it rounds a bill to whole units
-POS_FEE = Decimal(1)  # Pakistan: a fixed Re 1 on each till invoice (FBR, SRO 1279(I)/2021)
 
 ISO_4217 = frozenset(
     """AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD
@@ -196,22 +195,26 @@ def run_validators(doc_type: str, fields: dict[str, ExtractedField]) -> list[Iss
         if dates["due_date"] < dates["issue_date"]:
             issues.append(Issue("date_order", ["issue_date", "due_date"], "Due date is before issue date"))
 
-    amounts = {n: _amount(fields, n, issues) for n, k in kinds.items() if k == "amount" and n != "line_items"}
+    amounts = {n: _amount(fields, n, issues) for n, k in kinds.items() if k in ("amount", "amount_sum")}
     sub, tax, total = (amounts.get(n) for n in ("subtotal", "tax", "total"))
+    discount, fees = (amounts.get(n) or Decimal(0) for n in ("discount", "fees"))
     li = fields.get("line_items")
     line_issues: list[Issue] = []
     lines = _line_sum(li, line_issues) if sub is not None else None
-    lines_agree = lines is not None and _lines_agree(doc_type, lines, sub, tax, total)
+    lines_agree = lines is not None and _lines_agree(doc_type, lines, sub, tax, total, discount, fees)
 
-    if sub is not None and tax is not None and total is not None and abs(sub + tax - total) > TOLERANCE:
-        # The fee has no field of its own. It explains the gap only when the lines confirm the other amounts.
-        currency = getattr(fields.get("currency"), "value", None)
-        in_rupees = isinstance(currency, str) and currency.strip().upper() == "PKR"
-        is_fee = doc_type == "receipt" and in_rupees and lines_agree and total - sub - tax == POS_FEE
-        if not is_fee:
-            issues.append(
-                Issue("total_mismatch", ["subtotal", "tax", "total"], f"subtotal {sub} + tax {tax} != total {total}")
-            )
+    adjusted = [n for n in ("discount", "fees") if amounts.get(n)]
+    if sub is not None and total is not None and (tax is not None or adjusted):
+        net = sub + (tax or 0)
+        # The printed subtotal may already include the discount or the fees, so each may also be left out,
+        # unless the lines add up to the subtotal: then it includes neither.
+        plain = lines is not None and _lines_agree(doc_type, lines, sub, tax, total, Decimal(0), Decimal(0))
+        discounts, extras = ([discount], [fees]) if plain else ([discount, Decimal(0)], [fees, Decimal(0)])
+        if not any(abs(net - d + f - total) <= TOLERANCE for d in discounts for f in extras):
+            names = ["subtotal", *(["tax"] if tax is not None else []), *adjusted, "total"]
+            printed = " + ".join(f"{n} {amounts[n]}" for n in names if n not in ("discount", "total"))
+            less = f" - discount {discount}" if discount else ""
+            issues.append(Issue("total_mismatch", names, f"{printed}{less} != total {total}"))
 
     issues.extend(line_issues)
     if lines is not None and not lines_agree:
@@ -242,13 +245,17 @@ def _line_sum(li, issues: list[Issue]) -> Decimal | None:
     return sum(vals, Decimal(0))
 
 
-def _lines_agree(doc_type: str, lines: Decimal, sub: Decimal, tax: Decimal | None, total: Decimal | None) -> bool:
-    """Line prices may be before tax (sum = subtotal) or include it (sum = subtotal + tax).
+def _lines_agree(
+    doc_type: str, lines: Decimal, sub: Decimal, tax: Decimal | None, total: Decimal | None, discount: Decimal,
+    fees: Decimal,
+) -> bool:
+    """Line prices may be before tax (sum = subtotal) or include it, and the subtotal may already have the discount or fees.
 
     A till often rounds the whole bill, so a receipt whose totals are all whole numbers may differ a little.
     """
-    targets = [sub] if tax is None else [sub, sub + tax]
-    whole = all(v == v.to_integral_value() for v in (sub, tax, total) if v is not None)
+    targets = [sub + t + d - f for t in (tax or Decimal(0), Decimal(0)) for d in (discount, Decimal(0))
+               for f in (fees, Decimal(0))]
+    whole = all(v == v.to_integral_value() for v in (sub, tax, total, discount, fees) if v is not None)
     tolerance = ROUNDING if doc_type == "receipt" and whole else TOLERANCE
     return any(abs(lines - target) <= tolerance for target in targets)
 

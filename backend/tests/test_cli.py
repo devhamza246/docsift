@@ -348,3 +348,17 @@ def test_export_skips_document_with_missing_object(db_session, prefix, tmp_path,
     assert [json.loads(line).get("document_id") for line in out.read_text().splitlines()[1:]] == [str(ok.id)]
     assert cli.main(["export-corrections", "--out", str(out), "--files-dir", str(tmp_path / "f")]) == 0
     assert "skipped 1 documents" in capsys.readouterr().err
+
+
+def test_other_details_are_exported_but_not_archived(db_session, prefix, tmp_path):
+    """The archive outlives the deletion of the documents; the details can be personal."""
+    doc = corrected_doc(db_session, prefix)
+    ex = db_session.scalars(select(Extraction).where(Extraction.document_id == doc.id)).one()
+    details = [{"label": "Member number", "value": "M-123", "page": 1, "found": True}]
+    ex.fields = {**ex.fields, "other_details": {"value": details}}
+    db_session.commit()
+    out, archive = tmp_path / "c.jsonl", tmp_path / "a.jsonl"
+    cli.export_corrections(db_session, out)
+    assert json.loads(out.read_text().splitlines()[1])["unverified"]["other_details"] == details
+    cli.reset_demo(db_session, prefix=prefix, orphan_grace_s=0, archive_path=archive)
+    assert "vendor" in archive.read_text() and "M-123" not in archive.read_text()

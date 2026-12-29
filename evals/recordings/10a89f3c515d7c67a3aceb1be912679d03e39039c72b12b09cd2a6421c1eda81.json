@@ -1,0 +1,78 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Tessellate Cloud Services Inc.",
+        "Tidewater Cycle Co."
+      ],
+      "confidence": 0.95,
+      "evidence": "This agreement is between Tessellate Cloud Services Inc. (\"Provider\") and Tidewater Cycle Co. (\"Client\")."
+    },
+    "effective_date": {
+      "value": "2025-07-05",
+      "confidence": 0.6,
+      "evidence": "It starts on 05.07.2025."
+    },
+    "term": {
+      "value": "36 months",
+      "confidence": 0.95,
+      "evidence": "The agreement runs for 36 months from the start date."
+    },
+    "auto_renew": {
+      "value": true,
+      "confidence": 0.95,
+      "evidence": "At the end of the initial term this Agreement renews automatically for successive periods of equal length unless a party gives notice of non-renewal."
+    },
+    "payment_terms": {
+      "value": "Net 60",
+      "confidence": 0.95,
+      "evidence": "Payment terms: Net 60."
+    },
+    "termination_notice": {
+      "value": "60 days",
+      "confidence": 0.95,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 60 days prior written notice."
+    },
+    "governing_law": {
+      "value": "Republic of Ireland",
+      "confidence": 0.95,
+      "evidence": "The laws of the Republic of Ireland apply."
+    },
+    "total_fees": {
+      "value": 57624.48,
+      "confidence": 0.9,
+      "evidence": "Total fees: 57.624,48 EUR for the whole engagement."
+    },
+    "other_details": [
+      {
+        "label": "Provider address",
+        "value": "5 Harebell Court, Northvale 4025",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality period",
+        "value": "This obligation survives for five (5) years after the Agreement ends.",
+        "page": 1
+      },
+      {
+        "label": "Entire Agreement",
+        "value": "May only be amended in writing signed by both parties.",
+        "page": 1
+      },
+      {
+        "label": "Provider signatory",
+        "value": "Marguerite Thorne-Vale, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Client signatory",
+        "value": "Anselm Dovecote, Authorised Signatory",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3054,
+  "latency_ms": 3219,
+  "output_tokens": 895
+}

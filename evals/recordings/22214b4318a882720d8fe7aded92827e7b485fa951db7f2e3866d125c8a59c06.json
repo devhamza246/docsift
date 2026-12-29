@@ -1,0 +1,151 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Tinderbox Electronics",
+      "confidence": 0.99,
+      "evidence": "Tinderbox Electronics"
+    },
+    "date": {
+      "value": "2026-03-29",
+      "confidence": 0.99,
+      "evidence": "03/29/2026"
+    },
+    "currency": {
+      "value": "USD",
+      "confidence": 0.99,
+      "evidence": "Amt USD"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Potting compost, 40 litre bag",
+          "confidence": 0.98,
+          "evidence": "Potting compost, 40 3 64.71"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.99,
+          "evidence": "Potting compost, 40 3 64.71"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 64.71,
+          "confidence": 0.99,
+          "evidence": "Potting compost, 40 3 64.71"
+        }
+      },
+      {
+        "description": {
+          "value": "Almond croissant",
+          "confidence": 0.99,
+          "evidence": "Almond croissant 3 315.12"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.98,
+          "evidence": "Almond croissant 3 315.12"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 315.12,
+          "confidence": 0.98,
+          "evidence": "Almond croissant 3 315.12"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 379.83,
+      "confidence": 0.99,
+      "evidence": "SUBTOTAL $379.83"
+    },
+    "discount": {
+      "value": 15.0,
+      "confidence": 0.99,
+      "evidence": "Member discount $-12.00 | Coupon $-3.00"
+    },
+    "fees": {
+      "value": 1.0,
+      "confidence": 0.99,
+      "evidence": "Service fee $1.00"
+    },
+    "tax": {
+      "value": 37.98,
+      "confidence": 0.99,
+      "evidence": "TAX $37.98"
+    },
+    "total": {
+      "value": 403.81,
+      "confidence": 0.99,
+      "evidence": "TOTAL $403.81"
+    },
+    "payment_method": {
+      "value": "Debit card",
+      "confidence": 0.99,
+      "evidence": "Paid by: Debit card"
+    },
+    "other_details": [
+      {
+        "label": "Address",
+        "value": "226 Fennel Row, Thornwick 8321",
+        "page": 1
+      },
+      {
+        "label": "Document type",
+        "value": "RECEIPT",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "20:55",
+        "page": 1
+      },
+      {
+        "label": "Cashier",
+        "value": "Tobias W.",
+        "page": 1
+      },
+      {
+        "label": "Register",
+        "value": "POS 04",
+        "page": 1
+      },
+      {
+        "label": "Member number",
+        "value": "M-0032178",
+        "page": 1
+      },
+      {
+        "label": "Card",
+        "value": "ending in 0000",
+        "page": 1
+      },
+      {
+        "label": "Returns",
+        "value": "within 14 days",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "916440",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "PLEASE KEEP THIS RECEIPT",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3497,
+  "latency_ms": 6903,
+  "output_tokens": 1173
+}

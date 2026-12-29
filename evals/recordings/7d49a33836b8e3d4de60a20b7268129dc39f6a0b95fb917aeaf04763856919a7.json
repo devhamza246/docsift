@@ -1,0 +1,249 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Thistledown Office Supply",
+      "confidence": 0.95,
+      "evidence": "Thistledown Office Supply"
+    },
+    "customer": {
+      "value": "Tidewater Cycle Co.",
+      "confidence": 0.95,
+      "evidence": "Tidewater Cycle Co."
+    },
+    "invoice_number": {
+      "value": "INV-2026-4126",
+      "confidence": 0.98,
+      "evidence": "Invoice number: INV-2026-4126"
+    },
+    "issue_date": {
+      "value": "2026-07-23",
+      "confidence": 0.97,
+      "evidence": "Issued: 23 July 2026"
+    },
+    "due_date": {
+      "value": "2026-08-22",
+      "confidence": 0.97,
+      "evidence": "Due: 22 August 2026"
+    },
+    "currency": {
+      "value": "CHF",
+      "confidence": 0.97,
+      "evidence": "Amount (CHF)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Staff training workshop",
+          "confidence": 0.95,
+          "evidence": "Staff training workshop Delivered to main office 13 442.48 5'752.24"
+        },
+        "quantity": {
+          "value": 13,
+          "confidence": 0.95,
+          "evidence": "Staff training workshop Delivered to main office 13 442.48 5'752.24"
+        },
+        "unit_price": {
+          "value": 442.48,
+          "confidence": 0.95,
+          "evidence": "Staff training workshop Delivered to main office 13 442.48 5'752.24"
+        },
+        "amount": {
+          "value": 5752.24,
+          "confidence": 0.95,
+          "evidence": "Staff training workshop Delivered to main office 13 442.48 5'752.24"
+        }
+      },
+      {
+        "description": {
+          "value": "Freight forwarding, pallet consolidation to regional depot",
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot Billed per calendar month 7 1'224.37 8'570.59"
+        },
+        "quantity": {
+          "value": 7,
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot Billed per calendar month 7 1'224.37 8'570.59"
+        },
+        "unit_price": {
+          "value": 1224.37,
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot Billed per calendar month 7 1'224.37 8'570.59"
+        },
+        "amount": {
+          "value": 8570.59,
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot Billed per calendar month 7 1'224.37 8'570.59"
+        }
+      },
+      {
+        "description": {
+          "value": "Packaging materials and labels",
+          "confidence": 0.95,
+          "evidence": "Packaging materials and labels Reduced rate applied 9 878.93 7'910.37"
+        },
+        "quantity": {
+          "value": 9,
+          "confidence": 0.95,
+          "evidence": "Packaging materials and labels Reduced rate applied 9 878.93 7'910.37"
+        },
+        "unit_price": {
+          "value": 878.93,
+          "confidence": 0.95,
+          "evidence": "Packaging materials and labels Reduced rate applied 9 878.93 7'910.37"
+        },
+        "amount": {
+          "value": 7910.37,
+          "confidence": 0.95,
+          "evidence": "Packaging materials and labels Reduced rate applied 9 878.93 7'910.37"
+        }
+      },
+      {
+        "description": {
+          "value": "Custom report design and layout",
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout Ref: contract schedule 2 8.5 637.63 5'419.86"
+        },
+        "quantity": {
+          "value": 8.5,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout Ref: contract schedule 2 8.5 637.63 5'419.86"
+        },
+        "unit_price": {
+          "value": 637.63,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout Ref: contract schedule 2 8.5 637.63 5'419.86"
+        },
+        "amount": {
+          "value": 5419.86,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout Ref: contract schedule 2 8.5 637.63 5'419.86"
+        }
+      },
+      {
+        "description": {
+          "value": "Cloud hosting, production cluster",
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster Delivered to main office 10 1'703.43 17'034.30"
+        },
+        "quantity": {
+          "value": 10,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster Delivered to main office 10 1'703.43 17'034.30"
+        },
+        "unit_price": {
+          "value": 1703.43,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster Delivered to main office 10 1'703.43 17'034.30"
+        },
+        "amount": {
+          "value": 17034.3,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster Delivered to main office 10 1'703.43 17'034.30"
+        }
+      },
+      {
+        "description": {
+          "value": "Technical support retainer",
+          "confidence": 0.95,
+          "evidence": "Technical support retainer Delivered to main office 14.5 1'017.18 14'749.11"
+        },
+        "quantity": {
+          "value": 14.5,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer Delivered to main office 14.5 1'017.18 14'749.11"
+        },
+        "unit_price": {
+          "value": 1017.18,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer Delivered to main office 14.5 1'017.18 14'749.11"
+        },
+        "amount": {
+          "value": 14749.11,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer Delivered to main office 14.5 1'017.18 14'749.11"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 59436.47,
+      "confidence": 0.97,
+      "evidence": "Subtotal CHF 59'436.47"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 11292.93,
+      "confidence": 0.97,
+      "evidence": "VAT CHF 11'292.93"
+    },
+    "total": {
+      "value": 70729.4,
+      "confidence": 0.97,
+      "evidence": "Grand total CHF 70'729.40"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "174 Sorrel Square, Aldermouth 4459",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "191 Harebell Court, Kingsbarrow 2673",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Delivered to main office",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Billed per calendar month",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Reduced rate applied",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Ref: contract schedule 2",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Delivered to main office",
+        "page": 1
+      },
+      {
+        "label": "Line item note",
+        "value": "Delivered to main office",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Terms",
+        "value": "Payment within the period stated. Goods remain our property until paid in full.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 4013,
+  "latency_ms": 7808,
+  "output_tokens": 2692
+}

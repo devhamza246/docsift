@@ -34,18 +34,18 @@ The guided walkthrough and the one-click samples make the first 30 seconds self-
 
 ### Accuracy table to show (from `docs/eval-report.md` and `docs/eval-report-run1.md`)
 
-| Synthetic, 40 docs | Run 1 (before tuning) | Run 2 (final) |
+| Synthetic | Run 1 (40 docs, before tuning) | Run 3 (43 docs, current) |
 |---|---|---|
-| Scalar-field accuracy | 88.5% (284/321) | 99.7% (320/321) |
-| Agreement | 64.4% | 99.0% |
+| Scalar-field accuracy | 88.5% (284/321) | 99.5% (401/403) |
+| Agreement | 64.4% | 99.1% |
 | Auto-accepted precision | 90.4% | 100.0% |
-| Coverage | 89.8% | 89.8% |
-| Mean cost per document | $0.0081 (39 docs) | $0.0082 |
+| Coverage | 89.8% | 96.8% |
+| Mean cost per document | $0.0081 (39 docs) | $0.0077 |
 
 Honest talking point, say it plainly: "These are synthetic documents from my own generator, I did one round of
-prompt and schema tuning on the same 40, and each run was a single run. So 99.7% measures pipeline reliability, not
-accuracy on arbitrary real documents; I have no real documents measured yet. Mean cost is under two cents, but scans
-and escalated documents cost more, and text p95 latency is 16 s against a 15 s target."
+prompt and schema tuning on 40 of them, and each run was a single run. So 99.5% measures pipeline reliability, not
+accuracy on arbitrary real documents; I have no real documents measured yet. Mean cost is under one cent, but a scan
+costs about 2.4 cents, and a document that needs a second pass takes longer than 15 s."
 
 ## Recording checklist
 

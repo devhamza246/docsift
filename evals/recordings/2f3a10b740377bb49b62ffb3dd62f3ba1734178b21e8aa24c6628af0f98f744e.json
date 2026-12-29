@@ -1,0 +1,170 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Larkspur Data Systems Ltd",
+      "confidence": 0.95,
+      "evidence": "Larkspur Data Systems Ltd"
+    },
+    "customer": {
+      "value": "Bluebell Dental Practice",
+      "confidence": 0.95,
+      "evidence": "Bluebell Dental Practice"
+    },
+    "invoice_number": {
+      "value": "A-11703",
+      "confidence": 0.98,
+      "evidence": "Invoice #: A-11703"
+    },
+    "issue_date": {
+      "value": "2026-09-13",
+      "confidence": 0.98,
+      "evidence": "Date: Sep 13, 2026"
+    },
+    "due_date": {
+      "value": "2026-11-12",
+      "confidence": 0.98,
+      "evidence": "Due Date: Nov 12, 2026"
+    },
+    "currency": {
+      "value": "USD",
+      "confidence": 0.9,
+      "evidence": "Amount (USD)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Consulting services, workflow audit",
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nIncludes setup and onboarding\n3\n401.82\n1,205.46"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nIncludes setup and onboarding\n3\n401.82\n1,205.46"
+        },
+        "unit_price": {
+          "value": 401.82,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nIncludes setup and onboarding\n3\n401.82\n1,205.46"
+        },
+        "amount": {
+          "value": 1205.46,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nIncludes setup and onboarding\n3\n401.82\n1,205.46"
+        }
+      },
+      {
+        "description": {
+          "value": "Cloud hosting, production cluster",
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nDelivered to main office\n4\n2,090.02\n8,360.08"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nDelivered to main office\n4\n2,090.02\n8,360.08"
+        },
+        "unit_price": {
+          "value": 2090.02,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nDelivered to main office\n4\n2,090.02\n8,360.08"
+        },
+        "amount": {
+          "value": 8360.08,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nDelivered to main office\n4\n2,090.02\n8,360.08"
+        }
+      },
+      {
+        "description": {
+          "value": "Technical support retainer",
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nPart of framework order\n7\n1,042.69\n7,298.83"
+        },
+        "quantity": {
+          "value": 7,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nPart of framework order\n7\n1,042.69\n7,298.83"
+        },
+        "unit_price": {
+          "value": 1042.69,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nPart of framework order\n7\n1,042.69\n7,298.83"
+        },
+        "amount": {
+          "value": 7298.83,
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nPart of framework order\n7\n1,042.69\n7,298.83"
+        }
+      },
+      {
+        "description": {
+          "value": "Quarterly on-site calibration of laboratory scales (Building B)",
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales (Building\nB)\nBilled per calendar month\n15.5\n2,402.58\n37,239.99"
+        },
+        "quantity": {
+          "value": 15.5,
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales (Building\nB)\nBilled per calendar month\n15.5\n2,402.58\n37,239.99"
+        },
+        "unit_price": {
+          "value": 2402.58,
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales (Building\nB)\nBilled per calendar month\n15.5\n2,402.58\n37,239.99"
+        },
+        "amount": {
+          "value": 37239.99,
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales (Building\nB)\nBilled per calendar month\n15.5\n2,402.58\n37,239.99"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 54104.36,
+      "confidence": 0.97,
+      "evidence": "Subtotal\n$54,104.36"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 5410.44,
+      "confidence": 0.97,
+      "evidence": "Sales Tax\n$5,410.44"
+    },
+    "total": {
+      "value": 59514.8,
+      "confidence": 0.97,
+      "evidence": "Total\n$59,514.80"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "48 Harebell Court, Marlowe Cross 1162",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "46 Cinder Lane, Easterbrook 7765",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3945,
+  "latency_ms": 6230,
+  "output_tokens": 2081
+}

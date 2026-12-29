@@ -141,6 +141,7 @@ class AnthropicClient:
     def __init__(self, api_key: str, timeout_s: float | None = None, client=None):
         """`timeout_s` overrides the per-stage, per-model defaults for every call."""
         self._timeout_s = timeout_s
+        self.output_limit: int | None = None  # a lower limit than max_tokens(stage), for a run with a budget
         self._client = client or anthropic.Anthropic(
             api_key=api_key, timeout=timeout_s or SONNET_TIMEOUT_S, max_retries=0
         )
@@ -150,7 +151,7 @@ class AnthropicClient:
         return self._client.messages.create(
             **extra,
             model=model,
-            max_tokens=max_tokens(stage),
+            max_tokens=min(max_tokens(stage), self.output_limit or MAX_TOKENS),
             timeout=self._timeout_s or default_timeout_s(model, stage),
             # Appended here, after the caller computed any recording key, so replay keys stay stable.
             system=system if forced else f"{system}\n\n{AUTO_TOOL_SUFFIX}",
@@ -254,10 +255,14 @@ class RecordingClient:
         self._dir.mkdir(parents=True, exist_ok=True)
         key = recording_key(model, stage, system, content, tool)
         payload = {
-            "data": result.data, "input_tokens": result.input_tokens,
-            "output_tokens": result.output_tokens, "latency_ms": result.latency_ms,
+            "data": result.data,  # in the order of the reply: it shows what a cut reply had finished
+            "input_tokens": result.input_tokens, "latency_ms": result.latency_ms, "output_tokens": result.output_tokens,
         }
-        (self._dir / f"{key}.json").write_text(json.dumps(payload, indent=2, sort_keys=True))
+        if result.truncated:
+            payload["truncated"] = True
+        tmp = self._dir / f"{key}.tmp"  # renamed when whole, so a killed run leaves no half recording
+        tmp.write_text(json.dumps(payload, indent=2))
+        tmp.replace(self._dir / f"{key}.json")
         return result
 
 

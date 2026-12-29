@@ -1,0 +1,73 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Pennywhistle Software Inc.",
+        "Harrowgate Civic Works"
+      ],
+      "confidence": 0.95,
+      "evidence": "This Agreement is made between Pennywhistle Software Inc. (the \"Provider\") and Harrowgate Civic Works (the \"Client\")."
+    },
+    "effective_date": {
+      "value": "2025-08-04",
+      "confidence": 0.98,
+      "evidence": "This Agreement takes effect on 4 August 2025 (the \"Effective Date\")."
+    },
+    "term": {
+      "value": "5 years",
+      "confidence": 0.95,
+      "evidence": "The initial term of this Agreement is 5 years from the Effective Date."
+    },
+    "auto_renew": {
+      "value": false,
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties."
+    },
+    "payment_terms": {
+      "value": "Net 45",
+      "confidence": 0.95,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: Net 45."
+    },
+    "termination_notice": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "governing_law": {
+      "value": "England and Wales",
+      "confidence": 0.95,
+      "evidence": "This Agreement shall be governed by and construed in accordance with the laws of England and Wales."
+    },
+    "total_fees": {
+      "value": 25547.51,
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are $25,547.51."
+    },
+    "other_details": [
+      {
+        "label": "Provider address",
+        "value": "31 Plover Terrace, Northvale 4789",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality survival",
+        "value": "This obligation survives for five (5) years after the Agreement ends.",
+        "page": 1
+      },
+      {
+        "label": "Provider signatory",
+        "value": "Isolde Marrowby, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Client signatory",
+        "value": "Anselm Dovecote, Authorised Signatory",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3080,
+  "latency_ms": 2976,
+  "output_tokens": 855
+}

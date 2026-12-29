@@ -47,6 +47,8 @@
     }
   ],
   "subtotal": "1137.70",
+  "discount": null,
+  "fees": null,
   "tax": "216.16",
   "total": "1353.86",
   "payment_method": "Debit card"

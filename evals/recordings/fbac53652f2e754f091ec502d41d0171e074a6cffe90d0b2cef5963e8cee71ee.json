@@ -1,0 +1,168 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Copperfen Engineering AG",
+      "confidence": 0.98,
+      "evidence": "Copperfen Engineering AG"
+    },
+    "customer": {
+      "value": "Ptarmigan Outfitters Inc.",
+      "confidence": 0.97,
+      "evidence": "Ptarmigan Outfitters Inc."
+    },
+    "invoice_number": {
+      "value": "RE358221",
+      "confidence": 0.9,
+      "evidence": "Reference: RE358221"
+    },
+    "issue_date": {
+      "value": "2026-05-08",
+      "confidence": 0.88,
+      "evidence": "Tax point: 05/08/2026"
+    },
+    "due_date": {
+      "value": "2026-07-07",
+      "confidence": 0.9,
+      "evidence": "Settlement date: 07/07/2026"
+    },
+    "currency": {
+      "value": "GBP",
+      "confidence": 0.99,
+      "evidence": "Amount (GBP)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Quarterly on-site calibration of laboratory scales (Building B)",
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\nRef: contract schedule 2\n12\n2,467.80\n29,613.60"
+        },
+        "quantity": {
+          "value": 12,
+          "confidence": 0.99,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\nRef: contract schedule 2\n12\n2,467.80\n29,613.60"
+        },
+        "unit_price": {
+          "value": 2467.8,
+          "confidence": 0.99,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\nRef: contract schedule 2\n12\n2,467.80\n29,613.60"
+        },
+        "amount": {
+          "value": 29613.6,
+          "confidence": 0.99,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\nRef: contract schedule 2\n12\n2,467.80\n29,613.60"
+        }
+      },
+      {
+        "description": {
+          "value": "Consulting services, workflow audit",
+          "confidence": 0.97,
+          "evidence": "Consulting services, workflow audit\nBilled per calendar month\n19\n406.77\n7,728.63"
+        },
+        "quantity": {
+          "value": 19,
+          "confidence": 0.99,
+          "evidence": "Consulting services, workflow audit\nBilled per calendar month\n19\n406.77\n7,728.63"
+        },
+        "unit_price": {
+          "value": 406.77,
+          "confidence": 0.99,
+          "evidence": "Consulting services, workflow audit\nBilled per calendar month\n19\n406.77\n7,728.63"
+        },
+        "amount": {
+          "value": 7728.63,
+          "confidence": 0.99,
+          "evidence": "Consulting services, workflow audit\nBilled per calendar month\n19\n406.77\n7,728.63"
+        }
+      },
+      {
+        "description": {
+          "value": "Data migration and verification",
+          "confidence": 0.97,
+          "evidence": "Data migration and verification\nIncludes setup and onboarding\n8\n643.38\n5,147.04"
+        },
+        "quantity": {
+          "value": 8,
+          "confidence": 0.99,
+          "evidence": "Data migration and verification\nIncludes setup and onboarding\n8\n643.38\n5,147.04"
+        },
+        "unit_price": {
+          "value": 643.38,
+          "confidence": 0.99,
+          "evidence": "Data migration and verification\nIncludes setup and onboarding\n8\n643.38\n5,147.04"
+        },
+        "amount": {
+          "value": 5147.04,
+          "confidence": 0.99,
+          "evidence": "Data migration and verification\nIncludes setup and onboarding\n8\n643.38\n5,147.04"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 42489.27,
+      "confidence": 0.99,
+      "evidence": "Net\n\u00a342,489.27"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 0,
+      "confidence": 0.99,
+      "evidence": "VAT\n\u00a30.00"
+    },
+    "total": {
+      "value": 42489.27,
+      "confidence": 0.99,
+      "evidence": "Balance due\n\u00a342,489.27"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "53 Fennel Row\nNorthvale 1322",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "79 Gantry Road\nMarlowe Cross 1112",
+        "page": 1
+      },
+      {
+        "label": "Ref (line 1)",
+        "value": "contract schedule 2",
+        "page": 1
+      },
+      {
+        "label": "Line 2 note",
+        "value": "Billed per calendar month",
+        "page": 1
+      },
+      {
+        "label": "Line 3 note",
+        "value": "Includes setup and onboarding",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Terms",
+        "value": "Registered office as above. Please remit within terms.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3818,
+  "latency_ms": 12747,
+  "output_tokens": 2324
+}

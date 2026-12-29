@@ -41,6 +41,8 @@
     }
   ],
   "subtotal": "687.41",
+  "discount": null,
+  "fees": null,
   "tax": "68.74",
   "total": "756.15",
   "payment_method": "Mastercard"

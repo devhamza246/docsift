@@ -1,0 +1,222 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Wrenfield Medical Devices Ltd",
+      "confidence": 0.99,
+      "evidence": "Wrenfield Medical Devices Ltd"
+    },
+    "customer": {
+      "value": "Ptarmigan Outfitters Inc.",
+      "confidence": 0.99,
+      "evidence": "Ptarmigan Outfitters Inc."
+    },
+    "invoice_number": {
+      "value": "A-43115",
+      "confidence": 0.99,
+      "evidence": "Invoice #: A-43115"
+    },
+    "issue_date": {
+      "value": "2026-05-07",
+      "confidence": 0.99,
+      "evidence": "May 7, 2026"
+    },
+    "due_date": {
+      "value": "2026-06-21",
+      "confidence": 0.99,
+      "evidence": "Jun 21, 2026"
+    },
+    "currency": {
+      "value": "USD",
+      "confidence": 0.99,
+      "evidence": "Amount (USD)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Staff training workshop",
+          "confidence": 0.99,
+          "evidence": "Staff training workshop"
+        },
+        "quantity": {
+          "value": 13.5,
+          "confidence": 0.98,
+          "evidence": "Staff training workshop 13.5 2,300.79 31,060.67"
+        },
+        "unit_price": {
+          "value": 2300.79,
+          "confidence": 0.98,
+          "evidence": "Staff training workshop 13.5 2,300.79 31,060.67"
+        },
+        "amount": {
+          "value": 31060.67,
+          "confidence": 0.98,
+          "evidence": "Staff training workshop 13.5 2,300.79 31,060.67"
+        }
+      },
+      {
+        "description": {
+          "value": "Technical support retainer",
+          "confidence": 0.99,
+          "evidence": "Technical support retainer"
+        },
+        "quantity": {
+          "value": 13,
+          "confidence": 0.98,
+          "evidence": "Technical support retainer 13 2,150.32 27,954.16"
+        },
+        "unit_price": {
+          "value": 2150.32,
+          "confidence": 0.98,
+          "evidence": "Technical support retainer 13 2,150.32 27,954.16"
+        },
+        "amount": {
+          "value": 27954.16,
+          "confidence": 0.98,
+          "evidence": "Technical support retainer 13 2,150.32 27,954.16"
+        }
+      },
+      {
+        "description": {
+          "value": "Packaging materials and labels",
+          "confidence": 0.99,
+          "evidence": "Packaging materials and labels"
+        },
+        "quantity": {
+          "value": 8,
+          "confidence": 0.98,
+          "evidence": "Packaging materials and labels 8 2,032.10 16,256.80"
+        },
+        "unit_price": {
+          "value": 2032.1,
+          "confidence": 0.98,
+          "evidence": "Packaging materials and labels 8 2,032.10 16,256.80"
+        },
+        "amount": {
+          "value": 16256.8,
+          "confidence": 0.98,
+          "evidence": "Packaging materials and labels 8 2,032.10 16,256.80"
+        }
+      },
+      {
+        "description": {
+          "value": "Custom report design and layout",
+          "confidence": 0.99,
+          "evidence": "Custom report design and layout"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.98,
+          "evidence": "Custom report design and layout 2 822.18 1,644.36"
+        },
+        "unit_price": {
+          "value": 822.18,
+          "confidence": 0.98,
+          "evidence": "Custom report design and layout 2 822.18 1,644.36"
+        },
+        "amount": {
+          "value": 1644.36,
+          "confidence": 0.98,
+          "evidence": "Custom report design and layout 2 822.18 1,644.36"
+        }
+      },
+      {
+        "description": {
+          "value": "Cloud hosting, production cluster",
+          "confidence": 0.99,
+          "evidence": "Cloud hosting, production cluster"
+        },
+        "quantity": {
+          "value": 6,
+          "confidence": 0.98,
+          "evidence": "Cloud hosting, production cluster 6 2,165.78 12,994.68"
+        },
+        "unit_price": {
+          "value": 2165.78,
+          "confidence": 0.98,
+          "evidence": "Cloud hosting, production cluster 6 2,165.78 12,994.68"
+        },
+        "amount": {
+          "value": 12994.68,
+          "confidence": 0.98,
+          "evidence": "Cloud hosting, production cluster 6 2,165.78 12,994.68"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 89910.67,
+      "confidence": 0.99,
+      "evidence": "$89,910.67"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 6923.12,
+      "confidence": 0.99,
+      "evidence": "$6,923.12"
+    },
+    "total": {
+      "value": 96833.79,
+      "confidence": 0.99,
+      "evidence": "$96,833.79"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "231 Gantry Road, Aldermouth 3763",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "239 Cinder Lane, Lowenfield 4516",
+        "page": 1
+      },
+      {
+        "label": "Staff training workshop note",
+        "value": "Part of framework order",
+        "page": 1
+      },
+      {
+        "label": "Technical support retainer note",
+        "value": "Ref: contract schedule 2",
+        "page": 1
+      },
+      {
+        "label": "Packaging materials and labels note",
+        "value": "Billed per calendar month",
+        "page": 1
+      },
+      {
+        "label": "Custom report design and layout note",
+        "value": "Includes setup and onboarding",
+        "page": 1
+      },
+      {
+        "label": "Cloud hosting note",
+        "value": "Reduced rate applied",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Payment terms",
+        "value": "Payment is due by the date shown above.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 4983,
+  "latency_ms": 11078,
+  "output_tokens": 2027
+}

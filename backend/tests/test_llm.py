@@ -1,3 +1,4 @@
+import json
 import socket
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -57,6 +58,21 @@ def test_record_replay_roundtrip(tmp_path):
     assert len(list(tmp_path.glob("*.json"))) == 1
     second = _call(ReplayClient(tmp_path))
     assert second.data == first.data == {"x": 1}
+
+
+def test_a_recording_remembers_that_the_reply_was_cut(tmp_path):
+    from app.llm.client import LLMResult
+
+    for name, cut in (("cut", True), ("whole", False)):
+        reply = LLMResult(data={"x": 1}, input_tokens=1, output_tokens=2, latency_ms=3, truncated=cut)
+        _call(RecordingClient(FakeClient([reply]), tmp_path), text=name)
+        assert _call(ReplayClient(tmp_path), text=name).truncated is cut
+    assert sorted("truncated" in json.loads(p.read_text()) for p in tmp_path.iterdir()) == [False, True]
+
+
+def test_a_recording_keeps_the_order_of_the_reply(tmp_path):
+    _call(RecordingClient(FakeClient([{"z": 1, "a": 2}]), tmp_path))
+    assert list(_call(ReplayClient(tmp_path)).data) == ["z", "a"]
 
 
 def test_replay_missing_key_raises(tmp_path):

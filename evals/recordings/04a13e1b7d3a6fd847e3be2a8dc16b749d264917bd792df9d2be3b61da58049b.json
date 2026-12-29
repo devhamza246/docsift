@@ -1,0 +1,185 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Marrowdale Fabrication Ltd",
+      "confidence": 0.95,
+      "evidence": "Marrowdale Fabrication Ltd"
+    },
+    "customer": {
+      "value": "Ptarmigan Outfitters Inc.",
+      "confidence": 0.95,
+      "evidence": "Ptarmigan Outfitters Inc."
+    },
+    "invoice_number": {
+      "value": "2025/652",
+      "confidence": 0.97,
+      "evidence": "Invoice No.: 2025/652"
+    },
+    "issue_date": {
+      "value": "2025-07-19",
+      "confidence": 0.97,
+      "evidence": "Invoice date: 19.07.2025"
+    },
+    "due_date": {
+      "value": "2025-09-02",
+      "confidence": 0.97,
+      "evidence": "Payment due: 02.09.2025"
+    },
+    "currency": {
+      "value": "EUR",
+      "confidence": 0.97,
+      "evidence": "Net amount\n20.676,54 EUR"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Consulting services, workflow audit",
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\n7\n889,30\n6.225,10"
+        },
+        "quantity": {
+          "value": 7,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\n7\n889,30\n6.225,10"
+        },
+        "unit_price": {
+          "value": 889.3,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\n7\n889,30\n6.225,10"
+        },
+        "amount": {
+          "value": 6225.1,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\n7\n889,30\n6.225,10"
+        }
+      },
+      {
+        "description": {
+          "value": "Staff training workshop",
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\n4\n427,01\n1.708,04"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\n4\n427,01\n1.708,04"
+        },
+        "unit_price": {
+          "value": 427.01,
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\n4\n427,01\n1.708,04"
+        },
+        "amount": {
+          "value": 1708.04,
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\n4\n427,01\n1.708,04"
+        }
+      },
+      {
+        "description": {
+          "value": "Print run, product catalogue",
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n1\n2.404,02\n2.404,02"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n1\n2.404,02\n2.404,02"
+        },
+        "unit_price": {
+          "value": 2404.02,
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n1\n2.404,02\n2.404,02"
+        },
+        "amount": {
+          "value": 2404.02,
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n1\n2.404,02\n2.404,02"
+        }
+      },
+      {
+        "description": {
+          "value": "Quarterly on-site calibration of laboratory scales (Building B)",
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\n9\n1.148,82\n10.339,38"
+        },
+        "quantity": {
+          "value": 9,
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\n9\n1.148,82\n10.339,38"
+        },
+        "unit_price": {
+          "value": 1148.82,
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\n9\n1.148,82\n10.339,38"
+        },
+        "amount": {
+          "value": 10339.38,
+          "confidence": 0.95,
+          "evidence": "Quarterly on-site calibration of laboratory scales\n(Building B)\n9\n1.148,82\n10.339,38"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 20676.54,
+      "confidence": 0.97,
+      "evidence": "Net amount\n20.676,54 EUR"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 4135.31,
+      "confidence": 0.97,
+      "evidence": "VAT\n4.135,31 EUR"
+    },
+    "total": {
+      "value": 24811.85,
+      "confidence": 0.97,
+      "evidence": "Total due\n24.811,85 EUR"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "190 Quarry Wharf, Easterbrook 6368",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "15 Harebell Court, Marlowe Cross 6904",
+        "page": 1
+      },
+      {
+        "label": "Status",
+        "value": "PAID",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Note (German)",
+        "value": "Bitte geben Sie die Rechnungsnummer bei Zahlung an.",
+        "page": 1
+      },
+      {
+        "label": "Terms",
+        "value": "Late payment may incur interest.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3939,
+  "latency_ms": 6055,
+  "output_tokens": 2018
+}

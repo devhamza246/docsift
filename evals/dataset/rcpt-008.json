@@ -41,6 +41,8 @@
     }
   ],
   "subtotal": "784.09",
+  "discount": null,
+  "fees": null,
   "tax": "0.00",
   "total": "784.09",
   "payment_method": "Visa"

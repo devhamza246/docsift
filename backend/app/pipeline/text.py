@@ -10,6 +10,7 @@ import pymupdf
 SCANNED_TEXT_THRESHOLD = 30  # fewer characters than this + an image => scanned
 STAMPED_TEXT_THRESHOLD = 250  # fewer than this on top of a page-filling image: a stamp or header, not the content
 PAGE_IMAGE_COVERAGE = 0.5
+PICTURE_COVERAGE = 0.05  # smaller ones are mostly logos and icons
 MIN_OUTLINE_PATHS = 20  # almost no text but this many drawn shapes: text converted to outlines
 
 MAX_RENDER_PIXELS = 25_000_000  # cap for decoded images and rendered pages
@@ -35,6 +36,7 @@ class PageText:
     index: int
     text: str
     is_scanned: bool
+    has_picture: bool = False  # a text page with a picture on it, whose words the text does not have
 
 
 def _kind(data: bytes) -> str:
@@ -145,6 +147,15 @@ def page_count(data: bytes) -> int:
         doc.close()
 
 
+def _picture_areas(page: pymupdf.Page) -> list[float]:
+    return [abs(pymupdf.Rect(i["bbox"]) & page.rect) for i in page.get_image_info()]
+
+
+def _picture_share(page: pymupdf.Page) -> float:
+    """How much of the page its largest picture covers, 0 to 1."""
+    return max(_picture_areas(page), default=0) / (abs(page.rect) or 1)
+
+
 def _needs_vision(page: pymupdf.Page, chars: int) -> bool:
     """True when the page's text layer is not its content, so the page has to be read as an image."""
     if chars < SCANNED_TEXT_THRESHOLD:
@@ -152,8 +163,7 @@ def _needs_vision(page: pymupdf.Page, chars: int) -> bool:
             return True
         return sum(1 for kind, _ in page.get_bboxlog() if kind.endswith("path")) >= MIN_OUTLINE_PATHS
     if chars < STAMPED_TEXT_THRESHOLD:
-        largest = max((abs(pymupdf.Rect(i["bbox"]) & page.rect) for i in page.get_image_info()), default=0)
-        return largest >= PAGE_IMAGE_COVERAGE * abs(page.rect)
+        return _picture_share(page) >= PAGE_IMAGE_COVERAGE
     return False
 
 
@@ -166,7 +176,10 @@ def extract_pages(data: bytes) -> list[PageText]:
         pages = []
         for i, page in enumerate(doc):
             text = page.get_text("text").strip()
-            pages.append(PageText(index=i, text=text, is_scanned=_needs_vision(page, len(text))))
+            scanned = _needs_vision(page, len(text))
+            # all pictures together: one picture is often stored as many strips
+            pictures = sum(_picture_areas(page)) >= PICTURE_COVERAGE * abs(page.rect)
+            pages.append(PageText(i, text, scanned, not scanned and pictures))
         return pages
     except Exception:
         raise UnreadableDocument("The PDF could not be read.") from None

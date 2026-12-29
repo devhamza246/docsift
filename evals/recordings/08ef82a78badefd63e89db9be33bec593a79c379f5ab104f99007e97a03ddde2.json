@@ -1,0 +1,197 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Juniper & Ash Market",
+      "confidence": 0.99,
+      "evidence": "Juniper & Ash Market"
+    },
+    "date": {
+      "value": "2025-01-31",
+      "confidence": 0.99,
+      "evidence": "2025-01-31"
+    },
+    "currency": {
+      "value": "CAD",
+      "confidence": 0.99,
+      "evidence": "Amount (CAD)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Paperback novel",
+          "confidence": 0.99,
+          "evidence": "Paperback novel 3 56,15 168,45"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.99,
+          "evidence": "Paperback novel 3 56,15 168,45"
+        },
+        "unit_price": {
+          "value": 56.15,
+          "confidence": 0.98,
+          "evidence": "Paperback novel 3 56,15 168,45"
+        },
+        "amount": {
+          "value": 168.45,
+          "confidence": 0.98,
+          "evidence": "Paperback novel 3 56,15 168,45"
+        }
+      },
+      {
+        "description": {
+          "value": "Oat flat white",
+          "confidence": 0.99,
+          "evidence": "Oat flat white 1 114,28 114,28"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.99,
+          "evidence": "Oat flat white 1 114,28 114,28"
+        },
+        "unit_price": {
+          "value": 114.28,
+          "confidence": 0.98,
+          "evidence": "Oat flat white 1 114,28 114,28"
+        },
+        "amount": {
+          "value": 114.28,
+          "confidence": 0.98,
+          "evidence": "Oat flat white 1 114,28 114,28"
+        }
+      },
+      {
+        "description": {
+          "value": "Almond croissant",
+          "confidence": 0.99,
+          "evidence": "Almond croissant 4 55,85 223,40"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.99,
+          "evidence": "Almond croissant 4 55,85 223,40"
+        },
+        "unit_price": {
+          "value": 55.85,
+          "confidence": 0.98,
+          "evidence": "Almond croissant 4 55,85 223,40"
+        },
+        "amount": {
+          "value": 223.4,
+          "confidence": 0.98,
+          "evidence": "Almond croissant 4 55,85 223,40"
+        }
+      },
+      {
+        "description": {
+          "value": "Vitamin C tablets",
+          "confidence": 0.99,
+          "evidence": "Vitamin C tablets 3 100,18 300,54"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.99,
+          "evidence": "Vitamin C tablets 3 100,18 300,54"
+        },
+        "unit_price": {
+          "value": 100.18,
+          "confidence": 0.98,
+          "evidence": "Vitamin C tablets 3 100,18 300,54"
+        },
+        "amount": {
+          "value": 300.54,
+          "confidence": 0.98,
+          "evidence": "Vitamin C tablets 3 100,18 300,54"
+        }
+      },
+      {
+        "description": {
+          "value": "Phone charging cable, braided 2m",
+          "confidence": 0.99,
+          "evidence": "Phone charging cable, braided 2m 1 56,01 56,01"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.99,
+          "evidence": "Phone charging cable, braided 2m 1 56,01 56,01"
+        },
+        "unit_price": {
+          "value": 56.01,
+          "confidence": 0.98,
+          "evidence": "Phone charging cable, braided 2m 1 56,01 56,01"
+        },
+        "amount": {
+          "value": 56.01,
+          "confidence": 0.98,
+          "evidence": "Phone charging cable, braided 2m 1 56,01 56,01"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 862.68,
+      "confidence": 0.99,
+      "evidence": "C$862,68"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 71.17,
+      "confidence": 0.99,
+      "evidence": "C$71,17"
+    },
+    "total": {
+      "value": 933.85,
+      "confidence": 0.99,
+      "evidence": "C$933,85"
+    },
+    "payment_method": {
+      "value": "Visa",
+      "confidence": 0.99,
+      "evidence": "Tender: Visa"
+    },
+    "other_details": [
+      {
+        "label": "Document type",
+        "value": "RECEIPT",
+        "page": 1
+      },
+      {
+        "label": "Address",
+        "value": "177 Fennel Row, Kingsbarrow 4354",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "15:11",
+        "page": 1
+      },
+      {
+        "label": "Watermark",
+        "value": "DUPLICATE",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "251668",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "Customer copy.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3944,
+  "latency_ms": 9537,
+  "output_tokens": 1687
+}

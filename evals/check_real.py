@@ -12,7 +12,7 @@ import sys
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from app.schemas.registry import FIELD_KINDS
+from app.schemas.registry import FIELD_KINDS, OTHER_DETAILS
 
 REAL_DIR = Path(__file__).resolve().parent / "dataset" / "real"
 MIN_PER_TYPE = 5  # below this a per-type figure is anecdote; warn, do not fail
@@ -23,7 +23,7 @@ _LINE_COLS = {"description", "quantity", "unit_price", "amount"}
 def _check_value(kind: str, v) -> str | None:
     if v is None:
         return None
-    if kind == "amount":
+    if kind in ("amount", "amount_sum"):
         try:
             Decimal(str(v))
         except InvalidOperation:
@@ -77,7 +77,7 @@ def check(directory: Path) -> tuple[list[str], list[str], dict[str, int]]:
             errors.append(f"{i}: truth is not valid JSON: {ex}")
             continue
         kinds = FIELD_KINDS[t]
-        for k in set(truth) - set(kinds):
+        for k in set(truth) - set(kinds) - {OTHER_DETAILS}:
             errors.append(f"{i}: unknown truth field {k!r} for type {t}")
         for k, v in truth.items():
             if k in kinds and (msg := _check_value(kinds[k], v)):

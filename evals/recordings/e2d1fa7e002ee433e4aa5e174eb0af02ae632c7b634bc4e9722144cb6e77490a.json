@@ -1,0 +1,78 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Wrenfield Medical Devices Ltd",
+        "Tidewater Cycle Co."
+      ],
+      "confidence": 0.95,
+      "evidence": "This Agreement is made between Wrenfield Medical Devices Ltd (the \"Provider\") and Tidewater Cycle Co. (the \"Client\")."
+    },
+    "effective_date": {
+      "value": "2025-06-27",
+      "confidence": 0.97,
+      "evidence": "This Agreement takes effect on 27 June 2025 (the \"Effective Date\")."
+    },
+    "term": {
+      "value": "24 months",
+      "confidence": 0.95,
+      "evidence": "The initial term of this Agreement is 24 months from the Effective Date."
+    },
+    "auto_renew": {
+      "value": true,
+      "confidence": 0.9,
+      "evidence": "At the end of the initial term this Agreement renews automatically for successive periods of equal length unless a party gives notice of non-renewal."
+    },
+    "payment_terms": {
+      "value": "Net 45",
+      "confidence": 0.95,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: Net 45."
+    },
+    "termination_notice": {
+      "value": "90 days",
+      "confidence": 0.95,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 90 days prior written notice."
+    },
+    "governing_law": {
+      "value": "Canton of Zurich, Switzerland",
+      "confidence": 0.9,
+      "evidence": "This Agreement shall be governed by and construed in accordance with the laws of the Canton of Zurich, Switzerland."
+    },
+    "total_fees": {
+      "value": 810849.31,
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are $810,849.31."
+    },
+    "other_details": [
+      {
+        "label": "Provider address",
+        "value": "147 Plover Terrace, Marlowe Cross 7143",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality period",
+        "value": "Obligation survives for five (5) years after the Agreement ends",
+        "page": 1
+      },
+      {
+        "label": "Provider signatory",
+        "value": "Odalys Fennimore, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Client signatory",
+        "value": "Tobias Wrenfield, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Footer",
+        "value": "Confidential - for the parties named herein.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3157,
+  "latency_ms": 3216,
+  "output_tokens": 966
+}

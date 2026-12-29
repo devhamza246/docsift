@@ -1,0 +1,61 @@
+{
+  "vendor": "Pennywhistle Software Inc.",
+  "customer": "Mistral Ridge Hotels",
+  "invoice_number": "2025/043",
+  "issue_date": "2025-08-14",
+  "due_date": "2025-09-13",
+  "currency": "USD",
+  "line_items": [
+    {
+      "description": "Staff training workshop",
+      "quantity": 12,
+      "unit_price": "2155.88",
+      "amount": "25870.56"
+    },
+    {
+      "description": "Annual maintenance plan, premium tier",
+      "quantity": 18,
+      "unit_price": "567.71",
+      "amount": "10218.78"
+    },
+    {
+      "description": "Technical support retainer",
+      "quantity": 19,
+      "unit_price": "1064.87",
+      "amount": "20232.53"
+    },
+    {
+      "description": "Data migration and verification",
+      "quantity": 13,
+      "unit_price": "1752.58",
+      "amount": "22783.54"
+    }
+  ],
+  "subtotal": "79105.41",
+  "discount": "155.00",
+  "fees": "48.50",
+  "tax": "6526.20",
+  "total": "85525.11",
+  "other_details": [
+    {
+      "label": "Purchase order",
+      "value": "PO-77-4410"
+    },
+    {
+      "label": "Your contact",
+      "value": "Odalys Fennimore, extension 214"
+    },
+    {
+      "label": "Account reference",
+      "value": "CUST-009182"
+    },
+    {
+      "label": "Delivery note",
+      "value": "DN 5530 of the north warehouse"
+    },
+    {
+      "label": "Remarks",
+      "value": "Leave parcels at gate 3"
+    }
+  ]
+}

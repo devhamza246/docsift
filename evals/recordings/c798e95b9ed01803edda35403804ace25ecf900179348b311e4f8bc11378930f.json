@@ -1,0 +1,9 @@
+{
+  "data": {
+    "type": "invoice",
+    "reason": "The document is titled \"INVOICE\" from Pennywhistle Software Inc. to Mistral Ridge Hotels, itemizes charges with a total of $85,525.11, and states a due date of Sep 13, 2025 with a request to quote the invoice number with payment, so it is a bill requesting payment."
+  },
+  "input_tokens": 1112,
+  "latency_ms": 1863,
+  "output_tokens": 155
+}

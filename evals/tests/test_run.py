@@ -10,7 +10,7 @@ import pytest
 from rapidfuzz import fuzz
 
 from app.config import get_settings
-from app.llm.client import ImageBlock, LLMResult, RecordingClient, TextBlock
+from app.llm.client import ImageBlock, LLMError, LLMResult, RecordingClient, TextBlock, ToolSpec
 from app.pipeline.text import extract_pages, render_page
 from app.pipeline.validators import DATE_PATTERNS, parse_amount, parse_date
 from app.schemas.registry import FIELD_KINDS
@@ -281,6 +281,104 @@ def test_live_mode_without_key_exits_2(monkeypatch, capsys, tmp_path):
     assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
 
 
+def test_resume_pays_only_for_calls_without_a_recording(recorded, tmp_path):
+    rec = tmp_path / "rec"
+    shutil.copytree(recorded["dir"], rec)
+    next(rec.glob("*.json")).unlink()  # one of the calls was never recorded
+    docs = [(e["type"], json.loads((DATASET / e["truth"]).read_text()), (DATASET / e["file"]).read_bytes()) for e in _text_docs()]
+
+    class Counting(OracleClient):
+        calls = 0
+
+        def complete(self, **kw):
+            Counting.calls += 1
+            return super().complete(**kw)
+
+    data = run.run_eval(
+        mode="live", recordings_dir=rec, out=tmp_path / "r.json", ids=recorded["ids"], resume=True,
+        client=run._Reuse(rec, RecordingClient(Counting(docs), rec)), log=lambda *_: None,
+    )
+    assert Counting.calls == 1 and [d["fields"] for d in data["documents"]] == [d["fields"] for d in recorded["live"]["documents"]]
+    assert len(list(rec.glob("*.json"))) == len(list(recorded["dir"].glob("*.json")))
+
+
+def test_resume_counts_only_new_calls_towards_the_cap_and_first_goes_first(recorded, tmp_path):
+    rec = tmp_path / "rec"
+    shutil.copytree(recorded["dir"], rec)
+    last = max(recorded["ids"])
+    data = run.run_eval(
+        mode="live", recordings_dir=rec, out=tmp_path / "r.json", ids=recorded["ids"], resume=True, max_usd=0.0052,
+        first=[last], client=run._Reuse(rec, RecordingClient(OracleClient([]), rec)), log=lambda *_: None,
+    )
+    assert Decimal(data["cost_usd_total"]) > Decimal("0.0002") and data["aborted"] is False  # reused cost would stop it
+    assert data["documents"][0]["id"] == last and len(data["documents"]) == len(recorded["ids"])
+
+
+class Expensive:
+    """Answers with as many tokens as it is allowed to."""
+
+    output_limit = None
+
+    def __init__(self, error=None):
+        self.limits, self.error = [], error
+
+    def complete(self, **kw):
+        n = min(12_000, self.output_limit)
+        self.limits.append(self.output_limit)
+        if self.error:
+            raise LLMError("timeout", retryable=True, usage_estimate=(1000, n))
+        return LLMResult(data={}, input_tokens=1000, output_tokens=n, latency_ms=1, truncated=True)
+
+
+@pytest.mark.parametrize("error", [False, True])
+def test_the_budget_is_never_exceeded_whatever_the_replies_cost(error):
+    inner = Expensive(error)
+    budget = run._Budget(inner, 0.35)
+    call = dict(model="claude-sonnet-5-6", system="s" * 6000, content=[TextBlock("t")], tool=ToolSpec("t", {}), stage="extract")
+    for _ in range(10):
+        try:
+            budget.complete(**call)
+        except LLMError:
+            pass
+    assert 2 <= len(inner.limits) <= 4 and budget.left >= 0 and budget.stopped
+
+
+def test_a_reply_cut_by_the_budget_is_not_recorded_and_stops_the_run(tmp_path):
+    budget = run._Budget(Expensive(), 0.05)
+    call = dict(model="claude-sonnet-5-6", system="s", content=[TextBlock("t")], tool=ToolSpec("t", {}), stage="extract")
+    with pytest.raises(LLMError):
+        RecordingClient(budget, tmp_path).complete(**call)
+    assert budget.stopped and not list(tmp_path.iterdir())
+
+
+def test_a_run_stops_at_the_document_that_the_budget_cannot_pay(monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "test")
+    monkeypatch.setattr(run, "AnthropicClient", lambda key: Expensive())
+    data = run.run_eval(mode="live", recordings_dir=tmp_path / "rec", out=tmp_path / "r.json",
+                        ids={"inv-001", "agr-001"}, max_usd=0.0001, log=lambda *_: None)
+    assert data["aborted"] and data["documents"] == [] and data["not_run"] == ["agr-001", "inv-001"]
+    assert not (tmp_path / "rec" / "models.json").exists()
+
+
+def test_the_run_goes_on_with_documents_that_the_rest_still_pays_for(monkeypatch, tmp_path):
+    """A scan needs the expensive model; the text document after it does not."""
+    class Cheap(Expensive):
+        def complete(self, **kw):
+            scan = any(isinstance(b, ImageBlock) for b in kw["content"])
+            return LLMResult(data={"type": "invoice" if scan else "other", "confidence": 0.9}, input_tokens=500, output_tokens=50, latency_ms=1)
+
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "test")
+    monkeypatch.setattr(run, "AnthropicClient", lambda key: Cheap())
+    data = run.run_eval(mode="live", recordings_dir=tmp_path / "rec", ids={"inv-003", "agr-001"}, first=["inv-003"],
+                        max_usd=0.03, log=lambda *_: None)
+    assert data["aborted"] and data["not_run"] == ["inv-003"] and [d["id"] for d in data["documents"]] == ["agr-001"]
+
+
+def test_first_must_name_selected_documents(tmp_path):
+    with pytest.raises(ValueError, match="inv-999"):
+        run.run_eval(mode="replay", recordings_dir=tmp_path, ids={"inv-001"}, first=["inv-999"], log=lambda *_: None)
+
+
 def test_max_usd_aborts_the_run(recorded, tmp_path):
     docs = [
         (e["type"], json.loads((DATASET / e["truth"]).read_text()), (DATASET / e["file"]).read_bytes()) for e in _text_docs()
@@ -396,11 +494,11 @@ def test_end_to_end_with_wrong_answers_and_a_missing_recording(tmp_path):
     wrong = {(d["id"], f["name"]) for d in data["documents"] for f in d["fields"] if not f["correct"]}
     assert wrong == {("inv-001", "vendor"), ("rcpt-010", "payment_method")} | {("agr-001", f["name"]) for f in by["agr-001"]["fields"]}
     s = summarize(FieldScore.from_dict(f) for d in data["documents"] for f in d["fields"])
-    assert (s["total"], s["correct"]) == (32, 22)
+    assert (s["total"], s["correct"]) == (36, 26)
     assert (s["eligible"], s["accepted"], s["accepted_correct"]) == (31, 22, 21)
     assert s["auto_accepted_precision"] == 21 / 22
     assert s["coverage"] == 22 / 31
-    assert s["review_adjusted_correct"] == 23  # the corrupted vendor was routed to review
+    assert s["review_adjusted_correct"] == 27  # the corrupted vendor was routed to review
     vendor = next(f for f in by["inv-001"]["fields"] if f["name"] == "vendor")
     assert vendor["review"] and not vendor["accepted"]
     halluc = next(f for f in by["rcpt-010"]["fields"] if f["name"] == "payment_method")
@@ -443,7 +541,7 @@ def test_real_source_flows_through_run_eval(recorded, tmp_path):
                         ids={"inv-001", "real-001"}, log=lambda *_: None)
     assert {d["id"]: d["source"] for d in data["documents"]} == {"inv-001": "synthetic", "real-001": "real"}
     md = report.render(data)
-    assert "| **Accuracy** | 100.0% (9/9) | 100.0% (9/9) |" in md
+    assert "| **Accuracy** | 100.0% (11/11) | 100.0% (11/11) |" in md
 
 
 def test_limit_spreads_across_types_and_is_validated(tmp_path):

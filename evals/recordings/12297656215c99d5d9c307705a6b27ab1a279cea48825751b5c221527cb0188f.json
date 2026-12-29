@@ -1,0 +1,209 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Nimbus Stationery",
+      "confidence": 0.95,
+      "evidence": "Nimbus Stationery"
+    },
+    "date": {
+      "value": "2026-11-03",
+      "confidence": 0.9,
+      "evidence": "Date: 03/11/2026"
+    },
+    "currency": {
+      "value": "USD",
+      "confidence": 0.9,
+      "evidence": "Amt USD"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Paperback novel",
+          "confidence": 0.95,
+          "evidence": "Paperback novel\n1\n14.47"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.8,
+          "evidence": "1"
+        },
+        "unit_price": {
+          "value": 14.47,
+          "confidence": 0.5,
+          "evidence": "14.47"
+        },
+        "amount": {
+          "value": 14.47,
+          "confidence": 0.8,
+          "evidence": "14.47"
+        }
+      },
+      {
+        "description": {
+          "value": "Tomato seedlings, tray of six",
+          "confidence": 0.95,
+          "evidence": "Tomato seedlings,\ntray of six\n4\n86.76"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.8,
+          "evidence": "4"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 86.76,
+          "confidence": 0.8,
+          "evidence": "86.76"
+        }
+      },
+      {
+        "description": {
+          "value": "Almond croissant",
+          "confidence": 0.95,
+          "evidence": "Almond croissant\n3\n179.97"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.8,
+          "evidence": "3"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 179.97,
+          "confidence": 0.8,
+          "evidence": "179.97"
+        }
+      },
+      {
+        "description": {
+          "value": "Sparkling water 750ml",
+          "confidence": 0.95,
+          "evidence": "Sparkling water 750ml\n4\n70.04"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.8,
+          "evidence": "4"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 70.04,
+          "confidence": 0.8,
+          "evidence": "70.04"
+        }
+      },
+      {
+        "description": {
+          "value": "Batteries AA, 12 pack",
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n1\n118.92"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.8,
+          "evidence": "1"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 118.92,
+          "confidence": 0.8,
+          "evidence": "118.92"
+        }
+      },
+      {
+        "description": {
+          "value": "Vitamin C tablets",
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets\n2\n207.50"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.8,
+          "evidence": "2"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 207.5,
+          "confidence": 0.8,
+          "evidence": "207.50"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 677.66,
+      "confidence": 0.9,
+      "evidence": "SUBTOTAL\n$677.66"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 0,
+      "confidence": 0.9,
+      "evidence": "TAX\n$0.00"
+    },
+    "total": {
+      "value": 677.66,
+      "confidence": 0.9,
+      "evidence": "TOTAL\n$677.66"
+    },
+    "payment_method": {
+      "value": "Mastercard",
+      "confidence": 0.9,
+      "evidence": "Paid by: Mastercard"
+    },
+    "other_details": [
+      {
+        "label": "Address",
+        "value": "43 Fennel Row, Aldermouth 9248",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "15:08",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "263809",
+        "page": 1
+      },
+      {
+        "label": "Footer",
+        "value": "THANK YOU - PLEASE KEEP THIS RECEIPT",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3531,
+  "latency_ms": 5002,
+  "output_tokens": 1635
+}

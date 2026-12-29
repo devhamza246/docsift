@@ -149,14 +149,15 @@ def test_scan_has_no_text_layer():
         assert len(scan) <= 250_000
 
 
-def test_cli_writes_40_documents_with_expected_split(tmp_path):
+def test_cli_writes_the_documents_with_expected_split(tmp_path):
     out = tmp_path / "ds"
     out.mkdir()
     (out / "keep.txt").write_text("not ours")
     main(["--seed", "7", "--out", str(out)])
     assert (out / "keep.txt").read_text() == "not ours"
     manifest = json.loads((out / "manifest.json").read_text())
-    assert len(manifest) == 40
+    manifest, extras = manifest[:40], manifest[40:]
+    assert [(r["id"], r["scanned"]) for r in extras] == [("inv-101", False), ("rcpt-101", True), ("agr-101", False)]
     ids = [r["id"] for r in manifest]
     assert ids == sorted(ids)
     by_type = {t: [r for r in manifest if r["type"] == t] for t in TYPES}
@@ -164,16 +165,28 @@ def test_cli_writes_40_documents_with_expected_split(tmp_path):
     assert ids[0].startswith("agr-") and "inv-001" in ids and "rcpt-001" in ids
     assert [r["scanned"] for r in manifest] == [(i + 1) % 4 == 0 for i in range(40)]
     assert sum(r["scanned"] for r in manifest) == 10
-    assert len(list(out.glob("*.pdf"))) == 40 and len(list(out.glob("*.json"))) == 41
-    for r in manifest:
+    assert len(list(out.glob("*.pdf"))) == 43 and len(list(out.glob("*.json"))) == 44
+    for r in manifest + extras:
         assert set(r) == {"id", "type", "source", "scanned", "template", "file", "truth"}
         assert r["source"] == "synthetic" and r["file"] == f"{r['id']}.pdf" and r["truth"] == f"{r['id']}.json"
         assert r["template"] in {t.name for t in TEMPLATES[r["type"]]}
         pdf = (out / r["file"]).read_bytes()
         truth = json.loads((out / r["truth"]).read_text())
-        assert set(truth) == set(FIELD_KINDS[r["type"]])
+        assert set(truth) == set(FIELD_KINDS[r["type"]]) | ({"other_details"} if r in extras else set())
         assert all(p.is_scanned for p in extract_pages(pdf)) == r["scanned"]
         if r["scanned"]:
             assert len(pdf) <= 250_000
     assert sum(p.stat().st_size for p in out.iterdir()) < 6_000_000
     assert not (out / "real").exists()
+
+
+def test_extras_print_every_adjustment_and_detail_and_add_up():
+    tpl = TEMPLATES["invoice"][0]
+    adjustments = [("discount", "Coupon", "20.00"), ("discount", "Member", "5.00"), ("fees", "Shipping", "7.50")]
+    base = _truth_for("invoice", tpl, 4)
+    t = truth_mod.with_extras(base, adjustments, [("Purchase order", "PO-1")])
+    assert (t["discount"], t["fees"]) == ("25.00", "7.50")
+    assert Decimal(t["total"]) == Decimal(base["total"]) - Decimal("17.50")
+    text = _text(render_pdf("invoice", t, tpl.name, random.Random(4), adjustments))
+    for printed in ("Coupon", "-20.00", "Member", "-5.00", "Shipping", "7.50", "Purchase order: PO-1", fmt_number(t["total"], tpl.numfmt)):
+        assert printed in text

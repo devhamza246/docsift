@@ -1,0 +1,200 @@
+{
+  "data": {
+    "currency": {
+      "value": "USD",
+      "confidence": 0.9,
+      "evidence": "Amount (USD)"
+    },
+    "vendor": {
+      "value": "Pennywhistle Software Inc.",
+      "confidence": 0.95,
+      "evidence": "Pennywhistle Software Inc."
+    },
+    "customer": {
+      "value": "Mistral Ridge Hotels",
+      "confidence": 0.95,
+      "evidence": "Mistral Ridge Hotels"
+    },
+    "invoice_number": {
+      "value": "2025/043",
+      "confidence": 0.98,
+      "evidence": "Invoice #: 2025/043"
+    },
+    "issue_date": {
+      "value": "2025-08-14",
+      "confidence": 0.98,
+      "evidence": "Date: Aug 14, 2025"
+    },
+    "due_date": {
+      "value": "2025-09-13",
+      "confidence": 0.98,
+      "evidence": "Due Date: Sep 13, 2025"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Staff training workshop",
+          "confidence": 0.95,
+          "evidence": "Staff training workshop\nBilled per calendar month\n12\n2,155.88\n25,870.56"
+        },
+        "quantity": {
+          "value": 12,
+          "confidence": 0.95,
+          "evidence": "12"
+        },
+        "unit_price": {
+          "value": 2155.88,
+          "confidence": 0.95,
+          "evidence": "2,155.88"
+        },
+        "amount": {
+          "value": 25870.56,
+          "confidence": 0.95,
+          "evidence": "25,870.56"
+        }
+      },
+      {
+        "description": {
+          "value": "Annual maintenance plan, premium tier",
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\nBilled per calendar month\n18\n567.71\n10,218.78"
+        },
+        "quantity": {
+          "value": 18,
+          "confidence": 0.95,
+          "evidence": "18"
+        },
+        "unit_price": {
+          "value": 567.71,
+          "confidence": 0.95,
+          "evidence": "567.71"
+        },
+        "amount": {
+          "value": 10218.78,
+          "confidence": 0.95,
+          "evidence": "10,218.78"
+        }
+      },
+      {
+        "description": {
+          "value": "Technical support retainer",
+          "confidence": 0.95,
+          "evidence": "Technical support retainer\nIncludes setup and onboarding\n19\n1,064.87\n20,232.53"
+        },
+        "quantity": {
+          "value": 19,
+          "confidence": 0.95,
+          "evidence": "19"
+        },
+        "unit_price": {
+          "value": 1064.87,
+          "confidence": 0.95,
+          "evidence": "1,064.87"
+        },
+        "amount": {
+          "value": 20232.53,
+          "confidence": 0.95,
+          "evidence": "20,232.53"
+        }
+      },
+      {
+        "description": {
+          "value": "Data migration and verification",
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\nPart of framework order\n13\n1,752.58\n22,783.54"
+        },
+        "quantity": {
+          "value": 13,
+          "confidence": 0.95,
+          "evidence": "13"
+        },
+        "unit_price": {
+          "value": 1752.58,
+          "confidence": 0.95,
+          "evidence": "1,752.58"
+        },
+        "amount": {
+          "value": 22783.54,
+          "confidence": 0.95,
+          "evidence": "22,783.54"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 79105.41,
+      "confidence": 0.95,
+      "evidence": "Subtotal\n$79,105.41"
+    },
+    "discount": {
+      "value": 155.0,
+      "confidence": 0.9,
+      "evidence": "Loyalty discount\n$-125.00 | Volume rebate\n$-30.00"
+    },
+    "fees": {
+      "value": 48.5,
+      "confidence": 0.9,
+      "evidence": "Shipping and handling\n$48.50"
+    },
+    "tax": {
+      "value": 6526.2,
+      "confidence": 0.95,
+      "evidence": "Sales Tax\n$6,526.20"
+    },
+    "total": {
+      "value": 85525.11,
+      "confidence": 0.95,
+      "evidence": "Total\n$85,525.11"
+    },
+    "other_details": [
+      {
+        "label": "Address (vendor)",
+        "value": "64 Millrace Street, Kingsbarrow 4991",
+        "page": 1
+      },
+      {
+        "label": "Address (customer)",
+        "value": "159 Gantry Road, Northvale 7124",
+        "page": 1
+      },
+      {
+        "label": "Purchase order",
+        "value": "PO-77-4410",
+        "page": 1
+      },
+      {
+        "label": "Your contact",
+        "value": "Odalys Fennimore, extension 214",
+        "page": 1
+      },
+      {
+        "label": "Account reference",
+        "value": "CUST-009182",
+        "page": 1
+      },
+      {
+        "label": "Delivery note",
+        "value": "DN 5530 of the north warehouse",
+        "page": 1
+      },
+      {
+        "label": "Remarks",
+        "value": "Leave parcels at gate 3",
+        "page": 1
+      },
+      {
+        "label": "Line 2 note",
+        "value": "Billed per calendar month",
+        "page": 1
+      },
+      {
+        "label": "Line 4 note",
+        "value": "Part of framework order",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 4046,
+  "latency_ms": 5567,
+  "output_tokens": 1837
+}

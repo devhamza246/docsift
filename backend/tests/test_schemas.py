@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from app.schemas.registry import FIELD_KINDS, REQUIRED, SCHEMAS, ExtractedField, parse_fields, tool_schema
+from app.schemas.registry import FIELD_KINDS, REQUIRED, SCHEMAS, ExtractedField, parse_fields, positive, tool_schema
 
 TYPES = ["invoice", "receipt", "agreement"]
 
@@ -20,9 +20,11 @@ def test_required_values():
 def test_tool_schema_wraps_every_field():
     s = tool_schema("invoice")
     assert s["type"] == "object"
-    assert set(s["properties"]) == set(SCHEMAS["invoice"].model_fields)
+    assert set(s["properties"]) == set(SCHEMAS["invoice"].model_fields) | {"other_details", "details_left_out"}
     assert "$ref" not in str(s) and "$defs" not in s
     for name, prop in s["properties"].items():
+        if name in ("other_details", "details_left_out"):
+            continue
         if name == "line_items":
             assert prop["type"] == "array"
             item = prop["items"]
@@ -96,3 +98,31 @@ def test_empty_cells_do_not_lower_the_confidence_of_the_items():
            "unit_price": empty, "amount": {"value": 5, "confidence": 0.8, "evidence": "Widget 5"}}
     assert parse_fields("invoice", {"line_items": [row]})["line_items"].confidence == 0.8
     assert parse_fields("invoice", {"line_items": [dict.fromkeys(row, empty)]})["line_items"].confidence == 0
+
+
+@pytest.mark.parametrize("t", TYPES)
+def test_every_type_asks_for_the_other_details_last(t):
+    s = tool_schema(t)
+    assert list(s["properties"])[-2:] == ["other_details", "details_left_out"]
+    assert {"other_details", "details_left_out"} <= set(s["required"])
+    entry = s["properties"]["other_details"]["items"]
+    assert set(entry["required"]) == set(entry["properties"]) == {"label", "value", "page"}
+
+
+@pytest.mark.parametrize("t", ["invoice", "receipt"])
+def test_bills_have_a_discount_and_fees(t):
+    assert FIELD_KINDS[t]["discount"] == FIELD_KINDS[t]["fees"] == "amount_sum"
+    assert not {"discount", "fees"} & REQUIRED[t]
+
+
+def test_a_discount_printed_as_a_negative_number_is_stored_positive():
+    out = parse_fields("receipt", {"discount": {"value": -25.0, "confidence": 0.9, "evidence": "Discount -25.00"}})
+    assert out["discount"].value == 25.0
+    assert positive("-25.00") == positive("25.00") == "25.00" and positive(None) is None
+
+
+def test_a_reviewer_may_type_the_discount_with_a_minus_sign():
+    from app.api.review import coerce
+
+    assert coerce("receipt", "discount", "amount_sum", "-25.00") == coerce("receipt", "discount", "amount_sum", "25.00")
+    assert coerce("receipt", "discount", "amount_sum", "") is None

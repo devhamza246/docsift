@@ -26,10 +26,11 @@ from sqlalchemy.orm import Session
 from app import storage
 from app.config import get_settings
 from app.db import Base
-from app.llm.client import AnthropicClient, LLMClient, LLMError, RecordingClient, ReplayClient
+from app.llm.client import AnthropicClient, LLMClient, LLMError, RecordingClient, ReplayClient, estimate_tokens, max_tokens
+from app.llm.pricing import cost_usd
 from app.models import Document, Extraction, Usage
 from app.pipeline.run import process_document
-from evals.metrics import score_document
+from evals.metrics import details_summary, score_document
 
 EVALS_DIR = Path(__file__).resolve().parent
 BACKEND_DIR = EVALS_DIR.parent / "backend"
@@ -171,6 +172,61 @@ class _Tracking:
             raise
 
 
+class _Budget:
+    """Makes `max_usd` a hard limit: a reply is never allowed to be longer than what is left can pay for.
+
+    When too little is left for a useful reply, the call is refused and `stopped` says so. The run then goes on with
+    the documents that the rest still pays for (text costs a tenth of a scan).
+    """
+
+    MIN_OUTPUT_TOKENS = 3000  # the longest replies in the last live run were about this long
+    EXTRA_INPUT_TOKENS = 1500  # estimate_tokens was up to 900 too low for text
+
+    def __init__(self, inner: AnthropicClient, max_usd: float):
+        self.inner, self.left, self.stopped = inner, Decimal(str(max_usd)), None
+
+    def complete(self, **kw):
+        model, stage = kw["model"], kw["stage"]
+        tokens = estimate_tokens(kw["system"], kw["content"], kw["tool"]) + self.EXTRA_INPUT_TOKENS
+        before = cost_usd(model, tokens, 0)
+        affordable = int((self.left - before) * 1_000_000 / (cost_usd(model, tokens, 1_000_000) - before))
+        if affordable < min(self.MIN_OUTPUT_TOKENS, max_tokens(stage)):
+            self._stop()
+        self.inner.output_limit = affordable
+        try:
+            result = self.inner.complete(**kw)
+        except LLMError as exc:
+            if billed := exc.usage or exc.usage_estimate:
+                self.left -= cost_usd(model, *billed)
+            if exc.usage and affordable < max_tokens(stage):
+                self._stop()  # thinking alone can use up a lowered limit
+            raise
+        self.left -= cost_usd(model, result.input_tokens, result.output_tokens)
+        if result.truncated and affordable < max_tokens(stage):
+            self._stop()  # cut by the budget, not by the model's own limit: not a result to keep
+        return result
+
+    def _stop(self):
+        self.stopped = f"${self.left} left of --max-usd is too little for the next reply"
+        raise LLMError(self.stopped, retryable=False)
+
+
+class _Reuse:
+    """Answers from the recordings that still match; only a call without one goes to the paid client."""
+
+    def __init__(self, recordings_dir: Path, inner: LLMClient):
+        self.replay, self.inner = ReplayClient(recordings_dir), inner
+        self.reused_usd = Decimal(0)
+
+    def complete(self, **kw):
+        try:
+            result = self.replay.complete(**kw)
+            self.reused_usd += cost_usd(kw["model"], result.input_tokens, result.output_tokens)
+            return result
+        except LLMError:
+            return self.inner.complete(**kw)
+
+
 def _run_one(engine, entry: dict, client: _Tracking, threshold: float) -> dict:
     data = entry["_file"].read_bytes()
     truth = json.loads(entry["_truth"].read_text(encoding="utf-8"))
@@ -216,6 +272,7 @@ def _run_one(engine, entry: dict, client: _Tracking, threshold: float) -> dict:
         "path": "vision" if scanned else "text",
         "fields": [f.to_dict() for f in doc_score.fields],
         "line_item_f1": doc_score.line_item_f1,
+        "other_details": details_summary(truth, fields),
         "cost_usd": format(cost, "f"),
         "latency_ms": int(usage[1]),
         "input_tokens": int(usage[2]),
@@ -230,9 +287,11 @@ def run_eval(
     *, mode: str, recordings_dir: Path = RECORDINGS_DIR, out: Path | None = None, limit: int | None = None,
     types: set[str] | None = None, ids: set[str] | None = None, max_usd: float = DEFAULT_MAX_USD,
     client: LLMClient | None = None, dataset_dir: Path = DATASET_DIR, real_dir: Path | None = REAL_DIR,
-    log: Callable[..., None] = print,
+    log: Callable[..., None] = print, resume: bool = False, first: list[str] | None = None,
 ) -> dict:
-    """Run the dataset through the pipeline. `client` overrides the mode's default client (tests)."""
+    """Run the dataset through the pipeline. With `resume`, a live run reuses recordings that still match;
+    only new calls count towards `max_usd`. `first` names documents to run before the others.
+    `client` overrides the mode's default client (tests)."""
     if mode not in ("live", "replay"):
         raise ValueError(f"unknown mode {mode!r}")
     if limit is not None and limit < 1:
@@ -240,17 +299,25 @@ def run_eval(
     settings = get_settings()
     entries, manifest_hash = load_dataset(dataset_dir, real_dir)
     selected = _select(entries, limit, types, ids)
+    if unknown := set(first or []) - {e["id"] for e in selected}:
+        raise ValueError(f"not among the selected documents: {', '.join(sorted(unknown))}")
+    order = {doc_id: n for n, doc_id in enumerate(first or [])}
+    selected.sort(key=lambda e: order.get(e["id"], len(order)))
+    budget: _Budget | None = None
     if client is None:
         if mode == "live":
             if not settings.anthropic_api_key:
                 raise SystemExit(_no_key())
-            client = RecordingClient(AnthropicClient(settings.anthropic_api_key), recordings_dir)
+            budget = _Budget(AnthropicClient(settings.anthropic_api_key), max_usd)
+            client = RecordingClient(budget, recordings_dir)
         else:
             client = ReplayClient(recordings_dir)
     if mode == "live":
         est = sum(EST_USD["vision" if e.get("scanned") else "text"] for e in selected)
         log(f"LIVE run: {len(selected)} documents, rough estimate ${est:.2f} (real money); "
             f"spend cap --max-usd ${max_usd:.2f}; recordings refreshed in {recordings_dir}")
+        if resume:
+            client = _Reuse(recordings_dir, client)
     models = _models(mode, recordings_dir, log)
     tracked = _Tracking(client)
     results: list[dict] = []
@@ -283,21 +350,35 @@ def run_eval(
     try:
         with _eval_settings(models):
             for n, entry in enumerate(selected):
+                paid = spent - (client.reused_usd if isinstance(client, _Reuse) else 0)
+                next_usd = Decimal(str(EST_USD["vision" if entry.get("scanned") else "text"]))
+                if mode == "live" and budget is None and n and paid + next_usd > Decimal(str(max_usd)):
+                    aborted, reason = True, f"${paid} paid; the next document could exceed --max-usd ${max_usd}"
+                    not_run = [e["id"] for e in selected[n:]]
+                    log(f"ABORTED: {reason}")
+                    break
+                if budget is not None:
+                    budget.stopped = None
                 res = _run_one(engine, entry, tracked, settings.review_threshold)
+                if budget is not None and budget.stopped:
+                    aborted, reason = True, budget.stopped
+                    not_run.append(entry["id"])
+                    log(f"[{n + 1}/{len(selected)}] {entry['id']} NOT RUN: {reason}")
+                    continue
                 results.append(res)
                 spent += Decimal(res["cost_usd"])
                 log(f"[{n + 1}/{len(selected)}] {res['id']} {res['status']} ${res['cost_usd']}")
-                if mode == "live" and spent > Decimal(str(max_usd)):
-                    aborted, reason = True, f"cumulative cost ${spent} exceeded --max-usd ${max_usd}"
-                    not_run = [e["id"] for e in selected[n + 1:]]
-                    log(f"ABORTED: {reason}")
-                    break
-        if mode == "live" and not aborted and len(results) == len(entries):
+        if budget is not None:
+            log(f"paid in this run: ${Decimal(str(max_usd)) - budget.left} of at most ${max_usd}")
+        failed_calls = [d["id"] for d in results if d["error"]]
+        if failed_calls and mode == "live":
+            log(f"WARNING: calls failed for {', '.join(failed_calls)}; run again with --resume")
+        if mode == "live" and not aborted and not failed_calls and len(results) == len(entries):
             # only a full run: after a partial one, other recordings may still be from an earlier model
             (Path(recordings_dir) / MODELS_FILE).write_text(json.dumps(models, indent=2) + "\n", encoding="utf-8")
     except BaseException as exc:  # incl. Ctrl-C: keep what was done, marked aborted
         aborted, reason = True, f"interrupted by {type(exc).__name__}: {exc}"
-        not_run = [e["id"] for e in selected[len(results):]]
+        not_run = [e["id"] for e in selected if e["id"] not in {d["id"] for d in results}]
         raise
     finally:
         engine.dispose()
@@ -323,6 +404,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--source", choices=["synthetic", "real"], help="run only one source (writes a .partial.json file)")
     ap.add_argument("--out", type=Path, help="default evals/results/<mode>.json")
     ap.add_argument("--max-usd", type=float, default=DEFAULT_MAX_USD, help="live mode spend cap (default 3.00)")
+    ap.add_argument("--resume", action="store_true",
+                    help="live mode: reuse recordings that still match, pay only for the missing calls")
+    ap.add_argument("--first", help="comma-separated ids to run before the others, for when --max-usd stops the run")
     args = ap.parse_args(argv)
     types = {t.strip() for t in args.types.split(",") if t.strip()} if args.types else None
     ids = {t.strip() for t in args.ids.split(",") if t.strip()} if args.ids else None
@@ -337,7 +421,8 @@ def main(argv: list[str] | None = None) -> int:
     narrowed = bool(args.limit or types or ids)
     # a narrowed run never overwrites the full-run file unless --out says so explicitly
     out = args.out or RESULTS_DIR / f"{args.mode}{'.partial' if narrowed else ''}.json"
-    result = run_eval(mode=args.mode, out=out, limit=args.limit, types=types, ids=ids, max_usd=args.max_usd)
+    result = run_eval(mode=args.mode, out=out, limit=args.limit, types=types, ids=ids, max_usd=args.max_usd,
+                      resume=args.resume, first=args.first.split(",") if args.first else None)
     print(f"wrote {out} ({len(result['documents'])} documents, cost ${result['cost_usd_total']})")
     if result["missing_recordings"]:
         print(f"WARNING: {result['missing_recordings']} documents had no recording and are scored as failed", file=sys.stderr)

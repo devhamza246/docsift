@@ -20,7 +20,8 @@ The runner uses its own database, `docsift_eval` (created, migrated and truncate
 database. It overrides the daily spend cap for its own process only, uploads each PDF under `evals/<random>/` in
 object storage and deletes that prefix afterwards. Recordings are keyed by model, stage, prompt and content, so
 replay only works while prompts, models and documents are unchanged; otherwise the document is reported as failed
-with `no recording for key ...` (counted, listed, never a crash). Re-run `make eval-live` after changing prompts.
+with `no recording for key ...` (counted, listed, never a crash). Re-run `make eval-live` after changing prompts; `--resume` reuses
+every recording that still matches and pays only for the missing calls.
 
 ## Dataset and truth format
 
@@ -56,6 +57,8 @@ Scalar fields are every schema field except `line_items`. Comparison is exact an
   the dataset holds. A **FAILED DOCUMENTS** banner appears when any document failed, was unsupported or had no recording;
   those documents are in every accuracy figure as wrong, and are excluded from cost/latency figures (their count is shown).
 - A run that is aborted (`--max-usd`, Ctrl-C, an exception) still writes its results file, marked `aborted` with the unrun ids.
+- `--max-usd` is a hard limit for one run (a reply may never be longer than what is left can pay for); pass the rest
+  of the money when you run again. It counts only new calls when `--resume` reuses recordings; `--first a,b` runs the named documents before the others.
 - Classification, escalation, status, cost and latency are split into Synthetic and Real columns like accuracy.
   A result document without a valid `source` is flagged in an **UNKNOWN SOURCE** banner and counted in neither column.
 
@@ -87,11 +90,11 @@ as a truth file; on the public demo the corrections come from anonymous visitors
 
 ## Committed results
 
-- `recordings/`: model responses of the final live run (run 2). Replayable with `make eval-replay`.
-- `results/live.json`: run 2 (scalar-field accuracy 99.7%). Report: `docs/eval-report.md`.
+- `recordings/`: model responses of the latest live run (run 3, 2026-12-29). Replayable with `make eval-replay`.
+- `results/live.json`: run 3 (43 documents, scalar-field accuracy 99.5%). Report: `docs/eval-report.md`. Run 2 (99.7% on 40 documents) is kept as a report only: `docs/eval-report-run2.md`.
 - `results/live-run1.json`: run 1, historical (88.5%, before the schema/prompt changes). Its recordings were not kept, so it is not replayable. Report: `docs/eval-report-run1.md`.
 - `recordings/models.json`: the models that made the recordings, written by a full live run. A replay uses these models, not the configured ones, and says so when they differ: it then checks the pipeline code, not the configured model.
-- `results/baseline.json`: the CI gate baseline, a replay of run 2's recordings through the current pipeline. It differs from run 2 since 2026-12-27, when an ambiguous date alone stopped triggering a second pass (99.4%, 1 escalation).
+- `results/baseline.json`: the CI gate baseline, a replay of run 3's recordings through the current pipeline.
 - `results/replay.json` and `results/*.partial.json` are git-ignored; CI regenerates them.
 
 All of this is synthetic data. Real documents must be added under `evals/dataset/real/` and measured before any real-world accuracy is claimed.

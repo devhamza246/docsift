@@ -1,4 +1,4 @@
-> Note: this is the first live run (run 1), made before the agreement schema/prompt changes, the Haiku-to-Sonnet escalation on invalid output and the scorer's leading-article rule. Its recordings were not retained, so it cannot be replayed. The final run is in [eval-report.md](eval-report.md).
+> Note: this is the first live run (run 1), made before the agreement schema/prompt changes, the Haiku-to-Sonnet escalation on invalid output and the scorer's leading-article rule. Its recordings were not retained, so it cannot be replayed. The latest run is in [eval-report.md](eval-report.md).
 
 # Docsift eval report: live-run1.json
 

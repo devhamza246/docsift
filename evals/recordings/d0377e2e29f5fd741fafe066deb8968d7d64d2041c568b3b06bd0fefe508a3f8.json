@@ -1,0 +1,141 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Wrenfield Medical Devices Ltd",
+      "confidence": 0.95,
+      "evidence": "Wrenfield Medical Devices Ltd"
+    },
+    "customer": {
+      "value": "Mistral Ridge Hotels",
+      "confidence": 0.95,
+      "evidence": "Mistral Ridge Hotels"
+    },
+    "invoice_number": {
+      "value": "RE793285",
+      "confidence": 0.98,
+      "evidence": "Invoice number: RE793285"
+    },
+    "issue_date": {
+      "value": "2026-12-01",
+      "confidence": 0.97,
+      "evidence": "Issued: 1 December 2026"
+    },
+    "due_date": {
+      "value": "2026-12-31",
+      "confidence": 0.97,
+      "evidence": "Due: 31 December 2026"
+    },
+    "currency": {
+      "value": "CHF",
+      "confidence": 0.97,
+      "evidence": "CHF 19'161.74"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Cloud hosting, production cluster",
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nReduced rate applied\n3.5\n1'687.66\n5'906.81"
+        },
+        "quantity": {
+          "value": 3.5,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nReduced rate applied\n3.5\n1'687.66\n5'906.81"
+        },
+        "unit_price": {
+          "value": 1687.66,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nReduced rate applied\n3.5\n1'687.66\n5'906.81"
+        },
+        "amount": {
+          "value": 5906.81,
+          "confidence": 0.95,
+          "evidence": "Cloud hosting, production cluster\nReduced rate applied\n3.5\n1'687.66\n5'906.81"
+        }
+      },
+      {
+        "description": {
+          "value": "Consulting services, workflow audit",
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nBilled per calendar month\n19.5\n679.74\n13'254.93"
+        },
+        "quantity": {
+          "value": 19.5,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nBilled per calendar month\n19.5\n679.74\n13'254.93"
+        },
+        "unit_price": {
+          "value": 679.74,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nBilled per calendar month\n19.5\n679.74\n13'254.93"
+        },
+        "amount": {
+          "value": 13254.93,
+          "confidence": 0.95,
+          "evidence": "Consulting services, workflow audit\nBilled per calendar month\n19.5\n679.74\n13'254.93"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 19161.74,
+      "confidence": 0.95,
+      "evidence": "Subtotal\nCHF 19'161.74"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 0,
+      "confidence": 0.95,
+      "evidence": "VAT\nCHF 0.00"
+    },
+    "total": {
+      "value": 19161.74,
+      "confidence": 0.95,
+      "evidence": "Grand total\nCHF 19'161.74"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "163 Tansy Close, Northvale 6476",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "12 Sorrel Square, Aldermouth 5858",
+        "page": 1
+      },
+      {
+        "label": "Line 1 note",
+        "value": "Reduced rate applied",
+        "page": 1
+      },
+      {
+        "label": "Line 2 note",
+        "value": "Billed per calendar month",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Terms",
+        "value": "Payment within the period stated. Goods remain our property until paid in full.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3877,
+  "latency_ms": 4805,
+  "output_tokens": 1564
+}
