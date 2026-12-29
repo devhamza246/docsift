@@ -90,3 +90,7 @@ def test_a_printed_number_that_is_nowhere_in_the_reply_is_noticed(source, missin
     reply = {"total": {"value": 1250.0, "evidence": "Total 1,250.00"}, "other_details": [entry()],
              "line_items": [{"amount": {"value": 125000.0, "evidence": None}}]}
     assert numbers_left_out(reply, source) is missing
+
+
+def test_neighbouring_values_are_not_read_as_one_number():
+    assert numbers_left_out({"quantity": 12, "amount": 350}, "12\n350") is False

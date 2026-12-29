@@ -23,7 +23,7 @@ def _numbers_in(value: str, source: set[str]) -> bool:
 
 
 # "1,250.00", "1.250,00", "1'250" and "1,25,000" are 1250 or 125000 in a parsed amount
-_GROUPING = re.compile(r"(?<=\d)(?:,(?=\d)|[.'\u2019 ](?=\d{3}(?!\d)))")
+_GROUPING = re.compile(r"(?<=\d)(?:,(?=\d)|[.'\u2019](?=\d{3}(?!\d)))")
 
 
 def _long_numbers(text: str) -> set[str]:
@@ -38,7 +38,7 @@ def numbers_left_out(reply: Any, source_text: str) -> bool:
     def words(x: Any) -> str:
         if isinstance(x, dict):
             x = list(x.values())
-        return " ".join(map(words, x)) if isinstance(x, list) else str(x)
+        return "\n".join(map(words, x)) if isinstance(x, list) else str(x)
 
     return not _long_numbers(source_text) <= _long_numbers(words(reply))
 
