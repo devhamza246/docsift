@@ -33,7 +33,7 @@ STATUS_EXPLAIN = {
     "saved": "Saved: every required field was confident, so the rows went straight to the database.",
     "reviewed": "Reviewed: a person already checked and corrected the uncertain fields.",
     "needs_review": "Needs review: some fields were not confident enough, so they wait for a person.",
-    "unsupported": "Unsupported: this is not an invoice, receipt or service agreement.",
+    "unsupported": "Unsupported: no page is an invoice, receipt or service agreement.",
     "failed": "Failed: the document could not be processed.",
 }
 COLOURS = "Confidence colours: green is 0.8 and above, amber is 0.5 to 0.8, red is below 0.5."
@@ -159,7 +159,7 @@ def step_text(step: int, result: dict | None) -> tuple[str, str]:
     if step == 1:
         return (
             "Choose a built-in sample below and press Use this sample. Or upload your own PDF, PNG or JPG "
-            "(max 5 MB, max 5 pages).",
+            "(max 5 MB, max 5 pages). Every page is checked, and one file can hold several documents.",
             "The samples are synthetic, so you can see a full run without sharing anything of your own.",
         )
     if step == 2:

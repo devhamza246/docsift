@@ -183,7 +183,7 @@ def test_guide_button_opens_it_and_next_leads_to_step_2(app_test):
 
 def test_sample_submit_to_saved_result_advances_to_step_4(app_test, stub, monkeypatch):
     poll_fast(monkeypatch, stub)
-    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extraction={"fields": {}, "issues": []}))
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extractions=[{"type": "invoice", "pages": [1], "fields": {}, "issues": []}]))
     at = fresh(app_test)
     open_at_step_2(at)
     btn(at, "use_sample").click().run()
@@ -259,7 +259,7 @@ def test_header_button_reopens_at_step_1(app_test):
 
 def test_receipt_button_preselects_sample(app_test, stub, monkeypatch):
     poll_fast(monkeypatch, stub)
-    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extraction={"fields": {}, "issues": []}))
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extractions=[{"type": "invoice", "pages": [1], "fields": {}, "issues": []}]))
     at = fresh(app_test)
     open_at_step_2(at)
     btn(at, "use_sample").click().run()
@@ -308,11 +308,11 @@ def test_upload_errors_keep_guide_on_step_2(app_test, stub, code):
 
 
 @pytest.mark.parametrize("status,phrase", [
-    ("failed", "could not be processed"), ("unsupported", "not an invoice, receipt or service agreement"),
+    ("failed", "could not be processed"), ("unsupported", "no page is an invoice, receipt or service agreement"),
 ])
 def test_failed_and_unsupported_results_advance_to_step_4(app_test, stub, monkeypatch, status, phrase):
     poll_fast(monkeypatch, stub)
-    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status=status, extraction=None, status_reason="why"))
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status=status, extractions=[], status_reason="why"))
     at = fresh(app_test)
     open_at_step_2(at)
     btn(at, "use_sample").click().run()
@@ -349,7 +349,7 @@ def test_unrecognised_status_in_result_state_shows_safe_fallback(app_test):
 
 def test_new_submission_clears_previous_result(app_test, stub, monkeypatch):
     poll_fast(monkeypatch, stub)
-    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extraction={"fields": {}, "issues": []}))
+    stub.set("GET", f"/documents/{DOC_ID}", json=doc_payload(status="saved", extractions=[{"type": "invoice", "pages": [1], "fields": {}, "issues": []}]))
     at = fresh(app_test)
     btn(at, "use_sample").click().run()
     assert at.session_state["guide_result"]["status"] == "saved"

@@ -257,12 +257,12 @@ def test_scanned_page_uses_image_block_and_sonnet(db_session, make_doc, image_pd
 
 def test_mixed_pdf_sends_text_and_only_scanned_images(db_session, make_doc, mixed_pdf):
     doc = make_doc(mixed_pdf)
-    llm = FakeClient([CLASSIFY_INVOICE, {"vendor": _f("Acme Corporation", "Acme Corporation")}])
+    both = {"pages": [{"page": 1, "type": "invoice", "continues": False}, {"page": 2, "type": "invoice", "continues": True}]}
+    llm = FakeClient([both, {"vendor": _f("Acme Corporation", "Acme Corporation")}])
     doc = _run(db_session, doc, llm)
     classify, extract = llm.calls
-    # page 1 is text, so classification uses text only
-    assert not any(isinstance(b, ImageBlock) for b in classify["content"])
-    assert "Acme Corporation" in " ".join(b.text for b in classify["content"])
+    assert sum(isinstance(b, ImageBlock) for b in classify["content"]) == 1
+    assert "Acme Corporation" in " ".join(b.text for b in classify["content"] if isinstance(b, TextBlock))
     assert extract["model"] == S.sonnet_model
     p1, p2, image = extract["content"]  # exact sequence: page-1 text, page-2 marker, page-2 image
     assert isinstance(p1, TextBlock) and p1.text.startswith("Page 1:\n")

@@ -62,12 +62,18 @@ def show_result(doc: dict) -> None:
     status = doc.get("status", "")
     st.html(style.stamp(views.STATUS_LABEL.get(status, status), views.STATUS_COLOR.get(status, "gray")))
     st.text(f"File: {doc.get('original_name') or ''}")
-    st.text(f"Type: {doc.get('type') or 'unknown'}   Pages: {doc.get('pages') or '-'}")
+    parts = doc.get("extractions") or []
+    several = bool(doc.get("page_report"))  # a file with more than one page: say what happened to each
+    if several:
+        st.html(views.page_list_html(doc))
+    else:
+        st.text(f"Type: {doc.get('type') or 'unknown'}   Pages: {doc.get('pages') or '-'}")
     if status in ("unsupported", "failed"):
         st.warning("This document could not be processed.")
         st.text(doc.get("status_reason") or "")
-    ex = doc.get("extraction")
-    if ex:
+    for ex in parts:
+        if several:
+            st.subheader(views.part_title(ex.get("type"), ex.get("pages")), anchor=False)
         rows = views.field_rows(ex.get("fields"))
         if rows:
             st.html(views.fields_table_html(rows))
@@ -82,7 +88,7 @@ def show_result(doc: dict) -> None:
 
 
 def record_result(doc: dict) -> None:
-    rows = views.field_rows(((doc.get("extraction") or {}).get("fields")))
+    rows = [r for ex in doc.get("extractions") or [] for r in views.field_rows(ex.get("fields"))]
     guide.record_result(
         st.session_state, doc.get("status", ""), sum(1 for r in rows if r["Review"]),
         doc.get("total_cost_usd"), doc.get("total_latency_ms"),
@@ -167,6 +173,8 @@ def upload_tab(slot) -> None:
     status_banner()
     sample_row()
     f = st.file_uploader("Or upload your own document", type=["pdf", "png", "jpg", "jpeg"], key="uploader")
+    st.caption("A file can hold several documents. Docsift checks every page, reads the invoices, receipts and "
+               "service agreements, and tells you which pages it skipped.")
     if st.button("Upload", key="upload_btn", disabled=f is None) and f is not None:
         submit_upload(f.name, f.getvalue(), f.type)
     doc_id = st.session_state.get("doc_id")
@@ -233,12 +241,18 @@ def review_tab() -> None:
                     cache[doc_id] = render.pages(api.get_file(doc_id))
                     while len(cache) > views.PAGE_CACHE_DOCS:
                         cache.pop(next(iter(cache)))
-                for png in cache[doc_id]:
-                    st.image(png)
+                pages = cache[doc_id]
+                for n, png in enumerate(pages, 1):
+                    st.image(png, caption=f"Page {n}" if len(pages) > 1 else None)
             except Exception:
                 st.caption("Preview unavailable.")
         with edits:
+            several = len({it.get("extraction_id") for it in group}) > 1 or len(cache.get(doc_id) or []) > 1
+            shown = None
             for it in group:
+                if several and it.get("extraction_id") != shown:
+                    shown = it.get("extraction_id")
+                    st.subheader(views.part_title(it.get("doc_type"), it.get("pages")), anchor=False)
                 review_item(it)
 
 
@@ -302,7 +316,7 @@ run_tour("docsift", [
      "body": "Click to extract the data. A progress bar shows what the system is doing, then the result scrolls into view below: "
      "each field with its confidence and the quote it was read from."},
     {"sel": '[data-testid="stFileUploader"]', "wait": True, "title": "Or upload your own",
-     "body": "PDF, PNG or JPG. Other visitors cannot see your files, and they are deleted on a schedule, but this is a public demo, so avoid anything sensitive."},
+     "body": "PDF, PNG or JPG, up to 5 pages. Docsift checks every page and tells you which ones it could read. Other visitors cannot see your files, and they are deleted on a schedule, but this is a public demo, so avoid anything sensitive."},
     {"sel": '[role="tab"]', "text": "Review queue", "wait": True, "title": "3. People handle the doubtful fields",
      "body": "When a value is not confident enough, the document waits here for a person to check and correct it instead of silently entering bad data."},
     {"sel": ".st-key-guide_open button", "wait": True, "title": "4. Want more detail?",

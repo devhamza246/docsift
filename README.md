@@ -19,14 +19,14 @@ real documents.** See [Results](#results) for both runs and the caveats. The liv
 | Step | What happens |
 |---|---|
 | Upload | PDF up to 5 MB and 5 pages through the API or the Streamlit UI. The file goes to MinIO, a job row to Postgres, a task to Celery. |
-| Classify | Haiku reads page 1 (text, or an 80 dpi image if page 1 is a scan) and answers `invoice`, `receipt`, `agreement` or `other`. `other` ends as `unsupported`. |
-| Read | PyMuPDF text for text pages. Scanned pages are rendered as images; a document with any scanned page goes straight to Sonnet vision. |
+| Sort the pages | One Haiku call looks at every page (the start of its text, or an 80 dpi image of a scan) and says what each page is: `invoice`, `receipt`, `agreement`, `other` or blank, and whether it continues an earlier page. A file can hold several documents. Pages that are not supported are skipped and the result says which and why; a file with no supported page ends as `unsupported`. |
+| Read | PyMuPDF text for text pages. Scanned pages are rendered as images; a document with any scanned page goes straight to Sonnet vision. Each document in a file is read from its own pages, and one that cannot be read does not lose the others. |
 | Extract | One tool call per type (forced tool choice where the model supports it, automatic elsewhere) fills a Pydantic schema: each field has a value, a model confidence and a verbatim quote from the document. |
 | Validate | Deterministic checks: totals against line items, date order and ambiguity, currency, required fields. |
 | Score | Per-field confidence from the model score, evidence grounding, a value-in-quote check and the validators (see Design decisions). |
 | Route | Fields under the review threshold (0.8 by default) open review items. A required-field problem or a blocking validator issue makes the whole document `needs_review`; otherwise it is `saved`. |
 | Correct | A reviewer edits a field and clicks Save in the Review queue tab. The correction is stored. |
-| Export | `python -m app.cli export-corrections` writes one JSON line per corrected document: `truth` holds only the fields a human corrected, `unverified` holds every other (model) value. A line must be hand-verified before it joins the eval set. |
+| Export | `python -m app.cli export-corrections` writes one JSON line per corrected document (`pages` says where it is in the file): `truth` holds only the fields a human corrected, `unverified` holds every other (model) value. A line must be hand-verified before it joins the eval set. |
 
 Document types: invoice, receipt, service agreement. Language: English.
 
@@ -43,9 +43,9 @@ flowchart LR
   API --> S3[("MinIO<br/>original PDF")]
   API --> PG[("Postgres<br/>document job row")]
   API --> Q["Celery queue (Redis)"]
-  Q --> C["Classify<br/>Haiku, page 1"]
-  C -->|other| X["unsupported"]
-  C --> T{"Any scanned page?"}
+  Q --> C["Sort all pages into documents<br/>Haiku, one call"]
+  C -->|no supported page| X["unsupported"]
+  C -->|each document| T{"Any scanned page?"}
   T -->|no| H["PyMuPDF text +<br/>Haiku extract"]
   T -->|yes| V["Sonnet vision extract<br/>(scans only as images)"]
   H --> VAL["Validators"]
@@ -189,7 +189,9 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - Ambiguous numeric dates (03/04/2026) go to review rather than being guessed; this lowers coverage (89.8% of fields auto-accepted in both runs).
 - Latency: text-path p95 was 16.1 s in run 2, above the 15 s target, when about 17% of text documents had a Sonnet escalation. Replayed with the current rule it is 8.3 s, with 1 escalation in 30 documents; Sonnet 5.6's speed is not measured.
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
-- Maximum 5 pages, 5 MB and 60,000 characters per document.
+- Maximum 5 pages, 5 MB and 60,000 characters per file.
+- Sorting the pages of a file is tested with scripted model answers only. All 40 documents of the evaluation set have one page, so no figure
+  above says how often a real model groups the pages of a longer file correctly. Two receipts on one page are read as one document.
 - Photos are turned upright and scaled to 2576 px on the long edge before the model sees them.
 - The Celery worker runs at concurrency 1; a restart can fail or sweep in-flight documents.
 - The synthetic set is generated from templates, so it is cleaner than real-world paperwork. Real accuracy will differ.
@@ -378,8 +380,10 @@ Go forward again with the command from "Deploy a new version". Good to know:
 
 - Images exist for commits on `main` since `64b5417` (2026-12-20).
 - Rollback changes the program only. Documents and settings stay, and database migrations are not undone: a commit older
-  than the newest applied migration does not start (`Can't locate revision` in the `api` log). All commits that have an
-  image use the same migrations today (`0003`).
+  than the newest applied migration does not start (`Can't locate revision` in the `api` log). Going back to a commit
+  before "Check every page" (2026-12-29) needs this **before** the checkout, while the newer version is still running:
+  `docker compose -p docsift-demo exec api alembic -c alembic.ini downgrade 0003`. Files that hold several documents then
+  show only one of them.
 - To take the site offline and keep the data: `docker compose -p docsift-demo stop`. Never add `-v` to `down`: that
   deletes the volumes.
 

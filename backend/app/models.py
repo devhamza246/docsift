@@ -43,6 +43,10 @@ def _doc_fk() -> Mapped[uuid.UUID]:
     )
 
 
+def _extraction_fk() -> Mapped[uuid.UUID | None]:
+    return mapped_column(UUID(as_uuid=True), ForeignKey("extractions.id", ondelete="CASCADE"))
+
+
 class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
@@ -58,7 +62,7 @@ class Document(Base):
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()
-    type: Mapped[str | None] = mapped_column(String(32))
+    type: Mapped[str | None] = mapped_column(String(32))  # NULL also when a file holds several types
     status: Mapped[str] = mapped_column(
         String(32), default="queued", server_default="queued"
     )
@@ -73,13 +77,20 @@ class Document(Base):
     )
     # When the document last entered queued/processing; NULL means "since created_at".
     status_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Files with several pages: [{"page": 1, "outcome": "read|failed|skipped|blank", "type": ...}, ...].
+    page_report: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class Extraction(Base):
+    """One document read from a file; a file can hold several."""
+
     __tablename__ = "extractions"
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     document_id: Mapped[uuid.UUID] = _doc_fk()
+    type: Mapped[str | None] = mapped_column(String(32))
+    pages: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))  # page numbers; NULL means the whole file
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default="0")  # order inside the file
     model: Mapped[str] = mapped_column(String(128))
     escalated: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     fields: Mapped[dict] = mapped_column(JSONB, default=dict)
@@ -94,6 +105,7 @@ class ReviewItem(Base):
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     document_id: Mapped[uuid.UUID] = _doc_fk()
+    extraction_id: Mapped[uuid.UUID | None] = _extraction_fk()
     field: Mapped[str] = mapped_column(String(128))
     original: Mapped[dict | list | str | int | float | bool | None] = mapped_column(JSONB)
     status: Mapped[str] = mapped_column(String(16), default="open", server_default="open")
@@ -104,6 +116,7 @@ class Correction(Base):
 
     id: Mapped[uuid.UUID] = _uuid_pk()
     document_id: Mapped[uuid.UUID] = _doc_fk()
+    extraction_id: Mapped[uuid.UUID | None] = _extraction_fk()
     field: Mapped[str] = mapped_column(String(128))
     original: Mapped[dict | list | str | int | float | bool | None] = mapped_column(JSONB)
     corrected: Mapped[dict | list | str | int | float | bool | None] = mapped_column(JSONB)

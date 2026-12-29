@@ -103,6 +103,59 @@ def line_item_rows(fields: dict) -> list[dict]:
     return [{col: fmt_value(plain(cell)) for col, cell in row.items()} for row in line_items_of(fields)]
 
 
+TYPE_LABEL = {"invoice": "Invoice", "receipt": "Receipt", "agreement": "Service agreement"}
+_TYPE_ARTICLE = {"invoice": "an invoice", "receipt": "a receipt", "agreement": "a service agreement"}
+
+
+def page_lines(report: list[dict] | None) -> list[tuple[str, str, str, str]]:
+    """(page, outcome, what it is or why it was not read, tone) for each page of a file with several."""
+    lines = []
+    for p in report or []:
+        outcome, kind = p.get("outcome"), p.get("type")
+        if outcome == "read":
+            line = ("Read", TYPE_LABEL.get(kind, "Document"), "ok")
+        elif outcome == "failed":
+            line = ("Not read", f"It looks like {_TYPE_ARTICLE.get(kind, 'a document')}, but reading it failed. "
+                    "Try uploading this page alone.", "bad")
+        elif outcome == "blank":
+            line = ("Skipped", "It is blank.", "no")
+        else:
+            line = ("Skipped", "It is not an invoice, a receipt or a service agreement.", "no")
+        lines.append((f"Page {p.get('page')}", *line))
+    return lines
+
+
+def page_summary(doc: dict) -> str:
+    report, found = doc.get("page_report") or [], len(doc.get("extractions") or [])
+    read = sum(p.get("outcome") == "read" for p in report)
+    if not read:
+        return f"Docsift checked all {len(report)} pages. None of them could be read."
+    return (f"Docsift checked all {len(report)} pages. It read {read} of them and found "
+            f"{found} document{'' if found == 1 else 's'}.")
+
+
+def part_title(kind: str | None, pages: list[int] | None) -> str:
+    """Heading of one document inside a file, e.g. "Receipt (page 3)"."""
+    label = TYPE_LABEL.get(kind or "", "Document")
+    if not pages:
+        return label
+    if len(pages) == 1:
+        return f"{label} (page {pages[0]})"
+    if len(pages) > 2 and pages == list(range(pages[0], pages[-1] + 1)):
+        return f"{label} (pages {pages[0]} to {pages[-1]})"
+    return f"{label} (pages {', '.join(map(str, pages[:-1]))} and {pages[-1]})"
+
+
+def page_list_html(doc: dict) -> str:
+    """What happened to each page, as an escaped list. All text is ours; only the page numbers come from the API."""
+    rows = "".join(
+        f'<li class="ds-p-{tone}"><b>{html.escape(page)}</b><span class="ds-p-what">{html.escape(what)}</span>'
+        f"<span>{html.escape(why)}</span></li>"
+        for page, what, why, tone in page_lines(doc.get("page_report"))
+    )
+    return f'<p class="ds-pages-sum">{html.escape(page_summary(doc))}</p><ul class="ds-pages">{rows}</ul>'
+
+
 def review_prefill(value: Any) -> tuple[str, bool]:
     """(text for the input, is_json)."""
     if isinstance(value, (list, dict)):

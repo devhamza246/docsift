@@ -189,7 +189,7 @@ def _run_one(engine, entry: dict, client: _Tracking, threshold: float) -> dict:
             process_document(doc_id, llm=client, session=session, final_attempt=True)
         with Session(engine) as session:
             doc = session.get(Document, doc_id)
-            extraction = session.scalars(select(Extraction).where(Extraction.document_id == doc_id)).first()
+            extraction = session.scalars(select(Extraction).where(Extraction.document_id == doc_id).order_by(Extraction.position)).first()
             usage = session.execute(
                 select(
                     func.coalesce(func.sum(Usage.cost_usd), 0), func.coalesce(func.sum(Usage.latency_ms), 0),

@@ -129,6 +129,15 @@ h2, h3, [data-testid="stHeading"] h2, [data-testid="stHeading"] h3{ font-weight:
 .ds-stamp.ds-s-green{ color:var(--ok); } .ds-stamp.ds-s-orange{ color:var(--stamp); }
 .ds-stamp.ds-s-red{ color:var(--stamp); } .ds-stamp.ds-s-gray, .ds-stamp.ds-s-blue{ color:var(--muted); }
 
+/* What happened to each page of a file with several */
+.ds-pages-sum{ margin:.6rem 0 .4rem; font-weight:700; }
+ul.ds-pages{ list-style:none; margin:0 0 1rem; padding:0; background:var(--sheet); border:1.5px solid var(--ink); border-radius:3px; font-size:.95rem; }
+.ds-pages li{ display:grid; grid-template-columns:4.5rem 5rem 1fr; gap:.2rem .8rem; margin:0; padding:.6rem .9rem; border-bottom:1px solid var(--rule); }
+.ds-pages li:last-child{ border-bottom:0; }
+.ds-p-what{ font-weight:700; color:var(--muted); }
+.ds-p-ok .ds-p-what{ color:var(--ok); } .ds-p-bad .ds-p-what{ color:var(--stamp); }
+@media (max-width:720px){ .ds-pages li{ grid-template-columns:4.5rem 1fr; } .ds-pages li > span:last-child{ grid-column:1 / -1; } }
+
 /* Extracted fields sheet */
 .ds-sheet{ background:var(--sheet); border:1.5px solid var(--ink); border-radius:3px; overflow-x:auto; margin:.5rem 0 1rem; }
 table.ds-fields{ width:100%; border-collapse:collapse; font-size:.95rem; }

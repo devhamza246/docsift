@@ -134,3 +134,45 @@ def test_models_match_migrations_no_drift():
         assert diff == []
     finally:
         drop_database(url)
+
+
+def test_migration_0004_fills_in_existing_documents_and_can_be_undone():
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import text
+    from dbutil import BACKEND_DIR
+
+    url = make_url(TEST_DATABASE_URL).set(database="docsift_migtest4").render_as_string(False)
+    try:
+        ensure_database(url)
+    except Exception as exc:
+        unavailable(f"database unavailable: {exc}")
+    try:
+        cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+        cfg.set_main_option("script_location", str(BACKEND_DIR / "app" / "migrations"))
+        cfg.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
+        command.upgrade(cfg, "0003")
+        eng = create_engine(url)
+        doc, ext, item, fix = (f"00000000-0000-0000-0000-00000000000{i}" for i in range(1, 5))
+        with eng.begin() as c:
+            c.execute(text(
+                "INSERT INTO documents (id, type, status, s3_key, sha256, original_name)"
+                f" VALUES ('{doc}', 'invoice', 'needs_review', 'k', 'x', 'a.pdf')"))
+            c.execute(text(
+                "INSERT INTO extractions (id, document_id, model, fields, issues)"
+                f" VALUES ('{ext}', '{doc}', 'm', '{{}}', '[]')"))
+            c.execute(text(f"INSERT INTO review_items (id, document_id, field) VALUES ('{item}', '{doc}', 'total')"))
+            c.execute(text(f"INSERT INTO corrections (id, document_id, field) VALUES ('{fix}', '{doc}', 'total')"))
+        command.upgrade(cfg, "head")
+        with eng.connect() as c:
+            assert c.execute(text("SELECT type, pages, position FROM extractions")).one() == ("invoice", None, 0)
+            assert str(c.scalar(text("SELECT extraction_id FROM review_items"))) == ext
+            assert str(c.scalar(text("SELECT extraction_id FROM corrections"))) == ext
+            assert c.scalar(text("SELECT page_report FROM documents")) is None
+        command.downgrade(cfg, "0003")
+        assert "page_report" not in {c["name"] for c in inspect(eng).get_columns("documents")}
+        with eng.connect() as c:
+            assert c.scalar(text("SELECT count(*) FROM review_items")) == 1
+        eng.dispose()
+    finally:
+        drop_database(url)

@@ -1,13 +1,17 @@
-"""Pipeline orchestration: classify -> extract (Haiku, or Sonnet vision for scans) -> validate -> score
--> escalate once to Sonnet when Haiku is unsure -> write the extraction and review queue in one transaction.
+"""Pipeline orchestration for one uploaded file.
+
+Sort its pages into documents (a file with one page is only classified). Then, for each document: extract (Haiku, or
+Sonnet vision for scans) -> validate -> score -> escalate once to Sonnet when Haiku is unsure. All extractions and
+review items of the file are written in one transaction.
 """
 
 import logging
 import math
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from typing import Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from celery.exceptions import SoftTimeLimitExceeded
 from sqlalchemy import select
@@ -19,8 +23,9 @@ from app.llm.client import Block, ImageBlock, LLMClient, LLMError, LLMResult, Te
 from app.llm.pricing import MSG_PRICING, record_usage, unpriced_models
 from app.models import Document, Extraction, ReviewItem, SpendDay
 from app.pipeline.confidence import REQUIRED_BLOCKING_FLAGS, Routing, ScoredField, route, score
-from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM
+from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM, SORT_SYSTEM
 from app.pipeline.isolated import extract_pages, page_count, render_page
+from app.pipeline.sorting import SORT_TOOL, Group, PageAnswer, group_pages, parse_answer
 from app.pipeline.text import PageText, UnreadableDocument
 from app.pipeline.validators import Issue, run_validators
 from app.schemas.registry import FIELD_KINDS, LINE_KINDS, REQUIRED, parse_fields, tool_schema
@@ -32,7 +37,8 @@ DOC_TYPES: tuple[DocType, ...] = ("invoice", "receipt", "agreement")
 TERMINAL_STATUSES = frozenset({"saved", "needs_review", "reviewed", "unsupported", "failed"})
 ESCALATE_CODES = frozenset({"missing_required", "total_mismatch", "line_items_mismatch"})
 CLASSIFY_DPI = 80
-CLASSIFY_TEXT_CHARS = 4000  # page 1 is enough to tell the type; keeps classification cheap
+CLASSIFY_TEXT_CHARS = 4000  # the start is enough to tell the type; keeps classification cheap
+SORT_TEXT_CHARS = 2000  # per page, when a file has several: the heading and the first lines are enough
 
 MSG_TOO_MANY_PAGES = "Too many pages."
 MSG_TOO_MUCH_TEXT = "The document has too much text."
@@ -41,6 +47,7 @@ MSG_MODEL = "The model could not process this document."
 MSG_UNAVAILABLE = "The model is temporarily unavailable."
 MSG_INTERNAL = "Processing failed unexpectedly."
 MSG_NOT_SUPPORTED = "This document type is not supported."
+MSG_NO_SUPPORTED_PAGE = "None of the pages is an invoice, a receipt or a service agreement."
 ESCALATION_FAILED_MESSAGE = "The second, stronger extraction pass failed; showing the first pass for review."
 
 CLASSIFY_TOOL = ToolSpec(
@@ -123,7 +130,7 @@ def _still_processing(session: Session, doc_id: UUID) -> bool:
 def classify(
     llm: LLMClient, session: Session, doc_id: UUID, pages: list[PageText], *, data: bytes | None = None
 ) -> DocType | Literal["other"]:
-    """Classify on page 1 with Haiku: its text, or its image at 80 dpi when page 1 is scanned.
+    """Classify a file with one (filled) page with Haiku: its text, or its image at 80 dpi when it is scanned.
 
     The call's usage is committed immediately (see _call_llm). The model's reason is not stored:
     it is model-written text derived from an untrusted document.
@@ -144,6 +151,53 @@ def classify(
     if doc_type not in (*DOC_TYPES, "other"):
         raise BadModelOutput("classification type outside the enum")
     return doc_type
+
+
+def _sort(
+    llm: LLMClient, session: Session, doc_id: UUID, pages: list[PageText], data: bytes
+) -> tuple[list[Group], set[int]]:
+    """The documents in a file with several pages, and the numbers of its blank pages.
+
+    One Haiku call sees every page that is not blank. What the model says about a page is not stored, only its type.
+    """
+    filled = [p for p in pages if p.text or p.is_scanned]
+    numbers = [p.index + 1 for p in filled]
+    if not filled:
+        answers = []
+    elif len(filled) == 1:
+        answers = [PageAnswer(numbers[0], classify(llm, session, doc_id, filled, data=data), False)]
+    else:
+        content: list[Block] = []
+        for p in filled:
+            if p.is_scanned:
+                content.append(TextBlock(f"Page {p.index + 1}: (scanned image)"))
+                content.append(ImageBlock(render_page(data, p.index, dpi=CLASSIFY_DPI)))
+            else:
+                content.append(TextBlock(f"Page {p.index + 1}:\n{p.text[:SORT_TEXT_CHARS]}"))
+        result = _call_llm(
+            llm, session, doc_id, model=get_settings().haiku_model, system=SORT_SYSTEM,
+            content=content, tool=SORT_TOOL, stage="classify",
+        )
+        try:
+            answers = parse_answer(result.data, numbers)
+        except ValueError as exc:
+            raise BadModelOutput(str(exc)) from None
+    seen = {a.page for a in answers if a.type != "blank"}
+    return group_pages(answers), {p.index + 1 for p in pages} - seen
+
+
+def _page_report(n: int, groups: list[Group], read: list["Reading"], blank: set[int]) -> list[dict]:
+    """What happened to each page of a file with several, for the user."""
+    done = {page for r in read for page in r.group.pages}
+    types = {page: g.type for g in groups for page in g.pages}
+    report = []
+    for page in range(1, n + 1):
+        if page in types:
+            outcome = "read" if page in done else "failed"
+        else:
+            outcome = "blank" if page in blank else "skipped"
+        report.append({"page": page, "outcome": outcome, "type": types.get(page)})
+    return report
 
 
 def _extract_content(data: bytes, pages: list[PageText]) -> list[Block]:
@@ -246,28 +300,26 @@ def _issues_json(issues: list[Issue]) -> list[dict]:
 # --- orchestration -----------------------------------------------------------
 
 
-def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) -> None:
+@dataclass
+class Reading:
+    """One document of a file, read but not yet written."""
+
+    group: Group
+    model: str
+    escalated: bool
+    fields: dict
+    issues: list[dict]
+    routing: Routing
+
+
+def _read_document(
+    llm: LLMClient, session: Session, doc_id: UUID, data: bytes, group: Group, all_pages: list[PageText]
+) -> Reading:
+    """Extract, validate and score one document from its own pages."""
     settings = get_settings()
-    data = store.get(doc.s3_key)
-    n = page_count(data)
-    info["pages"] = n
-    if n > settings.max_pages:
-        raise DocumentFailed(MSG_TOO_MANY_PAGES)
-    pages = extract_pages(data)
-    if sum(len(p.text) for p in pages) > settings.max_text_chars:  # before any call: prompt size is cost
-        raise DocumentFailed(MSG_TOO_MUCH_TEXT)
+    doc_type = group.type
+    pages = [p for p in all_pages if p.index + 1 in group.pages]
     is_vision = any(p.is_scanned for p in pages)
-    info["is_scanned"] = is_vision
-    doc.pages, doc.is_scanned = n, is_vision
-
-    doc_type = classify(llm, session, doc.id, pages, data=data)
-    if doc_type == "other":
-        if not _still_processing(session, doc.id):
-            raise Superseded
-        doc.status, doc.status_reason = "unsupported", MSG_NOT_SUPPORTED
-        return
-    doc.type = doc_type
-
     content = _extract_content(data, pages)
     source_text = "\n".join(p.text for p in pages if not p.is_scanned)
     tool = ToolSpec(name=f"extract_{doc_type}", schema=tool_schema(doc_type))
@@ -275,7 +327,7 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
 
     def extract(model: str, stage: str, prompt: str):
         result = _call_llm(
-            llm, session, doc.id, model=model, system=prompt, content=content, tool=tool, stage=stage
+            llm, session, doc_id, model=model, system=prompt, content=content, tool=tool, stage=stage
         )
         return _evaluate(doc_type, result.data, source_text, is_vision)
 
@@ -290,7 +342,7 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
             scored, issues, routing = extract(model, "extract", system)
         except BadModelOutput:
             # schema-invalid first pass: the single Sonnet pass gets a chance; no first result to fall back on
-            log.warning("document %s: first pass invalid; escalating", doc.id)
+            log.warning("document %s: first pass invalid; escalating", doc_id)
             first_invalid = True
         if first_invalid:
             scored, issues, routing = extract(
@@ -307,20 +359,81 @@ def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict) ->
                 if isinstance(exc, LLMError) and exc.retryable:
                     raise  # retry rules apply as for any other call
                 # keep the usable Haiku result, but never auto-save it
-                log.warning("document %s: escalation failed (%s); keeping first pass", doc.id, type(exc).__name__)
+                log.warning("document %s: escalation failed (%s); keeping first pass", doc_id, type(exc).__name__)
                 issues = [*issues, Issue("escalation_failed", [], ESCALATION_FAILED_MESSAGE)]
                 routing.status = "needs_review"
 
+    return Reading(
+        group=group, model=model, escalated=escalated, issues=_issues_json(issues), routing=routing,
+        fields=_fields_json(doc_type, scored, set(routing.review_fields), source_text, is_vision),
+    )
+
+
+def _read_all(
+    llm: LLMClient, session: Session, doc_id: UUID, data: bytes, groups: list[Group], pages: list[PageText],
+    final_attempt: bool,
+) -> list[Reading]:
+    """Read each document. One that cannot be read does not lose the others; if none can, its error is raised."""
+    read: list[Reading] = []
+    error: Exception | None = None
+    for group in groups:
+        try:
+            read.append(_read_document(llm, session, doc_id, data, group, pages))
+        except SoftTimeLimitExceeded:
+            if not read:
+                raise
+            log.warning("document %s: out of time after %d of %d documents", doc_id, len(read), len(groups))
+            break
+        except (BadModelOutput, LLMError, UnreadableDocument) as exc:
+            if isinstance(exc, LLMError) and exc.retryable and not final_attempt:
+                raise  # the whole file is tried again
+            log.warning("document %s: one of %d documents failed (%s)", doc_id, len(groups), type(exc).__name__)
+            error = exc
+    if not read and error is not None:
+        raise error
+    return read
+
+
+def _work(doc: Document, llm: LLMClient, session: Session, store, info: dict, final_attempt: bool) -> None:
+    settings = get_settings()
+    data = store.get(doc.s3_key)
+    n = page_count(data)
+    info["pages"] = n
+    if n > settings.max_pages:
+        raise DocumentFailed(MSG_TOO_MANY_PAGES)
+    pages = extract_pages(data)
+    if sum(len(p.text) for p in pages) > settings.max_text_chars:  # before any call: prompt size is cost
+        raise DocumentFailed(MSG_TOO_MUCH_TEXT)
+    info["is_scanned"] = any(p.is_scanned for p in pages)
+    doc.pages, doc.is_scanned = n, info["is_scanned"]
+
+    if n == 1:
+        doc_type = classify(llm, session, doc.id, pages, data=data)
+        groups, blank = ([] if doc_type == "other" else [Group(doc_type, [1])]), set()
+    else:
+        groups, blank = _sort(llm, session, doc.id, pages, data)
+    read = _read_all(llm, session, doc.id, data, groups, pages, final_attempt)
+
     if not _still_processing(session, doc.id):
         raise Superseded
-    review = set(routing.review_fields)
-    fields = _fields_json(doc_type, scored, review, source_text, is_vision)
-    session.add(Extraction(
-        document_id=doc.id, model=model, escalated=escalated, fields=fields, issues=_issues_json(issues),
-    ))
-    for name in routing.review_fields:
-        session.add(ReviewItem(document_id=doc.id, field=name, original=fields.get(name), status="open"))
-    doc.status, doc.status_reason = routing.status, None
+    if n > 1:
+        doc.page_report = _page_report(n, groups, read, blank)
+    if not read:
+        doc.status, doc.status_reason = "unsupported", MSG_NOT_SUPPORTED if n == 1 else MSG_NO_SUPPORTED_PAGE
+        return
+    types = {r.group.type for r in read}
+    doc.type = types.pop() if len(types) == 1 else None
+    for position, r in enumerate(read):
+        ext_id = uuid4()
+        session.add(Extraction(
+            id=ext_id, document_id=doc.id, type=r.group.type, pages=r.group.pages, position=position,
+            model=r.model, escalated=r.escalated, fields=r.fields, issues=r.issues,
+        ))
+        for name in r.routing.review_fields:
+            session.add(ReviewItem(
+                document_id=doc.id, extraction_id=ext_id, field=name, original=r.fields.get(name), status="open"))
+    doc.status = "needs_review" if any(r.routing.status == "needs_review" for r in read) else "saved"
+    doc.status_reason = None
 
 
 def _user_reason(exc: Exception) -> str:
@@ -400,7 +513,7 @@ def process_document(
 
     info: dict = {}
     try:
-        _work(doc, llm, session, store, info)
+        _work(doc, llm, session, store, info, final_attempt)
         session.commit()  # Extraction + ReviewItems + final status, all or nothing
     except Superseded:
         session.rollback()

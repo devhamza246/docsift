@@ -224,15 +224,22 @@ def create_app() -> FastAPI:
     @app.get("/documents/{doc_id}")
     def get_document(doc_id: str, session: Session = Depends(get_session)):
         doc = _get_doc(session, doc_id)
-        ex = session.scalars(select(Extraction).where(Extraction.document_id == doc.id).limit(1)).first()
+        extractions = session.scalars(
+            select(Extraction).where(Extraction.document_id == doc.id).order_by(Extraction.position)
+        ).all()
         usage = session.scalars(select(Usage).where(Usage.document_id == doc.id).order_by(Usage.id)).all()
         return {
             "id": str(doc.id), "status": doc.status, "status_reason": doc.status_reason, "type": doc.type,
             "pages": doc.pages, "is_scanned": doc.is_scanned, "original_name": doc.original_name,
             "created_at": doc.created_at.isoformat(),
-            "extraction": None if ex is None else {
-                "fields": ex.fields, "issues": ex.issues, "model": ex.model, "escalated": ex.escalated,
-            },
+            "page_report": doc.page_report,  # what happened to each page; null for a file with one page
+            "extractions": [  # one per document found in the file, in page order
+                {
+                    "type": ex.type, "pages": ex.pages, "fields": ex.fields, "issues": ex.issues,
+                    "model": ex.model, "escalated": ex.escalated,
+                }
+                for ex in extractions
+            ],
             "usage": [
                 {
                     "stage": u.stage, "model": u.model, "input_tokens": u.input_tokens,
@@ -262,17 +269,18 @@ def create_app() -> FastAPI:
         """Open items of the given documents. There is no "all": a random document id is what grants access."""
         ids = [_parse_uuid(d) for d in document_id]
         rows = session.execute(
-            select(ReviewItem, Document)
+            select(ReviewItem, Document, Extraction)
             .join(Document, Document.id == ReviewItem.document_id)
+            .join(Extraction, Extraction.id == ReviewItem.extraction_id)
             .where(ReviewItem.status == "open", Document.id.in_(ids))
-            .order_by(Document.created_at.desc(), ReviewItem.id)
+            .order_by(Document.created_at.desc(), Document.id, Extraction.position, ReviewItem.id)
         ).all()
         out = []
-        for item, doc in rows:
+        for item, doc, ex in rows:
             o = item.original if isinstance(item.original, dict) else {}
             out.append({
                 "id": str(item.id), "document_id": str(doc.id), "original_name": doc.original_name,
-                "doc_type": doc.type, "field": item.field, "value": o.get("value"),
+                "extraction_id": str(ex.id), "doc_type": ex.type, "pages": ex.pages, "field": item.field, "value": o.get("value"),
                 "confidence": o.get("confidence"), "evidence": o.get("evidence"),
             })
         return out
@@ -295,18 +303,16 @@ def create_app() -> FastAPI:
             raise HTTPException(404, "Not found.")
         if item.status != "open":
             raise HTTPException(409, "Already reviewed.")
-        kind = FIELD_KINDS.get(doc.type or "", {}).get(item.field)
+        ex = session.scalars(
+            select(Extraction).where(Extraction.id == item.extraction_id).execution_options(populate_existing=True)
+        ).first()
+        kind = FIELD_KINDS.get(ex.type or "", {}).get(item.field) if ex is not None else None
         if kind is None:
             raise HTTPException(409, "This item cannot be reviewed.")
         try:
-            value = coerce(doc.type, item.field, kind, body.value)
+            value = coerce(ex.type, item.field, kind, body.value)
         except Invalid as e:
             raise HTTPException(422, str(e)) from None
-        ex = session.scalars(
-            select(Extraction).where(Extraction.document_id == doc.id).limit(1).execution_options(populate_existing=True)
-        ).first()
-        if ex is None:
-            raise HTTPException(409, "This item cannot be reviewed.")
         fields = dict(ex.fields)
         prev = fields.get(item.field) if isinstance(fields.get(item.field), dict) else {}
         flags = list(prev.get("flags") or [])
@@ -318,7 +324,7 @@ def create_app() -> FastAPI:
         flag_modified(ex, "fields")
         reviewer = (request.headers.get("x-reviewer") or "").strip()[:128] or None
         session.add(Correction(
-            document_id=doc.id, field=item.field, original=item.original,
+            document_id=doc.id, extraction_id=ex.id, field=item.field, original=item.original,
             corrected={"value": value}, reviewer=reviewer,
         ))
         item.status = "done"
