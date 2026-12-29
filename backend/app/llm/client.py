@@ -9,6 +9,8 @@ from typing import Protocol
 import anthropic
 import httpx2  # what the SDK raises from; httpx classes never match
 
+from app.service_status import report, state_of
+
 
 @dataclass(frozen=True)
 class TextBlock:
@@ -185,8 +187,10 @@ class AnthropicClient:
             raise LLMError(f"{type(exc).__name__} during {stage}", retryable=True, usage_estimate=est) from exc
         except anthropic.APIStatusError as exc:
             code = exc.status_code
+            report("claude", state_of(code, str(exc)))
             retryable = code == 429 or code >= 500
             raise LLMError(f"HTTP {code} during {stage}", retryable=retryable) from exc
+        report("claude", "ok")
         latency_ms = int((time.monotonic() - start) * 1000)
         if resp.stop_reason == "refusal":
             raise LLMRefusal(usage=(resp.usage.input_tokens, resp.usage.output_tokens))
