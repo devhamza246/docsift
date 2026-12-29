@@ -65,9 +65,9 @@ Containers in the compose stack: `api`, `worker` (Celery, documents), `maintenan
 
 ## Results
 
-All figures come from real runs on 2026-11-18 against the live API, on the 40-document synthetic set (14 invoices, 13 receipts, 13 service agreements; 10 of them scans). Truth comes from the generator and no LLM grades anything. There are no real documents yet, so the Real column is n/a everywhere. Full reports: [docs/eval-report.md](docs/eval-report.md) (run 2) and [docs/eval-report-run1.md](docs/eval-report-run1.md) (run 1).
+All figures come from real runs against the live API on the synthetic set. Runs 1 and 2 (2026-11-18) read 40 documents: 14 invoices, 13 receipts and 13 service agreements, 10 of them scans. Run 3 (2026-12-29) read those 40 and 3 new ones with discounts, fees and extra details. Truth comes from the generator and no LLM grades anything. There are no real documents yet, so the Real column is n/a everywhere. Full reports: [run 3](docs/eval-report.md), [run 2](docs/eval-report-run2.md), [run 1](docs/eval-report-run1.md).
 
-**The live setup has changed since run 2, and has not been measured live again.** On 2026-12-27 Sonnet 5.5 was replaced by Sonnet 5.6 (reasoning effort `medium`), and an ambiguous date on its own no longer triggers a second pass. No figure here was measured on Sonnet 5.6. Replaying run 2's saved Sonnet 5.5 answers with the new second-pass rule gives 99.4% (319/321) accuracy, the same 100% auto-accepted precision and 89.8% coverage, 1 second pass instead of 5, and a cost of $0.2424 instead of $0.3275. The extra wrong field is a day/month guess that still goes to review.
+**Run 3 is the current setup:** Haiku 5.5 for text, Sonnet 5.6 (reasoning effort `medium`) for scans and second passes, the `discount` and `fees` fields, and the "Other details" list. On the 40 older documents it gets the same 319 of 321 older fields right as a replay of run 2's answers through the code before the change.
 
 **Read these caveats first.**
 
@@ -76,20 +76,24 @@ All figures come from real runs on 2026-11-18 against the live API, on the 40-do
 - Each configuration was run once. There is no variance estimate, and model output is not deterministic.
 - Real accuracy will differ. Real documents have not been measured.
 
-| Measure (synthetic, 40 docs) | Run 1 (before tuning) | Run 2 (final) |
-|---|---|---|
-| Scalar-field accuracy (headline) | 88.5% (284/321) | 99.7% (320/321) |
-| Invoice | 100% (126/126) | 100% (126/126) |
-| Receipt | 100% (91/91) | 100% (91/91) |
-| Agreement | 64.4% (67/104) | 99.0% (103/104) |
-| Auto-accepted precision | 90.4% (254/281) | 100.0% (281/281) |
-| Coverage (fields accepted without review) | 89.8% (281/313) | 89.8% (281/313) |
-| Classification accuracy | 97.5% (39/40) | 100% (40/40) |
-| Documents failed | 1 | 0 |
-| Status: saved / needs_review / failed | 28 / 11 / 1 | 28 / 12 / 0 |
-| Run cost | $0.3155 | $0.3275 |
+| Measure (synthetic) | Run 1 (40 docs, before tuning) | Run 2 (40 docs) | Run 3 (43 docs, current) |
+|---|---|---|---|
+| Scalar-field accuracy (headline) | 88.5% (284/321) | 99.7% (320/321) | 99.5% (401/403) |
+| Invoice | 100% (126/126) | 100% (126/126) | 100% (165/165) |
+| Receipt | 100% (91/91) | 100% (91/91) | 99.2% (125/126) |
+| Agreement | 64.4% (67/104) | 99.0% (103/104) | 99.1% (111/112) |
+| Auto-accepted precision | 90.4% (254/281) | 100.0% (281/281) | 100.0% (330/330) |
+| Coverage (fields accepted without review) | 89.8% (281/313) | 89.8% (281/313) | 96.8% (330/341) |
+| Classification accuracy | 97.5% (39/40) | 100% (40/40) | 100% (43/43) |
+| Documents failed | 1 | 0 | 0 |
+| Status: saved / needs_review / failed | 28 / 11 / 1 | 28 / 12 / 0 | 37 / 6 / 0 |
+| Run cost | $0.3155 | $0.3275 | $0.3315 |
 
 Run 2 also has line-item F1 of 100%, escalation on 5 of 30 text documents, and review-adjusted accuracy of 100.0% (every field sent to review counted as correct; labelled, not the headline). Its one wrong field is `agr-001` `payment_terms`: expected "due within 15 days of invoice date", got "Net 15".
+
+Run 3 has the same wrong field, and a day/month guess in `rcpt-012` that goes to review. Line-item F1 is 100%, with 1 second pass in 32 text documents. All 13 labelled extra details of the 3 new documents were found, no entry held a number that is not in the text, and none repeated a field.
+
+**What the extra details cost.** On the same 40 documents a text document went from $0.0018 to $0.0024 on average and a scan from $0.0187 to $0.0239. The scan figure also contains the change from Sonnet 5.5 to 5.6.
 
 Run 1 recordings were not kept, so run 1 cannot be replayed. Most of its agreement misses were wording granularity (term "2 years from the Effective Date" instead of "2 years", termination notice "90 days prior written notice" instead of "90 days", governing law without the leading "the"). One document failed because Haiku returned a flat-shaped tool output that did not match the schema.
 
@@ -101,20 +105,20 @@ Run 1 recordings were not kept, so run 1 cannot be replayed. Most of its agreeme
 
 Separately, the first live smoke run found that Sonnet 5.5 rejects forced tool choice, so automatic tool choice is used for it. Scans and escalations had failed before that fix.
 
-### Targets against results (run 2)
+### Targets against results (run 3)
 
 | Target from the brief | Result | Met? |
 |---|---|---|
-| At least 95% field accuracy | 99.7% on the synthetic set | Yes, on synthetic data only |
-| Under $0.02 per document | Mean $0.0082 overall, $0.0047 text path, $0.0187 scans. p50 $0.0014 overall; p95 $0.0255 (text) and $0.0273 (scans) | The mean meets it. Escalated documents (5 of 30 text documents, about 17%) and scans cost more, and p95 is above $0.02 |
-| Under 15 s per document | Median 6.3 s overall. p95 16.1 s on the text path, 10.6 s on scans | Median yes; text p95 is just above 15 s |
+| At least 95% field accuracy | 99.5% on the synthetic set | Yes, on synthetic data only |
+| Under $0.02 per document | Mean $0.0077 overall, $0.0023 text path, $0.0235 scans. p95 $0.0019 (text) and $0.0322 (scans) | The mean and text documents meet it; scans do not |
+| Under 15 s per document | Median 7.3 s overall. p95 9.0 s on the text path, 12.9 s on scans | Yes; the one text document with a second pass took 18.8 s |
 
-Prices used for cost tracking are in `backend/app/llm/pricing.py` (Haiku 5.5 at $0.10 in / $0.50 out and Sonnet 5.5 at $2 in / $10 out per million tokens, as retrieved from the provider's pricing page on 2026-11-18). Latency is the sum of model-call latencies per document.
+Prices used for cost tracking are in `backend/app/llm/pricing.py` (Haiku 5.5 at $0.10 in / $0.50 out and Sonnet 5.5 and 5.6 at $2 in / $10 out per million tokens). Latency is the sum of model-call latencies per document.
 
 ### Reproduce
 
 ```bash
-make eval-replay    # replays run 2's recordings (Haiku 5.5, Sonnet 5.5) through the current pipeline; free, offline
+make eval-replay    # replays run 3's recordings (Haiku 5.5, Sonnet 5.6) through the current pipeline; free, offline
 make eval-report    # prints the tables
 
 # Spends real money and refreshes the recordings. Needs ANTHROPIC_API_KEY. Cap with --max-usd (default 3.00):
@@ -124,7 +128,7 @@ scripts/eval-live.sh ENV_FILE IMAGE MAX_USD
 cd backend && PYTHONPATH=.. .venv/bin/python -m evals.run --mode live --max-usd 1.50
 ```
 
-A live run is not deterministic, so its numbers will differ somewhat from run 2.
+A live run is not deterministic, so its numbers will differ somewhat from run 3.
 
 **What an oracle test is, and is not.** The repository includes tests in `evals/tests/test_run.py` that run the
 harness with a stand-in model (`OracleClient`) that returns the ground truth. It proves the plumbing (runner, storage, metrics and
@@ -189,14 +193,14 @@ Replay only works while prompts, models and documents are unchanged; after chang
 - Agreements are sensitive to wording granularity. In run 1 most agreement misses were the model returning a longer phrase than the schema's short form ("2 years from the Effective Date" for "2 years"); precise field definitions fixed that on the synthetic set, but real contracts phrase these terms far more variably and will need review more often. The one remaining miss in run 2 is `payment_terms` returned as "Net 15" for "due within 15 days of invoice date".
 - Sonnet 5.5 and 5.6 reject forced tool choice, so Sonnet runs with automatic tool choice. It is not guaranteed to call the tool, and a missing or invalid tool output fails closed.
 - Ambiguous numeric dates (03/04/2026) go to review rather than being guessed; this lowers coverage (89.8% of fields auto-accepted in both runs).
-- Latency: text-path p95 was 16.1 s in run 2, above the 15 s target, when about 17% of text documents had a Sonnet escalation. Replayed with the current rule it is 8.3 s, with 1 escalation in 30 documents; Sonnet 5.6's speed is not measured.
+- Latency: a text document that needs a second pass takes longer than the 15 s target (18.8 s in run 3, 1 document in 32).
 - Scans cost more and are held to a stricter confidence bar, so more of them go to review.
 - Maximum 5 pages, 5 MB and 60,000 characters per file.
 - Sorting the pages of a file is tested with scripted model answers only. Every document of the evaluation set has one page, so no figure
   above says how often a real model groups the pages of a longer file correctly. Two receipts on one page are read as one document.
 - `other_details` is copied, not checked: no confidence, no review. In a text PDF an entry with a number that is not in the text is
   marked "check this"; a scan has no text to compare with. Long legal text is shortened, extra columns of an item table are listed only
-  for tables of up to 10 rows, and at most 40 entries are asked for. When something may be missing the page says so. Pages of other document types are still skipped.
+  for tables of up to 10 rows, and at most 40 entries are asked for. When something may be missing the page says so: always for agreements (clauses are shortened), and when a longer number of a text page is nowhere in the result. Missing words without a number can still go unnoticed. Pages of other document types are still skipped.
 - Photos are turned upright and scaled to 2576 px on the long edge before the model sees them.
 - The Celery worker runs at concurrency 1; a restart can fail or sweep in-flight documents.
 - The synthetic set is generated from templates, so it is cleaner than real-world paperwork. Real accuracy will differ.

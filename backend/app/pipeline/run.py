@@ -24,7 +24,7 @@ from app.llm.client import Block, ImageBlock, LLMClient, LLMError, LLMResult, Te
 from app.llm.pricing import MSG_PRICING, record_usage, unpriced_models
 from app.models import Document, Extraction, ReviewItem, SpendDay
 from app.pipeline.confidence import REQUIRED_BLOCKING_FLAGS, Routing, ScoredField, route, score
-from app.pipeline.details import parse_details
+from app.pipeline.details import numbers_left_out, parse_details
 from app.pipeline.prompts import CLASSIFY_SYSTEM, ESCALATE_SYSTEM, EXTRACT_SYSTEM, SORT_SYSTEM
 from app.pipeline.isolated import extract_pages, page_count, render_page
 from app.pipeline.sorting import SORT_TOOL, Group, PageAnswer, group_pages, parse_answer
@@ -347,8 +347,12 @@ def _read_document(
             result.data.get(OTHER_DETAILS), result.data.get(DETAILS_LEFT_OUT), group.pages,
             None if is_vision else source_text, cut=result.truncated,
         )
-        if any(p.has_picture and not p.is_scanned for p in pages):
-            details["complete"] = False  # the model got the text of the page, not what the picture says
+        if (
+            doc_type == "agreement"  # clauses are shortened, as the prompt asks
+            or any(p.has_picture and not p.is_scanned for p in pages)  # the model got only the text of the page
+            or numbers_left_out(result.data, source_text)
+        ):
+            details["complete"] = False
         return evaluated
 
     escalated = False

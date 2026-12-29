@@ -22,6 +22,20 @@ def _numbers_in(value: str, source: set[str]) -> bool:
     return all(run in source for run in re.findall(r"\d+", value) if len(run) >= 3)
 
 
+def numbers_left_out(reply: Any, source_text: str) -> bool:
+    """True when the document prints a longer number that is nowhere in the reply (values, quotes or details).
+
+    A check on the model's own word: in the live eval the smaller model always said that nothing was left out.
+    """
+    def words(x: Any) -> str:
+        if isinstance(x, dict):
+            x = list(x.values())
+        return " ".join(map(words, x)) if isinstance(x, list) else str(x)
+
+    printed = {n for n in re.findall(r"\d+", source_text) if len(n) >= 3}
+    return not printed <= set(re.findall(r"\d+", words(reply)))
+
+
 def parse_details(raw: Any, left_out: Any, pages: list[int], source_text: str | None, *, cut: bool = False) -> dict:
     """{"value": entries as {label, value, page, found}, "complete": bool}.
 

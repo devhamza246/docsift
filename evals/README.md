@@ -90,11 +90,11 @@ as a truth file; on the public demo the corrections come from anonymous visitors
 
 ## Committed results
 
-- `recordings/`: model responses of the final live run (run 2). Replayable with `make eval-replay`.
-- `results/live.json`: run 2 (scalar-field accuracy 99.7%). Report: `docs/eval-report.md`.
+- `recordings/`: model responses of the latest live run (run 3, 2026-12-29). Replayable with `make eval-replay`.
+- `results/live.json`: run 3 (43 documents, scalar-field accuracy 99.5%). Report: `docs/eval-report.md`. Run 2 (99.7% on 40 documents) is kept as a report only: `docs/eval-report-run2.md`.
 - `results/live-run1.json`: run 1, historical (88.5%, before the schema/prompt changes). Its recordings were not kept, so it is not replayable. Report: `docs/eval-report-run1.md`.
 - `recordings/models.json`: the models that made the recordings, written by a full live run. A replay uses these models, not the configured ones, and says so when they differ: it then checks the pipeline code, not the configured model.
-- `results/baseline.json`: the CI gate baseline, a replay of run 2's recordings through the current pipeline. It differs from run 2 since 2026-12-27, when an ambiguous date alone stopped triggering a second pass (99.4%, 1 escalation).
+- `results/baseline.json`: the CI gate baseline, a replay of run 3's recordings through the current pipeline.
 - `results/replay.json` and `results/*.partial.json` are git-ignored; CI regenerates them.
 
 All of this is synthetic data. Real documents must be added under `evals/dataset/real/` and measured before any real-world accuracy is claimed.

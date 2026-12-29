@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from app.pipeline.details import MAX_ENTRIES, parse_details
+from app.pipeline.details import MAX_ENTRIES, numbers_left_out, parse_details
 
 
 def entry(label="Order number", value="PO-7781", page=1):
@@ -77,3 +77,13 @@ def test_short_numbers_and_added_labels_are_no_reason_for_doubt():
 ])
 def test_the_list_says_when_something_may_be_missing(raw, left_out, complete):
     assert parse_details(raw, left_out, [1], None)["complete"] is complete
+
+
+@pytest.mark.parametrize("source, missing", [
+    ("Total 1,250.00\nPO-7781\nPage 1", False),  # in a quote and in a detail; short numbers are ignored
+    ("Total 1,250.00\nPO-7781\nTax ID 991234", True),
+    ("", False),
+])
+def test_a_printed_number_that_is_nowhere_in_the_reply_is_noticed(source, missing):
+    reply = {"total": {"value": 1250.0, "evidence": "Total 1,250.00"}, "other_details": [entry()], "details_left_out": False}
+    assert numbers_left_out(reply, source) is missing
