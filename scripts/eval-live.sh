@@ -12,6 +12,11 @@ key=$(sed -n 's/^ANTHROPIC_API_KEY=//p' "$env_file" | tail -n 1 | tr -d "\"'\r")
 minio=$(sed -n 's/^ *image: \(bitnamilegacy\/minio@sha256:[0-9a-f]*\).*/\1/p' docker-compose.yml)
 net="docsift-eval-$$"
 cleanup() {
+  code=$?
+  if [ "$code" -ne 0 ] && [ "$code" -ne 3 ]; then # say why, before the containers are gone
+    docker ps -a --filter "name=$net" --format '{{.Names}}: {{.Status}}' >&2 || true
+    docker logs --tail 15 "$net-s3" >&2 || true
+  fi
   docker rm -fv "$net-run" "$net-pg" "$net-s3" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
 }
@@ -32,6 +37,6 @@ export ANTHROPIC_API_KEY=$key # passed by name below, so the value is on no comm
 docker run --rm --name "$net-run" --network "$net" --user "$(id -u):$(id -g)" -v "$PWD:/src" -w /src/backend \
   -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/src/backend:/src -e ANTHROPIC_API_KEY \
   -e DATABASE_URL=postgresql+psycopg://docsift:docsift@pg:5432/docsift -e S3_ENDPOINT=http://s3:9000 \
-  "$image" sh -c 'python -c "from app import storage; storage.ensure_bucket()" && exec python -m evals.run --mode live --resume "$@"' \
+  "$image" sh -c 'python /src/scripts/wait_for_storage.py && exec python -m evals.run --mode live --resume "$@"' \
   eval --max-usd "$max_usd" "$@" &
 wait $! # in the background, so that stopping this script stops the paid container at once
