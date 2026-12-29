@@ -259,3 +259,82 @@ def test_line_item_math_never_trips_on_synthetic_truth():
         rows += len(items)
         assert _math(items) == [], p.name
     assert rows > 0
+
+
+# --- till receipts: tax inside the line prices, rounded totals, the fixed Re 1 fee ------------------
+
+
+def receipt(lines, **over):
+    """A made-up till receipt whose line prices include tax and whose totals are whole rupees."""
+    d = {
+        "merchant": f("Example Store"),
+        "date": f("2026-03-31"),
+        "currency": f("PKR"),
+        "subtotal": f(450),
+        "tax": f(50),
+        "total": f(500),
+        "line_items": f([{"amount": f(a)} for a in lines]),
+    }
+    d.update(over)
+    return d
+
+
+MISMATCHES = {"total_mismatch", "line_items_mismatch"}
+
+
+def mismatches(fields, doc_type="receipt"):
+    return MISMATCHES.intersection(codes(run_validators(doc_type, fields)))
+
+
+@pytest.mark.parametrize("doc_type, fields", [
+    ("receipt", receipt([300, 200])),
+    ("invoice", invoice(line_items=f([{"amount": f(66)}, {"amount": f(44)}]))),
+])
+def test_line_prices_may_include_the_tax(doc_type, fields):
+    assert mismatches(fields, doc_type) == set()
+
+
+def test_lines_matching_neither_side_of_the_tax_are_flagged():
+    assert mismatches(receipt([300, 175])) == {"line_items_mismatch"}
+
+
+@pytest.mark.parametrize("lines, over", [
+    (["299.70", "199.90"], {}),  # 499.60, shown as 500
+    (["300.20", "200.26"], {}),  # 500.46, shown as 500
+    (["250.20", "200.26"], {"tax": f(0), "total": f(450)}),  # no tax
+])
+def test_receipt_rounded_to_whole_units_is_accepted(lines, over):
+    assert mismatches(receipt(lines, **over)) == set()
+
+
+def test_rounding_covers_at_most_half_a_unit():
+    assert mismatches(receipt(["299.40", "200.00"])) == {"line_items_mismatch"}
+
+
+def test_receipt_with_cents_in_its_totals_gets_no_rounding():
+    fields = receipt(["299.70", "200.00"], subtotal=f("450.50"), total=f("500.50"))
+    assert mismatches(fields) == {"line_items_mismatch"}
+
+
+def test_pakistani_receipt_may_add_the_one_rupee_fee():
+    assert mismatches(receipt(["299.70", "199.90"], total=f(501))) == set()
+
+
+@pytest.mark.parametrize("over", [
+    {"total": f(502)},  # another gap
+    {"total": f(499)},  # one rupee less is not a fee
+    {"total": f(501), "currency": f("USD")},
+    {"total": f(501), "currency": f(None)},
+    {"total": f(501), "line_items": f(None)},  # nothing confirms the other amounts
+])
+def test_any_other_gap_in_the_total_is_flagged(over):
+    assert "total_mismatch" in mismatches(receipt([300, 200], **over))
+
+
+def test_one_rupee_gap_is_flagged_when_the_lines_do_not_add_up():
+    assert mismatches(receipt([300, 175], total=f(501))) == MISMATCHES
+
+
+def test_one_rupee_gap_on_an_invoice_is_flagged():
+    fields = invoice(currency=f("PKR"), total=f(111))
+    assert mismatches(fields, "invoice") == {"total_mismatch"}

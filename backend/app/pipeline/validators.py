@@ -8,6 +8,8 @@ from decimal import Decimal, InvalidOperation
 from app.schemas.registry import FIELD_KINDS, REQUIRED, ExtractedField
 
 TOLERANCE = Decimal("0.01")
+ROUNDING = Decimal("0.50")  # what a till can drop or add when it rounds a bill to whole units
+POS_FEE = Decimal(1)  # Pakistan: a fixed Re 1 on each till invoice (FBR, SRO 1279(I)/2021)
 
 ISO_4217 = frozenset(
     """AED AFN ALL AMD ANG AOA ARS AUD AWG AZN BAM BBD BDT BGN BHD BIF BMD BND BOB BRL BSD BTN BWP BYN BZD
@@ -196,34 +198,59 @@ def run_validators(doc_type: str, fields: dict[str, ExtractedField]) -> list[Iss
 
     amounts = {n: _amount(fields, n, issues) for n, k in kinds.items() if k == "amount" and n != "line_items"}
     sub, tax, total = (amounts.get(n) for n in ("subtotal", "tax", "total"))
-    if sub is not None and tax is not None and total is not None and abs(sub + tax - total) > TOLERANCE:
-        issues.append(
-            Issue("total_mismatch", ["subtotal", "tax", "total"], f"subtotal {sub} + tax {tax} != total {total}")
-        )
-
     li = fields.get("line_items")
-    if li is not None and isinstance(li.value, list) and li.value and sub is not None:
-        vals, ok = [], True
-        for row in li.value:
-            cell = row.get("amount") if isinstance(row, dict) else None
-            raw = getattr(cell, "value", cell)
-            if _empty(raw):
-                ok = False
-                break
-            try:
-                vals.append(parse_amount(raw))
-            except (ValueError, TypeError):
-                issues.append(Issue("bad_amount", ["line_items"], f"Cannot read line amount {raw!r}"))
-                ok = False
-                break
-        if ok and abs(sum(vals, Decimal(0)) - sub) > TOLERANCE:
+    line_issues: list[Issue] = []
+    lines = _line_sum(li, line_issues) if sub is not None else None
+    lines_agree = lines is not None and _lines_agree(doc_type, lines, sub, tax, total)
+
+    if sub is not None and tax is not None and total is not None and abs(sub + tax - total) > TOLERANCE:
+        # The fee has no field of its own. It explains the gap only when the lines confirm the other amounts.
+        currency = getattr(fields.get("currency"), "value", None)
+        in_rupees = isinstance(currency, str) and currency.strip().upper() == "PKR"
+        is_fee = doc_type == "receipt" and in_rupees and lines_agree and total - sub - tax == POS_FEE
+        if not is_fee:
             issues.append(
-                Issue("line_items_mismatch", ["line_items", "subtotal"], f"line items sum {sum(vals)} != subtotal {sub}")
+                Issue("total_mismatch", ["subtotal", "tax", "total"], f"subtotal {sub} + tax {tax} != total {total}")
             )
+
+    issues.extend(line_issues)
+    if lines is not None and not lines_agree:
+        issues.append(
+            Issue("line_items_mismatch", ["line_items", "subtotal"], f"line items sum {lines} != subtotal {sub}")
+        )
     math_issue = _line_item_math(li)
     if math_issue:
         issues.append(math_issue)
     return issues
+
+
+def _line_sum(li, issues: list[Issue]) -> Decimal | None:
+    """Sum of the line amounts; None when there are no lines or one has no readable amount."""
+    if li is None or not isinstance(li.value, list) or not li.value:
+        return None
+    vals = []
+    for row in li.value:
+        cell = row.get("amount") if isinstance(row, dict) else None
+        raw = getattr(cell, "value", cell)
+        if _empty(raw):
+            return None
+        try:
+            vals.append(parse_amount(raw))
+        except (ValueError, TypeError):
+            issues.append(Issue("bad_amount", ["line_items"], f"Cannot read line amount {raw!r}"))
+            return None
+    return sum(vals, Decimal(0))
+
+
+def _lines_agree(doc_type: str, lines: Decimal, sub: Decimal, tax: Decimal | None, total: Decimal | None) -> bool:
+    """Line prices may be before tax (sum = subtotal) or include it (sum = subtotal + tax).
+
+    A till often rounds the whole bill, so a receipt whose totals are all whole numbers may differ a little.
+    """
+    targets = [sub] if tax is None else [sub, sub + tax]
+    whole = all(v == v.to_integral_value() for v in (sub, tax, total) if v is not None)
+    tolerance = ROUNDING if doc_type == "receipt" and whole else TOLERANCE
+    return any(abs(lines - target) <= tolerance for target in targets)
 
 
 def _line_item_math(li) -> Issue | None:
