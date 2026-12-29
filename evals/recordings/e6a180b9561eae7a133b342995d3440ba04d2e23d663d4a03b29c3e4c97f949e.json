@@ -1,0 +1,128 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Nettlebrook Instruments SA",
+        "Harrowgate Civic Works"
+      ],
+      "confidence": 0.99,
+      "evidence": "This Agreement is made between Nettlebrook Instruments SA (the \"Provider\") and Harrowgate Civic Works (the \"Client\")."
+    },
+    "effective_date": {
+      "value": "2025-01-04",
+      "confidence": 0.6,
+      "evidence": "04/01/2025"
+    },
+    "term": {
+      "value": "2 years",
+      "confidence": 0.99,
+      "evidence": "The initial term of this Agreement is 2 years from the Effective Date."
+    },
+    "auto_renew": {
+      "value": true,
+      "confidence": 0.99,
+      "evidence": "this Agreement renews automatically for successive periods of equal length"
+    },
+    "payment_terms": {
+      "value": "Net 30",
+      "confidence": 0.99,
+      "evidence": "on the following terms: Net 30."
+    },
+    "termination_notice": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "governing_law": {
+      "value": "Federal Republic of Germany",
+      "confidence": 0.99,
+      "evidence": "governed by and construed in accordance with the laws of the Federal Republic of Germany."
+    },
+    "total_fees": {
+      "value": 264868.47,
+      "confidence": 0.99,
+      "evidence": "The total fees payable by the Client under this Agreement are \u00a3264,868.47."
+    },
+    "other_details": [
+      {
+        "label": "Document title",
+        "value": "SERVICES AGREEMENT",
+        "page": 1
+      },
+      {
+        "label": "Watermark",
+        "value": "DRAFT COPY",
+        "page": 1
+      },
+      {
+        "label": "Address (Nettlebrook Instruments SA)",
+        "value": "180 Plover Terrace Thornwick 3813",
+        "page": 1
+      },
+      {
+        "label": "Party role",
+        "value": "Nettlebrook Instruments SA (the \"Provider\")",
+        "page": 1
+      },
+      {
+        "label": "Party role",
+        "value": "Harrowgate Civic Works (the \"Client\")",
+        "page": 1
+      },
+      {
+        "label": "Non-renewal",
+        "value": "Renews for successive periods of equal length unless a party gives notice of non-renewal",
+        "page": 1
+      },
+      {
+        "label": "Invoices",
+        "value": "Client shall pay all undisputed invoices",
+        "page": 1
+      },
+      {
+        "label": "Fees currency",
+        "value": "\u00a3",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality",
+        "value": "Each party keeps the other's confidential information secret, uses it only for this Agreement; survives five (5) years after the Agreement ends",
+        "page": 1
+      },
+      {
+        "label": "Entire agreement",
+        "value": "Entire understanding of the parties; may only be amended in writing signed by both parties",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Nettlebrook Instruments SA",
+        "value": "Perpetua Quill",
+        "page": 1
+      },
+      {
+        "label": "Title (Perpetua Quill)",
+        "value": "Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Harrowgate Civic Works",
+        "value": "Caspian Hollis Reed",
+        "page": 1
+      },
+      {
+        "label": "Title (Caspian Hollis Reed)",
+        "value": "Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signature lines",
+        "value": "By: (both blank)",
+        "page": 1
+      }
+    ],
+    "details_left_out": true
+  },
+  "input_tokens": 3977,
+  "latency_ms": 7754,
+  "output_tokens": 1299
+}

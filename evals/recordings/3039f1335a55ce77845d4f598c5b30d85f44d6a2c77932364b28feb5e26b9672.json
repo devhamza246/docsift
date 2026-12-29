@@ -1,0 +1,123 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Quillfeather Logistics GmbH",
+        "Dunmere Holdings Ltd"
+      ],
+      "confidence": 0.99,
+      "evidence": "This agreement is between Quillfeather Logistics GmbH (\"Provider\") and Dunmere Holdings Ltd (\"Client\")."
+    },
+    "effective_date": {
+      "value": "2026-03-01",
+      "confidence": 0.99,
+      "evidence": "It starts on Mar 1, 2026."
+    },
+    "term": {
+      "value": "18 months",
+      "confidence": 0.99,
+      "evidence": "The agreement runs for 18 months from the start date."
+    },
+    "auto_renew": {
+      "value": false,
+      "confidence": 0.99,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties."
+    },
+    "payment_terms": {
+      "value": "50% on signing, balance on delivery",
+      "confidence": 0.98,
+      "evidence": "Payment terms: 50% on signing, balance on delivery."
+    },
+    "termination_notice": {
+      "value": "90 days",
+      "confidence": 0.99,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 90 days prior written notice."
+    },
+    "governing_law": {
+      "value": "State of Delaware",
+      "confidence": 0.98,
+      "evidence": "The laws of the State of Delaware apply."
+    },
+    "total_fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "other_details": [
+      {
+        "label": "Document title",
+        "value": "SERVICES AGREEMENT",
+        "page": 1
+      },
+      {
+        "label": "Quillfeather Logistics GmbH address",
+        "value": "47 Millrace Street, Lowenfield 6342",
+        "page": 1
+      },
+      {
+        "label": "Role of Quillfeather Logistics GmbH",
+        "value": "Provider",
+        "page": 1
+      },
+      {
+        "label": "Role of Dunmere Holdings Ltd",
+        "value": "Client",
+        "page": 1
+      },
+      {
+        "label": "Extension condition",
+        "value": "any extension requires a written amendment signed by both parties",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality",
+        "value": "Each party keeps the other's confidential information secret and uses it only for the purposes of this Agreement",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality survival",
+        "value": "five (5) years after the Agreement ends",
+        "page": 1
+      },
+      {
+        "label": "Entire Agreement",
+        "value": "Entire understanding of the parties; may only be amended in writing signed by both parties",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Quillfeather Logistics GmbH",
+        "value": "Marguerite Thorne-Vale",
+        "page": 1
+      },
+      {
+        "label": "Title (Marguerite Thorne-Vale)",
+        "value": "Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Dunmere Holdings Ltd",
+        "value": "Tobias Wrenfield",
+        "page": 1
+      },
+      {
+        "label": "Title (Tobias Wrenfield)",
+        "value": "Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signature lines",
+        "value": "By:",
+        "page": 1
+      },
+      {
+        "label": "Footer note",
+        "value": "Agreement ref. on file. Page numbers shown in the footer.",
+        "page": 1
+      }
+    ],
+    "details_left_out": true
+  },
+  "input_tokens": 3977,
+  "latency_ms": 6757,
+  "output_tokens": 1196
+}

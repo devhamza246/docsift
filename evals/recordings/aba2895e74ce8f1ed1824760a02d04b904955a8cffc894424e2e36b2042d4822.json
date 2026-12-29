@@ -1,0 +1,9 @@
+{
+  "data": {
+    "type": "agreement",
+    "reason": "The document is titled \"Services Agreement\" and sets out terms between Hollowpine Provisions and Ptarmigan Outfitters Inc., including effective date, term, renewal, fees, payment, termination, and confidentiality clauses."
+  },
+  "input_tokens": 1277,
+  "latency_ms": 1092,
+  "output_tokens": 132
+}

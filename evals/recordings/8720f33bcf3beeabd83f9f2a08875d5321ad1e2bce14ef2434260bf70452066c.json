@@ -1,0 +1,83 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Copperfen Engineering AG",
+        "Mistral Ridge Hotels"
+      ],
+      "confidence": 0.9,
+      "evidence": "This agreement is between Copperfen Engineering AG (\"Provider\") and Mistral Ridge Hotels (\"Client\")."
+    },
+    "effective_date": {
+      "value": "2025-07-21",
+      "confidence": 0.9,
+      "evidence": "It starts on Jul 21, 2025."
+    },
+    "term": {
+      "value": "5 years",
+      "confidence": 0.9,
+      "evidence": "The agreement runs for 5 years from the start date."
+    },
+    "auto_renew": {
+      "value": true,
+      "confidence": 0.9,
+      "evidence": "At the end of the initial term this Agreement renews automatically for successive periods of equal length unless a party gives notice of non-renewal."
+    },
+    "payment_terms": {
+      "value": "Net 60",
+      "confidence": 0.95,
+      "evidence": "Payment terms: Net 60."
+    },
+    "termination_notice": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "governing_law": {
+      "value": "Canton of Zurich, Switzerland",
+      "confidence": 0.9,
+      "evidence": "The laws of the Canton of Zurich, Switzerland apply."
+    },
+    "total_fees": {
+      "value": 135264.48,
+      "confidence": 0.95,
+      "evidence": "Total fees: CHF 135'264.48 for the whole engagement."
+    },
+    "other_details": [
+      {
+        "label": "Provider address",
+        "value": "47 Cinder Lane, Lowenfield 3244",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality period",
+        "value": "This obligation survives for five (5) years after the Agreement ends.",
+        "page": 1
+      },
+      {
+        "label": "Amendment",
+        "value": "may only be amended in writing signed by both parties",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Copperfen Engineering AG",
+        "value": "Odalys Fennimore, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Mistral Ridge Hotels",
+        "value": "Marguerite Thorne-Vale, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Agreement ref.",
+        "value": "Agreement ref. on file.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3058,
+  "latency_ms": 3313,
+  "output_tokens": 922
+}

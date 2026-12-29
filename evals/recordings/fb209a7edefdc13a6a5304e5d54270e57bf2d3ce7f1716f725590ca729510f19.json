@@ -1,0 +1,143 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Nimbus Stationery",
+      "confidence": 0.99,
+      "evidence": "Nimbus Stationery"
+    },
+    "date": {
+      "value": "2025-12-25",
+      "confidence": 0.99,
+      "evidence": "25.12.2025"
+    },
+    "currency": {
+      "value": "EUR",
+      "confidence": 0.99,
+      "evidence": "364,27 EUR"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Wood screws, assorted tub",
+          "confidence": 0.99,
+          "evidence": "Wood screws, assorted tub 1 105,31 105,31"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.99,
+          "evidence": "Wood screws, assorted tub 1 105,31 105,31"
+        },
+        "unit_price": {
+          "value": 105.31,
+          "confidence": 0.99,
+          "evidence": "Wood screws, assorted tub 1 105,31 105,31"
+        },
+        "amount": {
+          "value": 105.31,
+          "confidence": 0.99,
+          "evidence": "Wood screws, assorted tub 1 105,31 105,31"
+        }
+      },
+      {
+        "description": {
+          "value": "Potting compost, 40 litre bag",
+          "confidence": 0.99,
+          "evidence": "Potting compost, 40 litre bag 4 40,23 160,92"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.99,
+          "evidence": "Potting compost, 40 litre bag 4 40,23 160,92"
+        },
+        "unit_price": {
+          "value": 40.23,
+          "confidence": 0.99,
+          "evidence": "Potting compost, 40 litre bag 4 40,23 160,92"
+        },
+        "amount": {
+          "value": 160.92,
+          "confidence": 0.99,
+          "evidence": "Potting compost, 40 litre bag 4 40,23 160,92"
+        }
+      },
+      {
+        "description": {
+          "value": "Batteries AA, 12 pack",
+          "confidence": 0.99,
+          "evidence": "Batteries AA, 12 pack 4 17,57 70,28"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.99,
+          "evidence": "Batteries AA, 12 pack 4 17,57 70,28"
+        },
+        "unit_price": {
+          "value": 17.57,
+          "confidence": 0.99,
+          "evidence": "Batteries AA, 12 pack 4 17,57 70,28"
+        },
+        "amount": {
+          "value": 70.28,
+          "confidence": 0.99,
+          "evidence": "Batteries AA, 12 pack 4 17,57 70,28"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 336.51,
+      "confidence": 0.99,
+      "evidence": "Zwischensumme 336,51 EUR"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 27.76,
+      "confidence": 0.99,
+      "evidence": "MwSt 27,76 EUR"
+    },
+    "total": {
+      "value": 364.27,
+      "confidence": 0.99,
+      "evidence": "Gesamt 364,27 EUR"
+    },
+    "payment_method": {
+      "value": "Cash",
+      "confidence": 0.99,
+      "evidence": "Payment: Cash"
+    },
+    "other_details": [
+      {
+        "label": "Address",
+        "value": "149 Gantry Road, Easterbrook 9883",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "16:43",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "872618",
+        "page": 1
+      },
+      {
+        "label": "Stamp",
+        "value": "PAID",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3944,
+  "latency_ms": 8847,
+  "output_tokens": 1328
+}

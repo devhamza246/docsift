@@ -1,0 +1,141 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Starling Harbor Freight Co.",
+      "confidence": 0.99,
+      "evidence": "Starling Harbor Freight Co."
+    },
+    "customer": {
+      "value": "Dunmere Holdings Ltd",
+      "confidence": 0.99,
+      "evidence": "Dunmere Holdings Ltd"
+    },
+    "invoice_number": {
+      "value": "INV-2026-4424",
+      "confidence": 0.98,
+      "evidence": "Reference: INV-2026-4424"
+    },
+    "issue_date": {
+      "value": "2026-08-30",
+      "confidence": 0.95,
+      "evidence": "Tax point: 08/30/2026"
+    },
+    "due_date": {
+      "value": "2026-09-13",
+      "confidence": 0.97,
+      "evidence": "Settlement date: 09/13/2026"
+    },
+    "currency": {
+      "value": "GBP",
+      "confidence": 0.99,
+      "evidence": "Amount (GBP)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Software licence, 25 seats",
+          "confidence": 0.99,
+          "evidence": "Software licence, 25 seats 18.5 438.99 8,121.32"
+        },
+        "quantity": {
+          "value": 18.5,
+          "confidence": 0.98,
+          "evidence": "Software licence, 25 seats 18.5 438.99 8,121.32"
+        },
+        "unit_price": {
+          "value": 438.99,
+          "confidence": 0.98,
+          "evidence": "Software licence, 25 seats 18.5 438.99 8,121.32"
+        },
+        "amount": {
+          "value": 8121.32,
+          "confidence": 0.98,
+          "evidence": "Software licence, 25 seats 18.5 438.99 8,121.32"
+        }
+      },
+      {
+        "description": {
+          "value": "Freight forwarding, pallet consolidation to regional depot",
+          "confidence": 0.99,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot 19 1,296.61 24,635.59"
+        },
+        "quantity": {
+          "value": 19,
+          "confidence": 0.98,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot 19 1,296.61 24,635.59"
+        },
+        "unit_price": {
+          "value": 1296.61,
+          "confidence": 0.98,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot 19 1,296.61 24,635.59"
+        },
+        "amount": {
+          "value": 24635.59,
+          "confidence": 0.98,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot 19 1,296.61 24,635.59"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 32756.91,
+      "confidence": 0.99,
+      "evidence": "\u00a332,756.91"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 3275.69,
+      "confidence": 0.99,
+      "evidence": "\u00a33,275.69"
+    },
+    "total": {
+      "value": 36032.6,
+      "confidence": 0.99,
+      "evidence": "\u00a336,032.60"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "136 Lantern Yard, Easterbrook 4795",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "216 Quarry Wharf, Thornwick 9071",
+        "page": 1
+      },
+      {
+        "label": "Line 1 note",
+        "value": "Part of framework order",
+        "page": 1
+      },
+      {
+        "label": "Line 2 note",
+        "value": "Delivered to main office",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Footer",
+        "value": "Registered office as above. Please remit within terms.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 5005,
+  "latency_ms": 8631,
+  "output_tokens": 1417
+}

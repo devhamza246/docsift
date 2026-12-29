@@ -1,0 +1,229 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Velvetmoss Print Works",
+      "confidence": 0.99,
+      "evidence": "Velvetmoss Print Works"
+    },
+    "customer": {
+      "value": "Dunmere Holdings Ltd",
+      "confidence": 0.99,
+      "evidence": "Dunmere Holdings Ltd"
+    },
+    "invoice_number": {
+      "value": "A-18393",
+      "confidence": 0.99,
+      "evidence": "Inv. no: A-18393"
+    },
+    "issue_date": {
+      "value": "2025-08-27",
+      "confidence": 0.99,
+      "evidence": "27/08/2025"
+    },
+    "due_date": {
+      "value": "2025-10-11",
+      "confidence": 0.95,
+      "evidence": "11/10/2025"
+    },
+    "currency": {
+      "value": "CAD",
+      "confidence": 0.99,
+      "evidence": "Amount (CAD)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Consulting services, workflow audit",
+          "confidence": 0.99,
+          "evidence": "Consulting services, workflow audit 16 1 781,11 28 497,76"
+        },
+        "quantity": {
+          "value": 16,
+          "confidence": 0.99,
+          "evidence": "Consulting services, workflow audit 16 1 781,11 28 497,76"
+        },
+        "unit_price": {
+          "value": 1781.11,
+          "confidence": 0.98,
+          "evidence": "Consulting services, workflow audit 16 1 781,11 28 497,76"
+        },
+        "amount": {
+          "value": 28497.76,
+          "confidence": 0.98,
+          "evidence": "Consulting services, workflow audit 16 1 781,11 28 497,76"
+        }
+      },
+      {
+        "description": {
+          "value": "Custom report design and layout",
+          "confidence": 0.99,
+          "evidence": "Custom report design and layout 3 2 281,58 6 844,74"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.99,
+          "evidence": "Custom report design and layout 3 2 281,58 6 844,74"
+        },
+        "unit_price": {
+          "value": 2281.58,
+          "confidence": 0.98,
+          "evidence": "Custom report design and layout 3 2 281,58 6 844,74"
+        },
+        "amount": {
+          "value": 6844.74,
+          "confidence": 0.98,
+          "evidence": "Custom report design and layout 3 2 281,58 6 844,74"
+        }
+      },
+      {
+        "description": {
+          "value": "Technical support retainer",
+          "confidence": 0.99,
+          "evidence": "Technical support retainer 4.5 1 949,91 8 774,60"
+        },
+        "quantity": {
+          "value": 4.5,
+          "confidence": 0.98,
+          "evidence": "Technical support retainer 4.5 1 949,91 8 774,60"
+        },
+        "unit_price": {
+          "value": 1949.91,
+          "confidence": 0.98,
+          "evidence": "Technical support retainer 4.5 1 949,91 8 774,60"
+        },
+        "amount": {
+          "value": 8774.6,
+          "confidence": 0.98,
+          "evidence": "Technical support retainer 4.5 1 949,91 8 774,60"
+        }
+      },
+      {
+        "description": {
+          "value": "Print run, product catalogue",
+          "confidence": 0.99,
+          "evidence": "Print run, product catalogue 4 1 438,17 5 752,68"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.98,
+          "evidence": "Print run, product catalogue 4 1 438,17 5 752,68"
+        },
+        "unit_price": {
+          "value": 1438.17,
+          "confidence": 0.97,
+          "evidence": "Print run, product catalogue 4 1 438,17 5 752,68"
+        },
+        "amount": {
+          "value": 5752.68,
+          "confidence": 0.98,
+          "evidence": "Print run, product catalogue 4 1 438,17 5 752,68"
+        }
+      },
+      {
+        "description": {
+          "value": "Data migration and verification",
+          "confidence": 0.99,
+          "evidence": "Data migration and verification 19 898,90 17 079,10"
+        },
+        "quantity": {
+          "value": 19,
+          "confidence": 0.99,
+          "evidence": "Data migration and verification 19 898,90 17 079,10"
+        },
+        "unit_price": {
+          "value": 898.9,
+          "confidence": 0.97,
+          "evidence": "Data migration and verification 19 898,90 17 079,10"
+        },
+        "amount": {
+          "value": 17079.1,
+          "confidence": 0.98,
+          "evidence": "Data migration and verification 19 898,90 17 079,10"
+        }
+      },
+      {
+        "description": {
+          "value": "Cloud hosting, production cluster",
+          "confidence": 0.99,
+          "evidence": "Cloud hosting, production cluster 19 411,65 7 821,35"
+        },
+        "quantity": {
+          "value": 19,
+          "confidence": 0.99,
+          "evidence": "Cloud hosting, production cluster 19 411,65 7 821,35"
+        },
+        "unit_price": {
+          "value": 411.65,
+          "confidence": 0.97,
+          "evidence": "Cloud hosting, production cluster 19 411,65 7 821,35"
+        },
+        "amount": {
+          "value": 7821.35,
+          "confidence": 0.98,
+          "evidence": "Cloud hosting, production cluster 19 411,65 7 821,35"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 74770.23,
+      "confidence": 0.99,
+      "evidence": "74 770,23 CAD"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 14954.05,
+      "confidence": 0.99,
+      "evidence": "14 954,05 CAD"
+    },
+    "total": {
+      "value": 89724.28,
+      "confidence": 0.99,
+      "evidence": "89 724,28 CAD"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "170 Gantry Road, Aldermouth 4720",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "53 Millrace Street, Northvale 7793",
+        "page": 1
+      },
+      {
+        "label": "Tax label",
+        "value": "GST/HST",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Watermark",
+        "value": "DRAFT COPY",
+        "page": 1
+      },
+      {
+        "label": "Footer",
+        "value": "DRAFT - not valid for payment until countersigned.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 4983,
+  "latency_ms": 11547,
+  "output_tokens": 2202
+}

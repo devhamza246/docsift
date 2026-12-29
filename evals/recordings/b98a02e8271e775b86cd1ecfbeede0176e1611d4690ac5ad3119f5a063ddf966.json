@@ -1,0 +1,158 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Saltmarsh Interiors",
+      "confidence": 0.9,
+      "evidence": "Saltmarsh Interiors"
+    },
+    "customer": {
+      "value": "Alderwick Community Trust",
+      "confidence": 0.9,
+      "evidence": "Alderwick Community Trust"
+    },
+    "invoice_number": {
+      "value": "2026/323",
+      "confidence": 0.95,
+      "evidence": "Inv. no: 2026/323"
+    },
+    "issue_date": {
+      "value": "2026-04-26",
+      "confidence": 0.95,
+      "evidence": "Date: 26/04/2026"
+    },
+    "due_date": {
+      "value": "2026-05-10",
+      "confidence": 0.9,
+      "evidence": "Pay by: 10/05/2026"
+    },
+    "currency": {
+      "value": "CAD",
+      "confidence": 0.95,
+      "evidence": "Amount (CAD)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Consulting services, workflow audit",
+          "confidence": 0.9,
+          "evidence": "Consulting services, workflow audit"
+        },
+        "quantity": {
+          "value": 12,
+          "confidence": 0.9,
+          "evidence": "Consulting services, workflow audit\n12\n659,26\n7 911,12"
+        },
+        "unit_price": {
+          "value": 659.26,
+          "confidence": 0.9,
+          "evidence": "Consulting services, workflow audit\n12\n659,26\n7 911,12"
+        },
+        "amount": {
+          "value": 7911.12,
+          "confidence": 0.9,
+          "evidence": "Consulting services, workflow audit\n12\n659,26\n7 911,12"
+        }
+      },
+      {
+        "description": {
+          "value": "Staff training workshop",
+          "confidence": 0.9,
+          "evidence": "Staff training workshop"
+        },
+        "quantity": {
+          "value": 16,
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n16\n1 811,04\n28 976,64"
+        },
+        "unit_price": {
+          "value": 1811.04,
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n16\n1 811,04\n28 976,64"
+        },
+        "amount": {
+          "value": 28976.64,
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n16\n1 811,04\n28 976,64"
+        }
+      },
+      {
+        "description": {
+          "value": "Annual maintenance plan, premium tier",
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier"
+        },
+        "quantity": {
+          "value": 12.5,
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n12.5\n2 025,20\n25 315,00"
+        },
+        "unit_price": {
+          "value": 2025.2,
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n12.5\n2 025,20\n25 315,00"
+        },
+        "amount": {
+          "value": 25315.0,
+          "confidence": 0.9,
+          "evidence": "Annual maintenance plan, premium tier\n12.5\n2 025,20\n25 315,00"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 62202.76,
+      "confidence": 0.95,
+      "evidence": "Sub-total\n62 202,76 CAD"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 4789.61,
+      "confidence": 0.95,
+      "evidence": "GST/HST\n4 789,61 CAD"
+    },
+    "total": {
+      "value": 66992.37,
+      "confidence": 0.95,
+      "evidence": "Amount due\n66 992,37 CAD"
+    },
+    "other_details": [
+      {
+        "label": "Status",
+        "value": "DRAFT COPY",
+        "page": 1
+      },
+      {
+        "label": "Vendor address",
+        "value": "222 Plover Terrace, Aldermouth 4467",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "102 Lantern Yard, Thornwick 8943",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "DRAFT - not valid for payment until countersigned.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3882,
+  "latency_ms": 4981,
+  "output_tokens": 1623
+}

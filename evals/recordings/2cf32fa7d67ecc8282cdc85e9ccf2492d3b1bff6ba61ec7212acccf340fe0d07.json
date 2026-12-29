@@ -1,0 +1,239 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Windlass Outdoor Supply",
+      "confidence": 0.95,
+      "evidence": "Windlass Outdoor Supply"
+    },
+    "date": {
+      "value": "2026-03-07",
+      "confidence": 0.95,
+      "evidence": "Purchased: 7 March 2026"
+    },
+    "currency": {
+      "value": "CHF",
+      "confidence": 0.95,
+      "evidence": "Amount (CHF)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Vitamin C tablets",
+          "confidence": 0.9,
+          "evidence": "Vitamin C tablets\nBilled per calendar month\n4\n30.88\n123.52"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.9,
+          "evidence": "4"
+        },
+        "unit_price": {
+          "value": 30.88,
+          "confidence": 0.9,
+          "evidence": "30.88"
+        },
+        "amount": {
+          "value": 123.52,
+          "confidence": 0.9,
+          "evidence": "123.52"
+        }
+      },
+      {
+        "description": {
+          "value": "Batteries AA, 12 pack",
+          "confidence": 0.9,
+          "evidence": "Batteries AA, 12 pack\nPart of framework order\n2\n110.68\n221.36"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.9,
+          "evidence": "2"
+        },
+        "unit_price": {
+          "value": 110.68,
+          "confidence": 0.9,
+          "evidence": "110.68"
+        },
+        "amount": {
+          "value": 221.36,
+          "confidence": 0.9,
+          "evidence": "221.36"
+        }
+      },
+      {
+        "description": {
+          "value": "Tomato seedlings, tray of six",
+          "confidence": 0.9,
+          "evidence": "Tomato seedlings, tray of six\nBilled per calendar month\n3\n25.75\n77.25"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.9,
+          "evidence": "3"
+        },
+        "unit_price": {
+          "value": 25.75,
+          "confidence": 0.9,
+          "evidence": "25.75"
+        },
+        "amount": {
+          "value": 77.25,
+          "confidence": 0.9,
+          "evidence": "77.25"
+        }
+      },
+      {
+        "description": {
+          "value": "Oat flat white",
+          "confidence": 0.9,
+          "evidence": "Oat flat white\nBilled per calendar month\n2\n21.03\n42.06"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.9,
+          "evidence": "2"
+        },
+        "unit_price": {
+          "value": 21.03,
+          "confidence": 0.9,
+          "evidence": "21.03"
+        },
+        "amount": {
+          "value": 42.06,
+          "confidence": 0.9,
+          "evidence": "42.06"
+        }
+      },
+      {
+        "description": {
+          "value": "Almond croissant",
+          "confidence": 0.9,
+          "evidence": "Almond croissant\nReduced rate applied\n3\n45.12\n135.36"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.9,
+          "evidence": "3"
+        },
+        "unit_price": {
+          "value": 45.12,
+          "confidence": 0.9,
+          "evidence": "45.12"
+        },
+        "amount": {
+          "value": 135.36,
+          "confidence": 0.9,
+          "evidence": "135.36"
+        }
+      },
+      {
+        "description": {
+          "value": "Phone charging cable, braided 2m",
+          "confidence": 0.9,
+          "evidence": "Phone charging cable, braided 2m\nIncludes setup and onboarding\n2\n43.93\n87.86"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.9,
+          "evidence": "2"
+        },
+        "unit_price": {
+          "value": 43.93,
+          "confidence": 0.9,
+          "evidence": "43.93"
+        },
+        "amount": {
+          "value": 87.86,
+          "confidence": 0.9,
+          "evidence": "87.86"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 687.41,
+      "confidence": 0.95,
+      "evidence": "Subtotal\nCHF 687.41"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 68.74,
+      "confidence": 0.9,
+      "evidence": "VAT incl.\nCHF 68.74"
+    },
+    "total": {
+      "value": 756.15,
+      "confidence": 0.95,
+      "evidence": "Total\nCHF 756.15"
+    },
+    "payment_method": {
+      "value": "Mastercard",
+      "confidence": 0.95,
+      "evidence": "Method: Mastercard"
+    },
+    "other_details": [
+      {
+        "label": "Address",
+        "value": "152 Plover Terrace, Northvale 2673",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "18:57",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "237848",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "Exchange within 14 days with this receipt.",
+        "page": 1
+      },
+      {
+        "label": "Line note",
+        "value": "Billed per calendar month (Vitamin C tablets)",
+        "page": 1
+      },
+      {
+        "label": "Line note",
+        "value": "Part of framework order (Batteries AA, 12 pack)",
+        "page": 1
+      },
+      {
+        "label": "Line note",
+        "value": "Billed per calendar month (Tomato seedlings, tray of six)",
+        "page": 1
+      },
+      {
+        "label": "Line note",
+        "value": "Billed per calendar month (Oat flat white)",
+        "page": 1
+      },
+      {
+        "label": "Line note",
+        "value": "Reduced rate applied (Almond croissant)",
+        "page": 1
+      },
+      {
+        "label": "Line note",
+        "value": "Includes setup and onboarding (Phone charging cable, braided 2m)",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3617,
+  "latency_ms": 6198,
+  "output_tokens": 2025
+}

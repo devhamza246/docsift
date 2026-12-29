@@ -1,0 +1,78 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Velvetmoss Print Works",
+        "Moonrake Games Studio"
+      ],
+      "confidence": 0.95,
+      "evidence": "This Agreement is made between Velvetmoss Print Works (the \"Provider\") and Moonrake Games Studio (the \"Client\")."
+    },
+    "effective_date": {
+      "value": "2025-11-21",
+      "confidence": 0.98,
+      "evidence": "This Agreement takes effect on 21 November 2025 (the \"Effective Date\")."
+    },
+    "term": {
+      "value": "2 years",
+      "confidence": 0.95,
+      "evidence": "The initial term of this Agreement is 2 years from the Effective Date."
+    },
+    "auto_renew": {
+      "value": false,
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties."
+    },
+    "payment_terms": {
+      "value": "Net 30",
+      "confidence": 0.95,
+      "evidence": "The Client shall pay all undisputed invoices on the following terms: Net 30."
+    },
+    "termination_notice": {
+      "value": "14 days",
+      "confidence": 0.95,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 14 days prior written notice."
+    },
+    "governing_law": {
+      "value": "State of Delaware",
+      "confidence": 0.9,
+      "evidence": "This Agreement shall be governed by and construed in accordance with the laws of the State of Delaware."
+    },
+    "total_fees": {
+      "value": 746999.16,
+      "confidence": 0.95,
+      "evidence": "The total fees payable by the Client under this Agreement are $746,999.16."
+    },
+    "other_details": [
+      {
+        "label": "Provider address",
+        "value": "117 Millrace Street, Lowenfield 7866",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality survival",
+        "value": "Confidentiality obligation survives for five (5) years after the Agreement ends",
+        "page": 1
+      },
+      {
+        "label": "Provider signatory",
+        "value": "Tobias Wrenfield, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Client signatory",
+        "value": "Odalys Fennimore, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Footer",
+        "value": "Confidential - for the parties named herein.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3114,
+  "latency_ms": 3253,
+  "output_tokens": 928
+}

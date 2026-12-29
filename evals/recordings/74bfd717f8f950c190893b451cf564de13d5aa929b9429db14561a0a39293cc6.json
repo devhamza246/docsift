@@ -1,0 +1,83 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Ashgrove Consulting Partners",
+        "Tidewater Cycle Co."
+      ],
+      "confidence": 0.95,
+      "evidence": "This agreement is between Ashgrove Consulting Partners (\"Provider\") and Tidewater Cycle Co. (\"Client\")."
+    },
+    "effective_date": {
+      "value": "2025-05-04",
+      "confidence": 0.9,
+      "evidence": "It starts on May 4, 2025."
+    },
+    "term": {
+      "value": "12 months",
+      "confidence": 0.9,
+      "evidence": "The agreement runs for 12 months from the start date."
+    },
+    "auto_renew": {
+      "value": false,
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties."
+    },
+    "payment_terms": {
+      "value": "Net 15",
+      "confidence": 0.8,
+      "evidence": "Payment terms: due within 15 days of invoice date."
+    },
+    "termination_notice": {
+      "value": "60 days",
+      "confidence": 0.9,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 60 days prior written notice."
+    },
+    "governing_law": {
+      "value": "State of New York",
+      "confidence": 0.9,
+      "evidence": "The laws of the State of New York apply."
+    },
+    "total_fees": {
+      "value": 774917.83,
+      "confidence": 0.9,
+      "evidence": "Total fees: CHF 774'917.83 for the whole engagement."
+    },
+    "other_details": [
+      {
+        "label": "Provider address",
+        "value": "240 Sorrel Square, Aldermouth 5371",
+        "page": 1
+      },
+      {
+        "label": "Agreement ref.",
+        "value": "Agreement ref. on file",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality survival",
+        "value": "Confidentiality obligation survives for five (5) years after the Agreement ends.",
+        "page": 1
+      },
+      {
+        "label": "Entire agreement",
+        "value": "Entire understanding; may only be amended in writing signed by both parties.",
+        "page": 1
+      },
+      {
+        "label": "Signatory (Provider)",
+        "value": "Lucan Ashby-Crane, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signatory (Client)",
+        "value": "Caspian Hollis Reed, Authorised Signatory",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3085,
+  "latency_ms": 3464,
+  "output_tokens": 934
+}

@@ -1,0 +1,192 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Harbourlight Bakery",
+      "confidence": 0.93,
+      "evidence": "Harbourlight Bakery"
+    },
+    "date": {
+      "value": "2026-09-12",
+      "confidence": 0.9,
+      "evidence": "Datum: 12.09.2026"
+    },
+    "currency": {
+      "value": "EUR",
+      "confidence": 0.95,
+      "evidence": "Zwischensumme\n828,49 EUR"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Almond croissant",
+          "confidence": 0.95,
+          "evidence": "Almond croissant\n3\n12,55\n37,65"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.95,
+          "evidence": "Almond croissant\n3\n12,55\n37,65"
+        },
+        "unit_price": {
+          "value": 12.55,
+          "confidence": 0.95,
+          "evidence": "Almond croissant\n3\n12,55\n37,65"
+        },
+        "amount": {
+          "value": 37.65,
+          "confidence": 0.95,
+          "evidence": "Almond croissant\n3\n12,55\n37,65"
+        }
+      },
+      {
+        "description": {
+          "value": "Vitamin C tablets",
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets\n2\n57,23\n114,46"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets\n2\n57,23\n114,46"
+        },
+        "unit_price": {
+          "value": 57.23,
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets\n2\n57,23\n114,46"
+        },
+        "amount": {
+          "value": 114.46,
+          "confidence": 0.95,
+          "evidence": "Vitamin C tablets\n2\n57,23\n114,46"
+        }
+      },
+      {
+        "description": {
+          "value": "Garden twine, 50m",
+          "confidence": 0.95,
+          "evidence": "Garden twine, 50m\n2\n95,82\n191,64"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.95,
+          "evidence": "Garden twine, 50m\n2\n95,82\n191,64"
+        },
+        "unit_price": {
+          "value": 95.82,
+          "confidence": 0.95,
+          "evidence": "Garden twine, 50m\n2\n95,82\n191,64"
+        },
+        "amount": {
+          "value": 191.64,
+          "confidence": 0.95,
+          "evidence": "Garden twine, 50m\n2\n95,82\n191,64"
+        }
+      },
+      {
+        "description": {
+          "value": "Wood screws, assorted tub",
+          "confidence": 0.95,
+          "evidence": "Wood screws, assorted tub\n2\n41,19\n82,38"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.95,
+          "evidence": "Wood screws, assorted tub\n2\n41,19\n82,38"
+        },
+        "unit_price": {
+          "value": 41.19,
+          "confidence": 0.95,
+          "evidence": "Wood screws, assorted tub\n2\n41,19\n82,38"
+        },
+        "amount": {
+          "value": 82.38,
+          "confidence": 0.95,
+          "evidence": "Wood screws, assorted tub\n2\n41,19\n82,38"
+        }
+      },
+      {
+        "description": {
+          "value": "Phone charging cable, braided 2m",
+          "confidence": 0.95,
+          "evidence": "Phone charging cable, braided 2m\n4\n100,59\n402,36"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.95,
+          "evidence": "Phone charging cable, braided 2m\n4\n100,59\n402,36"
+        },
+        "unit_price": {
+          "value": 100.59,
+          "confidence": 0.95,
+          "evidence": "Phone charging cable, braided 2m\n4\n100,59\n402,36"
+        },
+        "amount": {
+          "value": 402.36,
+          "confidence": 0.95,
+          "evidence": "Phone charging cable, braided 2m\n4\n100,59\n402,36"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 828.49,
+      "confidence": 0.95,
+      "evidence": "Zwischensumme\n828,49 EUR"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 82.85,
+      "confidence": 0.95,
+      "evidence": "MwSt\n82,85 EUR"
+    },
+    "total": {
+      "value": 911.34,
+      "confidence": 0.95,
+      "evidence": "Gesamt\n911,34 EUR"
+    },
+    "payment_method": {
+      "value": "Visa",
+      "confidence": 0.9,
+      "evidence": "Payment: Visa"
+    },
+    "other_details": [
+      {
+        "label": "Status",
+        "value": "PAID",
+        "page": 1
+      },
+      {
+        "label": "Address",
+        "value": "103 Plover Terrace, Thornwick 1023",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "17:34",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "550327",
+        "page": 1
+      },
+      {
+        "label": "Footer",
+        "value": "Vielen Dank fuer Ihren Einkauf.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3550,
+  "latency_ms": 5759,
+  "output_tokens": 1888
+}

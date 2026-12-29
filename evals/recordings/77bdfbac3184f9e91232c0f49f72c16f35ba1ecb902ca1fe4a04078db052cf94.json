@@ -1,0 +1,148 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Corner Kettle Cafe",
+      "confidence": 0.95,
+      "evidence": "Corner Kettle Cafe"
+    },
+    "date": {
+      "value": "2026-04-30",
+      "confidence": 0.95,
+      "evidence": "Datum: 30.04.2026"
+    },
+    "currency": {
+      "value": "EUR",
+      "confidence": 0.95,
+      "evidence": "Amount (EUR)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Gel pen set (6 pack)",
+          "confidence": 0.95,
+          "evidence": "Gel pen set (6 pack)\n2\n56,30\n112,60"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.95,
+          "evidence": "2"
+        },
+        "unit_price": {
+          "value": 56.3,
+          "confidence": 0.95,
+          "evidence": "56,30"
+        },
+        "amount": {
+          "value": 112.6,
+          "confidence": 0.95,
+          "evidence": "112,60"
+        }
+      },
+      {
+        "description": {
+          "value": "Oat flat white",
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n3\n108,00\n324,00"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.95,
+          "evidence": "3"
+        },
+        "unit_price": {
+          "value": 108.0,
+          "confidence": 0.95,
+          "evidence": "108,00"
+        },
+        "amount": {
+          "value": 324.0,
+          "confidence": 0.95,
+          "evidence": "324,00"
+        }
+      },
+      {
+        "description": {
+          "value": "Potting compost, 40 litre bag",
+          "confidence": 0.95,
+          "evidence": "Potting compost, 40 litre bag\n4\n49,73\n198,92"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.95,
+          "evidence": "4"
+        },
+        "unit_price": {
+          "value": 49.73,
+          "confidence": 0.95,
+          "evidence": "49,73"
+        },
+        "amount": {
+          "value": 198.92,
+          "confidence": 0.95,
+          "evidence": "198,92"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 635.52,
+      "confidence": 0.95,
+      "evidence": "Zwischensumme\n635,52 EUR"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 63.55,
+      "confidence": 0.95,
+      "evidence": "MwSt\n63,55 EUR"
+    },
+    "total": {
+      "value": 699.07,
+      "confidence": 0.95,
+      "evidence": "Gesamt\n699,07 EUR"
+    },
+    "payment_method": {
+      "value": "Mastercard",
+      "confidence": 0.9,
+      "evidence": "Payment: Mastercard"
+    },
+    "other_details": [
+      {
+        "label": "Status",
+        "value": "PAID",
+        "page": 1
+      },
+      {
+        "label": "Address",
+        "value": "28 Plover Terrace, Lowenfield 2041",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "08:00",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "500354",
+        "page": 1
+      },
+      {
+        "label": "Footer",
+        "value": "Vielen Dank fuer Ihren Einkauf.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3515,
+  "latency_ms": 4097,
+  "output_tokens": 1255
+}

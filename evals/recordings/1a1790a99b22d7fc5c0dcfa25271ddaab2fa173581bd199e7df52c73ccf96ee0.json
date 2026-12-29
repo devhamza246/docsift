@@ -1,0 +1,241 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Juniper & Ash Market",
+      "confidence": 0.95,
+      "evidence": "Juniper & Ash Market"
+    },
+    "date": {
+      "value": "2026-05-12",
+      "confidence": 0.95,
+      "evidence": "Purchased: 12 May 2026"
+    },
+    "currency": {
+      "value": "CHF",
+      "confidence": 0.95,
+      "evidence": "Amount (CHF)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Potting compost, 40 litre bag",
+          "confidence": 0.95,
+          "evidence": "Potting compost, 40 litre bag\nPart of framework order\n4\n27.43\n109.72"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.95,
+          "evidence": "4"
+        },
+        "unit_price": {
+          "value": 27.43,
+          "confidence": 0.95,
+          "evidence": "27.43"
+        },
+        "amount": {
+          "value": 109.72,
+          "confidence": 0.95,
+          "evidence": "109.72"
+        }
+      },
+      {
+        "description": {
+          "value": "Oat flat white",
+          "confidence": 0.95,
+          "evidence": "Oat flat white\nPart of framework order\n1\n65.93\n65.93"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.95,
+          "evidence": "1"
+        },
+        "unit_price": {
+          "value": 65.93,
+          "confidence": 0.95,
+          "evidence": "65.93"
+        },
+        "amount": {
+          "value": 65.93,
+          "confidence": 0.95,
+          "evidence": "65.93"
+        }
+      },
+      {
+        "description": {
+          "value": "Paperback novel",
+          "confidence": 0.95,
+          "evidence": "Paperback novel\nPart of framework order\n2\n108.69\n217.38"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.95,
+          "evidence": "2"
+        },
+        "unit_price": {
+          "value": 108.69,
+          "confidence": 0.95,
+          "evidence": "108.69"
+        },
+        "amount": {
+          "value": 217.38,
+          "confidence": 0.95,
+          "evidence": "217.38"
+        }
+      },
+      {
+        "description": {
+          "value": "Batteries AA, 12 pack",
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\nPart of framework order\n3\n90.59\n271.77"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.95,
+          "evidence": "3"
+        },
+        "unit_price": {
+          "value": 90.59,
+          "confidence": 0.95,
+          "evidence": "90.59"
+        },
+        "amount": {
+          "value": 271.77,
+          "confidence": 0.95,
+          "evidence": "271.77"
+        }
+      },
+      {
+        "description": {
+          "value": "Phone charging cable, braided 2m",
+          "confidence": 0.95,
+          "evidence": "Phone charging cable, braided 2m\nBilled per calendar month\n3\n21.64\n64.92"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.95,
+          "evidence": "3"
+        },
+        "unit_price": {
+          "value": 21.64,
+          "confidence": 0.95,
+          "evidence": "21.64"
+        },
+        "amount": {
+          "value": 64.92,
+          "confidence": 0.95,
+          "evidence": "64.92"
+        }
+      },
+      {
+        "description": {
+          "value": "Almond croissant",
+          "confidence": 0.95,
+          "evidence": "Almond croissant\nBilled per calendar month\n1\n32.42\n32.42"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.95,
+          "evidence": "1"
+        },
+        "unit_price": {
+          "value": 32.42,
+          "confidence": 0.95,
+          "evidence": "32.42"
+        },
+        "amount": {
+          "value": 32.42,
+          "confidence": 0.95,
+          "evidence": "32.42"
+        }
+      },
+      {
+        "description": {
+          "value": "Garden twine, 50m",
+          "confidence": 0.95,
+          "evidence": "Garden twine, 50m\nPart of framework order\n2\n42.58\n85.16"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.95,
+          "evidence": "2"
+        },
+        "unit_price": {
+          "value": 42.58,
+          "confidence": 0.95,
+          "evidence": "42.58"
+        },
+        "amount": {
+          "value": 85.16,
+          "confidence": 0.95,
+          "evidence": "85.16"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 847.3,
+      "confidence": 0.95,
+      "evidence": "Subtotal\nCHF 847.30"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 0,
+      "confidence": 0.9,
+      "evidence": "VAT incl.\nCHF 0.00"
+    },
+    "total": {
+      "value": 847.3,
+      "confidence": 0.95,
+      "evidence": "Total\nCHF 847.30"
+    },
+    "payment_method": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "other_details": [
+      {
+        "label": "Address",
+        "value": "16 Plover Terrace, Marlowe Cross 3636",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "19:56",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "243535",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "Exchange within 14 days with this receipt.",
+        "page": 1
+      },
+      {
+        "label": "Line note",
+        "value": "Part of framework order (items 1-4 and 6 rows; Garden twine)",
+        "page": 1
+      },
+      {
+        "label": "Line note",
+        "value": "Billed per calendar month (phone charging cable, almond croissant)",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3626,
+  "latency_ms": 6129,
+  "output_tokens": 2011
+}

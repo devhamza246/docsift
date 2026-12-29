@@ -1,0 +1,185 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Nettlebrook Instruments SA",
+      "confidence": 0.95,
+      "evidence": "Nettlebrook Instruments SA"
+    },
+    "customer": {
+      "value": "Pikehaven Retail Group",
+      "confidence": 0.95,
+      "evidence": "Pikehaven Retail Group"
+    },
+    "invoice_number": {
+      "value": "INV-2026-4797",
+      "confidence": 0.98,
+      "evidence": "Invoice No.: INV-2026-4797"
+    },
+    "issue_date": {
+      "value": "2026-01-02",
+      "confidence": 0.95,
+      "evidence": "Invoice date: 02.01.2026"
+    },
+    "due_date": {
+      "value": "2026-01-16",
+      "confidence": 0.95,
+      "evidence": "Payment due: 16.01.2026"
+    },
+    "currency": {
+      "value": "EUR",
+      "confidence": 0.95,
+      "evidence": "Net amount\n43.025,09 EUR"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Cloud hosting, production cluster",
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\n17.5\n322,13\n5.637,28"
+        },
+        "quantity": {
+          "value": 17.5,
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\n17.5\n322,13\n5.637,28"
+        },
+        "unit_price": {
+          "value": 322.13,
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\n17.5\n322,13\n5.637,28"
+        },
+        "amount": {
+          "value": 5637.28,
+          "confidence": 0.9,
+          "evidence": "Cloud hosting, production cluster\n17.5\n322,13\n5.637,28"
+        }
+      },
+      {
+        "description": {
+          "value": "Custom report design and layout",
+          "confidence": 0.9,
+          "evidence": "Custom report design and layout\n11\n1.398,03\n15.378,33"
+        },
+        "quantity": {
+          "value": 11,
+          "confidence": 0.9,
+          "evidence": "Custom report design and layout\n11\n1.398,03\n15.378,33"
+        },
+        "unit_price": {
+          "value": 1398.03,
+          "confidence": 0.9,
+          "evidence": "Custom report design and layout\n11\n1.398,03\n15.378,33"
+        },
+        "amount": {
+          "value": 15378.33,
+          "confidence": 0.9,
+          "evidence": "Custom report design and layout\n11\n1.398,03\n15.378,33"
+        }
+      },
+      {
+        "description": {
+          "value": "Staff training workshop",
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n11\n1.053,88\n11.592,68"
+        },
+        "quantity": {
+          "value": 11,
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n11\n1.053,88\n11.592,68"
+        },
+        "unit_price": {
+          "value": 1053.88,
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n11\n1.053,88\n11.592,68"
+        },
+        "amount": {
+          "value": 11592.68,
+          "confidence": 0.9,
+          "evidence": "Staff training workshop\n11\n1.053,88\n11.592,68"
+        }
+      },
+      {
+        "description": {
+          "value": "Print run, product catalogue",
+          "confidence": 0.9,
+          "evidence": "Print run, product catalogue\n10\n1.041,68\n10.416,80"
+        },
+        "quantity": {
+          "value": 10,
+          "confidence": 0.9,
+          "evidence": "Print run, product catalogue\n10\n1.041,68\n10.416,80"
+        },
+        "unit_price": {
+          "value": 1041.68,
+          "confidence": 0.9,
+          "evidence": "Print run, product catalogue\n10\n1.041,68\n10.416,80"
+        },
+        "amount": {
+          "value": 10416.8,
+          "confidence": 0.9,
+          "evidence": "Print run, product catalogue\n10\n1.041,68\n10.416,80"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 43025.09,
+      "confidence": 0.95,
+      "evidence": "Net amount\n43.025,09 EUR"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 2151.25,
+      "confidence": 0.95,
+      "evidence": "VAT\n2.151,25 EUR"
+    },
+    "total": {
+      "value": 45176.34,
+      "confidence": 0.95,
+      "evidence": "Total due\n45.176,34 EUR"
+    },
+    "other_details": [
+      {
+        "label": "Vendor address",
+        "value": "133 Millrace Street, Thornwick 8783",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "163 Fennel Row, Marlowe Cross 4589",
+        "page": 1
+      },
+      {
+        "label": "Status",
+        "value": "PAID",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "Bitte geben Sie die Rechnungsnummer bei Zahlung an.",
+        "page": 1
+      },
+      {
+        "label": "Terms",
+        "value": "Late payment may incur interest.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3921,
+  "latency_ms": 5851,
+  "output_tokens": 1947
+}

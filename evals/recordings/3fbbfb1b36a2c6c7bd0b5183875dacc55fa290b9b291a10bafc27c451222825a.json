@@ -1,0 +1,231 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Windlass Outdoor Supply",
+      "confidence": 0.95,
+      "evidence": "Windlass Outdoor Supply"
+    },
+    "date": {
+      "value": "2025-01-29",
+      "confidence": 0.95,
+      "evidence": "Date: 01/29/2025"
+    },
+    "currency": {
+      "value": "USD",
+      "confidence": 0.9,
+      "evidence": "Amt USD"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Almond croissant",
+          "confidence": 0.9,
+          "evidence": "Almond croissant\n4\n279.12"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.85,
+          "evidence": "Almond croissant\n4\n279.12"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 279.12,
+          "confidence": 0.85,
+          "evidence": "Almond croissant\n4\n279.12"
+        }
+      },
+      {
+        "description": {
+          "value": "Phone charging cable, braided 2m",
+          "confidence": 0.9,
+          "evidence": "Phone charging cable,\nbraided 2m\n1\n71.07"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.85,
+          "evidence": "Phone charging cable,\nbraided 2m\n1\n71.07"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 71.07,
+          "confidence": 0.85,
+          "evidence": "Phone charging cable,\nbraided 2m\n1\n71.07"
+        }
+      },
+      {
+        "description": {
+          "value": "Lentil soup with rye bread",
+          "confidence": 0.9,
+          "evidence": "Lentil soup with rye\nbread\n2\n157.76"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.85,
+          "evidence": "Lentil soup with rye\nbread\n2\n157.76"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 157.76,
+          "confidence": 0.85,
+          "evidence": "Lentil soup with rye\nbread\n2\n157.76"
+        }
+      },
+      {
+        "description": {
+          "value": "Cordless drill battery, 18V replacement pack with charger",
+          "confidence": 0.9,
+          "evidence": "Cordless drill\nbattery, 18V\nreplacement pack with\ncharger\n1\n117.14"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.85,
+          "evidence": "Cordless drill\nbattery, 18V\nreplacement pack with\ncharger\n1\n117.14"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 117.14,
+          "confidence": 0.85,
+          "evidence": "Cordless drill\nbattery, 18V\nreplacement pack with\ncharger\n1\n117.14"
+        }
+      },
+      {
+        "description": {
+          "value": "Garden twine, 50m",
+          "confidence": 0.9,
+          "evidence": "Garden twine, 50m\n1\n50.96"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.85,
+          "evidence": "Garden twine, 50m\n1\n50.96"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 50.96,
+          "confidence": 0.85,
+          "evidence": "Garden twine, 50m\n1\n50.96"
+        }
+      },
+      {
+        "description": {
+          "value": "Batteries AA, 12 pack",
+          "confidence": 0.9,
+          "evidence": "Batteries AA, 12 pack\n1\n91.85"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.85,
+          "evidence": "Batteries AA, 12 pack\n1\n91.85"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 91.85,
+          "confidence": 0.85,
+          "evidence": "Batteries AA, 12 pack\n1\n91.85"
+        }
+      },
+      {
+        "description": {
+          "value": "Wood screws, assorted tub",
+          "confidence": 0.9,
+          "evidence": "Wood screws, assorted\ntub\n4\n369.80"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.85,
+          "evidence": "Wood screws, assorted\ntub\n4\n369.80"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 369.8,
+          "confidence": 0.85,
+          "evidence": "Wood screws, assorted\ntub\n4\n369.80"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 1137.7,
+      "confidence": 0.95,
+      "evidence": "SUBTOTAL\n$1,137.70"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 216.16,
+      "confidence": 0.95,
+      "evidence": "TAX\n$216.16"
+    },
+    "total": {
+      "value": 1353.86,
+      "confidence": 0.95,
+      "evidence": "TOTAL\n$1,353.86"
+    },
+    "payment_method": {
+      "value": "Debit card",
+      "confidence": 0.95,
+      "evidence": "Paid by: Debit card"
+    },
+    "other_details": [
+      {
+        "label": "Address",
+        "value": "165 Plover Terrace",
+        "page": 1
+      },
+      {
+        "label": "Address",
+        "value": "Kingsbarrow 2414",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "17:23",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "972337",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3578,
+  "latency_ms": 6262,
+  "output_tokens": 2093
+}

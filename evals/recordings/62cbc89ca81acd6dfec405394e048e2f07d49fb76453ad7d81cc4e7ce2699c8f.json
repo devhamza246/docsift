@@ -1,0 +1,229 @@
+{
+  "data": {
+    "vendor": {
+      "value": "Marrowdale Fabrication Ltd",
+      "confidence": 0.95,
+      "evidence": "Marrowdale Fabrication Ltd"
+    },
+    "customer": {
+      "value": "Moonrake Games Studio",
+      "confidence": 0.95,
+      "evidence": "Moonrake Games Studio"
+    },
+    "invoice_number": {
+      "value": "A-14425",
+      "confidence": 0.98,
+      "evidence": "Invoice No.: A-14425"
+    },
+    "issue_date": {
+      "value": "2026-05-27",
+      "confidence": 0.97,
+      "evidence": "Invoice date: 27.05.2026"
+    },
+    "due_date": {
+      "value": "2026-06-26",
+      "confidence": 0.97,
+      "evidence": "Payment due: 26.06.2026"
+    },
+    "currency": {
+      "value": "EUR",
+      "confidence": 0.97,
+      "evidence": "Amount (EUR)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Print run, product catalogue",
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n18\n782,55\n14.085,90"
+        },
+        "quantity": {
+          "value": 18,
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n18\n782,55\n14.085,90"
+        },
+        "unit_price": {
+          "value": 782.55,
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n18\n782,55\n14.085,90"
+        },
+        "amount": {
+          "value": 14085.9,
+          "confidence": 0.95,
+          "evidence": "Print run, product catalogue\n18\n782,55\n14.085,90"
+        }
+      },
+      {
+        "description": {
+          "value": "Annual maintenance plan, premium tier",
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\n15\n406,49\n6.097,35"
+        },
+        "quantity": {
+          "value": 15,
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\n15\n406,49\n6.097,35"
+        },
+        "unit_price": {
+          "value": 406.49,
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\n15\n406,49\n6.097,35"
+        },
+        "amount": {
+          "value": 6097.35,
+          "confidence": 0.95,
+          "evidence": "Annual maintenance plan, premium tier\n15\n406,49\n6.097,35"
+        }
+      },
+      {
+        "description": {
+          "value": "Freight forwarding, pallet consolidation to regional depot",
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\n9\n762,23\n6.860,07"
+        },
+        "quantity": {
+          "value": 9,
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\n9\n762,23\n6.860,07"
+        },
+        "unit_price": {
+          "value": 762.23,
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\n9\n762,23\n6.860,07"
+        },
+        "amount": {
+          "value": 6860.07,
+          "confidence": 0.95,
+          "evidence": "Freight forwarding, pallet consolidation to regional depot\n9\n762,23\n6.860,07"
+        }
+      },
+      {
+        "description": {
+          "value": "Custom report design and layout",
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\n14.5\n2.439,90\n35.378,55"
+        },
+        "quantity": {
+          "value": 14.5,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\n14.5\n2.439,90\n35.378,55"
+        },
+        "unit_price": {
+          "value": 2439.9,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\n14.5\n2.439,90\n35.378,55"
+        },
+        "amount": {
+          "value": 35378.55,
+          "confidence": 0.95,
+          "evidence": "Custom report design and layout\n14.5\n2.439,90\n35.378,55"
+        }
+      },
+      {
+        "description": {
+          "value": "Software licence, 25 seats",
+          "confidence": 0.95,
+          "evidence": "Software licence, 25 seats\n5\n2.129,18\n10.645,90"
+        },
+        "quantity": {
+          "value": 5,
+          "confidence": 0.95,
+          "evidence": "Software licence, 25 seats\n5\n2.129,18\n10.645,90"
+        },
+        "unit_price": {
+          "value": 2129.18,
+          "confidence": 0.95,
+          "evidence": "Software licence, 25 seats\n5\n2.129,18\n10.645,90"
+        },
+        "amount": {
+          "value": 10645.9,
+          "confidence": 0.95,
+          "evidence": "Software licence, 25 seats\n5\n2.129,18\n10.645,90"
+        }
+      },
+      {
+        "description": {
+          "value": "Data migration and verification",
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\n20\n751,92\n15.038,40"
+        },
+        "quantity": {
+          "value": 20,
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\n20\n751,92\n15.038,40"
+        },
+        "unit_price": {
+          "value": 751.92,
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\n20\n751,92\n15.038,40"
+        },
+        "amount": {
+          "value": 15038.4,
+          "confidence": 0.95,
+          "evidence": "Data migration and verification\n20\n751,92\n15.038,40"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 88106.17,
+      "confidence": 0.95,
+      "evidence": "Net amount\n88.106,17 EUR"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 6784.18,
+      "confidence": 0.95,
+      "evidence": "VAT\n6.784,18 EUR"
+    },
+    "total": {
+      "value": 94890.35,
+      "confidence": 0.95,
+      "evidence": "Total due\n94.890,35 EUR"
+    },
+    "other_details": [
+      {
+        "label": "Status",
+        "value": "PAID",
+        "page": 1
+      },
+      {
+        "label": "Vendor address",
+        "value": "239 Sorrel Square, Lowenfield 8506",
+        "page": 1
+      },
+      {
+        "label": "Customer address",
+        "value": "85 Tansy Close, Aldermouth 3279",
+        "page": 1
+      },
+      {
+        "label": "Payment note",
+        "value": "Please quote the invoice number with your payment.",
+        "page": 1
+      },
+      {
+        "label": "Payment note (German)",
+        "value": "Bitte geben Sie die Rechnungsnummer bei Zahlung an.",
+        "page": 1
+      },
+      {
+        "label": "Late payment",
+        "value": "Late payment may incur interest.",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3974,
+  "latency_ms": 7309,
+  "output_tokens": 2469
+}

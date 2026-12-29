@@ -1,0 +1,73 @@
+{
+  "data": {
+    "parties": {
+      "value": [
+        "Pennywhistle Software Inc.",
+        "Mistral Ridge Hotels"
+      ],
+      "confidence": 0.95,
+      "evidence": "This agreement is between Pennywhistle Software Inc. (\"Provider\") and Mistral Ridge Hotels (\"Client\")."
+    },
+    "effective_date": {
+      "value": "2026-01-28",
+      "confidence": 0.9,
+      "evidence": "It starts on 28.01.2026."
+    },
+    "term": {
+      "value": "36 months",
+      "confidence": 0.95,
+      "evidence": "The agreement runs for 36 months from the start date."
+    },
+    "auto_renew": {
+      "value": false,
+      "confidence": 0.95,
+      "evidence": "This Agreement does not renew automatically; any extension requires a written amendment signed by both parties."
+    },
+    "payment_terms": {
+      "value": "50% on signing, balance on delivery",
+      "confidence": 0.85,
+      "evidence": "Payment terms: 50% on signing, balance on delivery."
+    },
+    "termination_notice": {
+      "value": "30 days",
+      "confidence": 0.95,
+      "evidence": "Either party may terminate this Agreement by giving the other party not less than 30 days prior written notice."
+    },
+    "governing_law": {
+      "value": "Republic of Ireland",
+      "confidence": 0.95,
+      "evidence": "The laws of the Republic of Ireland apply."
+    },
+    "total_fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "other_details": [
+      {
+        "label": "Provider address",
+        "value": "188 Lantern Yard, Lowenfield 2440",
+        "page": 1
+      },
+      {
+        "label": "Confidentiality",
+        "value": "Each party keeps the other's confidential information secret, uses it only for the Agreement purposes; obligation survives five (5) years after the Agreement ends.",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Pennywhistle Software Inc.",
+        "value": "Marguerite Thorne-Vale, Authorised Signatory",
+        "page": 1
+      },
+      {
+        "label": "Signatory for Mistral Ridge Hotels",
+        "value": "Lucan Ashby-Crane, Authorised Signatory",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3022,
+  "latency_ms": 3184,
+  "output_tokens": 885
+}

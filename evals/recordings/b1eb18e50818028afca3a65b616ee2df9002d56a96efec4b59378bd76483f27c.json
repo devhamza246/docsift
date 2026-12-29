@@ -1,0 +1,187 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Goldfinch Pharmacy",
+      "confidence": 0.9,
+      "evidence": "Goldfinch Pharmacy"
+    },
+    "date": {
+      "value": "2026-01-26",
+      "confidence": 0.95,
+      "evidence": "Date: 01/26/2026"
+    },
+    "currency": {
+      "value": "USD",
+      "confidence": 0.9,
+      "evidence": "Amt USD"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Sourdough loaf, seeded",
+          "confidence": 0.8,
+          "evidence": "Sourdough loaf,\nseeded\n2\n138.92"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.7,
+          "evidence": "Sourdough loaf,\nseeded\n2\n138.92"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 138.92,
+          "confidence": 0.7,
+          "evidence": "Sourdough loaf,\nseeded\n2\n138.92"
+        }
+      },
+      {
+        "description": {
+          "value": "Wood screws, assorted tub",
+          "confidence": 0.8,
+          "evidence": "Wood screws, assorted\ntub\n3\n75.75"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.7,
+          "evidence": "Wood screws, assorted\ntub\n3\n75.75"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 75.75,
+          "confidence": 0.7,
+          "evidence": "Wood screws, assorted\ntub\n3\n75.75"
+        }
+      },
+      {
+        "description": {
+          "value": "Gel pen set (6 pack)",
+          "confidence": 0.8,
+          "evidence": "Gel pen set (6 pack)\n2\n36.30"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.7,
+          "evidence": "Gel pen set (6 pack)\n2\n36.30"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 36.3,
+          "confidence": 0.7,
+          "evidence": "Gel pen set (6 pack)\n2\n36.30"
+        }
+      },
+      {
+        "description": {
+          "value": "Potting compost, 40 litre bag",
+          "confidence": 0.8,
+          "evidence": "Potting compost, 40\nlitre bag\n1\n111.21"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.7,
+          "evidence": "Potting compost, 40\nlitre bag\n1\n111.21"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 111.21,
+          "confidence": 0.7,
+          "evidence": "Potting compost, 40\nlitre bag\n1\n111.21"
+        }
+      },
+      {
+        "description": {
+          "value": "Lentil soup with rye bread",
+          "confidence": 0.8,
+          "evidence": "Lentil soup with rye\nbread\n4\n169.44"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.7,
+          "evidence": "Lentil soup with rye\nbread\n4\n169.44"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 169.44,
+          "confidence": 0.7,
+          "evidence": "Lentil soup with rye\nbread\n4\n169.44"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 531.62,
+      "confidence": 0.9,
+      "evidence": "SUBTOTAL\n$531.62"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 26.58,
+      "confidence": 0.9,
+      "evidence": "TAX\n$26.58"
+    },
+    "total": {
+      "value": 558.2,
+      "confidence": 0.95,
+      "evidence": "TOTAL\n$558.20"
+    },
+    "payment_method": {
+      "value": "Debit card",
+      "confidence": 0.9,
+      "evidence": "Paid by: Debit card"
+    },
+    "other_details": [
+      {
+        "label": "Address",
+        "value": "214 Sorrel Square",
+        "page": 1
+      },
+      {
+        "label": "Postal code",
+        "value": "Marlowe Cross 6573",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "12:54",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "910393",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3534,
+  "latency_ms": 5176,
+  "output_tokens": 1683
+}

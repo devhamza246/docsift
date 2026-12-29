@@ -1,0 +1,209 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Corner Kettle Cafe",
+      "confidence": 0.9,
+      "evidence": "Corner Kettle Cafe"
+    },
+    "date": {
+      "value": "2025-01-13",
+      "confidence": 0.95,
+      "evidence": "Date: 01/13/2025"
+    },
+    "currency": {
+      "value": "USD",
+      "confidence": 0.95,
+      "evidence": "Amt USD"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Paperback novel",
+          "confidence": 0.9,
+          "evidence": "Paperback novel\n4\n213.68"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.7,
+          "evidence": "Paperback novel\n4\n213.68"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 213.68,
+          "confidence": 0.7,
+          "evidence": "Paperback novel\n4\n213.68"
+        }
+      },
+      {
+        "description": {
+          "value": "Oat flat white",
+          "confidence": 0.9,
+          "evidence": "Oat flat white\n1\n79.06"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.7,
+          "evidence": "Oat flat white\n1\n79.06"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 79.06,
+          "confidence": 0.7,
+          "evidence": "Oat flat white\n1\n79.06"
+        }
+      },
+      {
+        "description": {
+          "value": "Phone charging cable, braided 2m",
+          "confidence": 0.9,
+          "evidence": "Phone charging cable,\nbraided 2m\n2\n211.78"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.7,
+          "evidence": "Phone charging cable,\nbraided 2m\n2\n211.78"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 211.78,
+          "confidence": 0.7,
+          "evidence": "Phone charging cable,\nbraided 2m\n2\n211.78"
+        }
+      },
+      {
+        "description": {
+          "value": "Lentil soup with rye bread",
+          "confidence": 0.9,
+          "evidence": "Lentil soup with rye\nbread\n2\n39.70"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.7,
+          "evidence": "Lentil soup with rye\nbread\n2\n39.70"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 39.7,
+          "confidence": 0.7,
+          "evidence": "Lentil soup with rye\nbread\n2\n39.70"
+        }
+      },
+      {
+        "description": {
+          "value": "Wood screws, assorted tub",
+          "confidence": 0.9,
+          "evidence": "Wood screws, assorted\ntub\n3\n126.18"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.7,
+          "evidence": "Wood screws, assorted\ntub\n3\n126.18"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 126.18,
+          "confidence": 0.7,
+          "evidence": "Wood screws, assorted\ntub\n3\n126.18"
+        }
+      },
+      {
+        "description": {
+          "value": "Gel pen set (6 pack)",
+          "confidence": 0.9,
+          "evidence": "Gel pen set (6 pack)\n1\n113.69"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.7,
+          "evidence": "Gel pen set (6 pack)\n1\n113.69"
+        },
+        "unit_price": {
+          "value": null,
+          "confidence": 0,
+          "evidence": null
+        },
+        "amount": {
+          "value": 113.69,
+          "confidence": 0.7,
+          "evidence": "Gel pen set (6 pack)\n1\n113.69"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 784.09,
+      "confidence": 0.95,
+      "evidence": "SUBTOTAL\n$784.09"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 0,
+      "confidence": 0.9,
+      "evidence": "TAX\n$0.00"
+    },
+    "total": {
+      "value": 784.09,
+      "confidence": 0.95,
+      "evidence": "TOTAL\n$784.09"
+    },
+    "payment_method": {
+      "value": "Visa",
+      "confidence": 0.9,
+      "evidence": "Paid by: Visa"
+    },
+    "other_details": [
+      {
+        "label": "Address",
+        "value": "103 Lantern Yard",
+        "page": 1
+      },
+      {
+        "label": "Postal code",
+        "value": "Lowenfield 8850",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "20:35",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "936791",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3537,
+  "latency_ms": 5499,
+  "output_tokens": 1817
+}

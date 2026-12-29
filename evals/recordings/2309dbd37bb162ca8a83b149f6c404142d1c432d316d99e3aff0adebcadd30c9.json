@@ -1,0 +1,214 @@
+{
+  "data": {
+    "merchant": {
+      "value": "Fiddlehead Florist",
+      "confidence": 0.9,
+      "evidence": "Fiddlehead Florist"
+    },
+    "date": {
+      "value": "2026-09-13",
+      "confidence": 0.98,
+      "evidence": "Date: 2026-09-13"
+    },
+    "currency": {
+      "value": "CAD",
+      "confidence": 0.95,
+      "evidence": "Amount (CAD)"
+    },
+    "line_items": [
+      {
+        "description": {
+          "value": "Notebook, A5 dotted",
+          "confidence": 0.95,
+          "evidence": "Notebook, A5 dotted\n3\n20,04\n60,12"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.95,
+          "evidence": "Notebook, A5 dotted\n3\n20,04\n60,12"
+        },
+        "unit_price": {
+          "value": 20.04,
+          "confidence": 0.95,
+          "evidence": "Notebook, A5 dotted\n3\n20,04\n60,12"
+        },
+        "amount": {
+          "value": 60.12,
+          "confidence": 0.95,
+          "evidence": "Notebook, A5 dotted\n3\n20,04\n60,12"
+        }
+      },
+      {
+        "description": {
+          "value": "Lentil soup with rye bread",
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread\n2\n15,73\n31,46"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread\n2\n15,73\n31,46"
+        },
+        "unit_price": {
+          "value": 15.73,
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread\n2\n15,73\n31,46"
+        },
+        "amount": {
+          "value": 31.46,
+          "confidence": 0.95,
+          "evidence": "Lentil soup with rye bread\n2\n15,73\n31,46"
+        }
+      },
+      {
+        "description": {
+          "value": "Oat flat white",
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n4\n51,64\n206,56"
+        },
+        "quantity": {
+          "value": 4,
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n4\n51,64\n206,56"
+        },
+        "unit_price": {
+          "value": 51.64,
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n4\n51,64\n206,56"
+        },
+        "amount": {
+          "value": 206.56,
+          "confidence": 0.95,
+          "evidence": "Oat flat white\n4\n51,64\n206,56"
+        }
+      },
+      {
+        "description": {
+          "value": "Sourdough loaf, seeded",
+          "confidence": 0.95,
+          "evidence": "Sourdough loaf, seeded\n1\n83,98\n83,98"
+        },
+        "quantity": {
+          "value": 1,
+          "confidence": 0.95,
+          "evidence": "Sourdough loaf, seeded\n1\n83,98\n83,98"
+        },
+        "unit_price": {
+          "value": 83.98,
+          "confidence": 0.95,
+          "evidence": "Sourdough loaf, seeded\n1\n83,98\n83,98"
+        },
+        "amount": {
+          "value": 83.98,
+          "confidence": 0.95,
+          "evidence": "Sourdough loaf, seeded\n1\n83,98\n83,98"
+        }
+      },
+      {
+        "description": {
+          "value": "Cordless drill battery, 18V replacement pack with charger",
+          "confidence": 0.95,
+          "evidence": "Cordless drill battery, 18V\nreplacement pack with charger\n2\n105,45\n210,90"
+        },
+        "quantity": {
+          "value": 2,
+          "confidence": 0.95,
+          "evidence": "Cordless drill battery, 18V\nreplacement pack with charger\n2\n105,45\n210,90"
+        },
+        "unit_price": {
+          "value": 105.45,
+          "confidence": 0.95,
+          "evidence": "Cordless drill battery, 18V\nreplacement pack with charger\n2\n105,45\n210,90"
+        },
+        "amount": {
+          "value": 210.9,
+          "confidence": 0.95,
+          "evidence": "Cordless drill battery, 18V\nreplacement pack with charger\n2\n105,45\n210,90"
+        }
+      },
+      {
+        "description": {
+          "value": "Batteries AA, 12 pack",
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n3\n17,44\n52,32"
+        },
+        "quantity": {
+          "value": 3,
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n3\n17,44\n52,32"
+        },
+        "unit_price": {
+          "value": 17.44,
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n3\n17,44\n52,32"
+        },
+        "amount": {
+          "value": 52.32,
+          "confidence": 0.95,
+          "evidence": "Batteries AA, 12 pack\n3\n17,44\n52,32"
+        }
+      }
+    ],
+    "subtotal": {
+      "value": 645.34,
+      "confidence": 0.95,
+      "evidence": "Sub-total\nC$645,34"
+    },
+    "discount": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "fees": {
+      "value": null,
+      "confidence": 0,
+      "evidence": null
+    },
+    "tax": {
+      "value": 64.53,
+      "confidence": 0.95,
+      "evidence": "GST\nC$64,53"
+    },
+    "total": {
+      "value": 709.87,
+      "confidence": 0.95,
+      "evidence": "Amount\nC$709,87"
+    },
+    "payment_method": {
+      "value": "Contactless card",
+      "confidence": 0.95,
+      "evidence": "Tender: Contactless card"
+    },
+    "other_details": [
+      {
+        "label": "Document type",
+        "value": "DUPLICATE",
+        "page": 1
+      },
+      {
+        "label": "Address",
+        "value": "149 Gantry Road, Northvale 7232",
+        "page": 1
+      },
+      {
+        "label": "Time",
+        "value": "13:38",
+        "page": 1
+      },
+      {
+        "label": "Receipt no.",
+        "value": "673828",
+        "page": 1
+      },
+      {
+        "label": "Note",
+        "value": "Customer copy. Visit us again soon!",
+        "page": 1
+      }
+    ],
+    "details_left_out": false
+  },
+  "input_tokens": 3571,
+  "latency_ms": 6443,
+  "output_tokens": 2177
+}
