@@ -70,6 +70,11 @@ def test_a_recording_remembers_that_the_reply_was_cut(tmp_path):
     assert sorted("truncated" in json.loads(p.read_text()) for p in tmp_path.iterdir()) == [False, True]
 
 
+def test_a_recording_keeps_the_order_of_the_reply(tmp_path):
+    _call(RecordingClient(FakeClient([{"z": 1, "a": 2}]), tmp_path))
+    assert list(_call(ReplayClient(tmp_path)).data) == ["z", "a"]
+
+
 def test_replay_missing_key_raises(tmp_path):
     with pytest.raises(LLMError) as ei:
         _call(ReplayClient(tmp_path))

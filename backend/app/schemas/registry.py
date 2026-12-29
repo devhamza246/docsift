@@ -125,7 +125,7 @@ def tool_schema(doc_type: DocType) -> dict[str, Any]:
     props[OTHER_DETAILS] = _DETAILS_SCHEMA
     props[DETAILS_LEFT_OUT] = {
         "type": "boolean",
-        "description": "true if printed information was left out of other_details or shortened there; else false.",
+        "description": "true if information that no field above holds was left out of other_details or shortened there; else false.",
     }
     return {"type": "object", "properties": props, "required": list(props)}
 

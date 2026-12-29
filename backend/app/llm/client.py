@@ -255,13 +255,13 @@ class RecordingClient:
         self._dir.mkdir(parents=True, exist_ok=True)
         key = recording_key(model, stage, system, content, tool)
         payload = {
-            "data": result.data, "input_tokens": result.input_tokens,
-            "output_tokens": result.output_tokens, "latency_ms": result.latency_ms,
+            "data": result.data,  # in the order of the reply: it shows what a cut reply had finished
+            "input_tokens": result.input_tokens, "latency_ms": result.latency_ms, "output_tokens": result.output_tokens,
         }
         if result.truncated:
             payload["truncated"] = True
         tmp = self._dir / f"{key}.tmp"  # renamed when whole, so a killed run leaves no half recording
-        tmp.write_text(json.dumps(payload, indent=2, sort_keys=True))
+        tmp.write_text(json.dumps(payload, indent=2))
         tmp.replace(self._dir / f"{key}.json")
         return result
 

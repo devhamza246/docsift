@@ -175,20 +175,22 @@ class _Tracking:
 class _Budget:
     """Makes `max_usd` a hard limit: a reply is never allowed to be longer than what is left can pay for.
 
-    When too little is left for a useful reply, `stopped` says so and every further call is refused.
+    When too little is left for a useful reply, the call is refused and `stopped` says so. The run then goes on with
+    the documents that the rest still pays for (text costs a tenth of a scan).
     """
 
     MIN_OUTPUT_TOKENS = 3000  # the longest replies in the last live run were about this long
+    EXTRA_INPUT_TOKENS = 1500  # estimate_tokens was up to 900 too low for text
 
     def __init__(self, inner: AnthropicClient, max_usd: float):
         self.inner, self.left, self.stopped = inner, Decimal(str(max_usd)), None
 
     def complete(self, **kw):
         model, stage = kw["model"], kw["stage"]
-        tokens = estimate_tokens(kw["system"], kw["content"], kw["tool"])
+        tokens = estimate_tokens(kw["system"], kw["content"], kw["tool"]) + self.EXTRA_INPUT_TOKENS
         before = cost_usd(model, tokens, 0)
         affordable = int((self.left - before) * 1_000_000 / (cost_usd(model, tokens, 1_000_000) - before))
-        if self.stopped or affordable < min(self.MIN_OUTPUT_TOKENS, max_tokens(stage)):
+        if affordable < min(self.MIN_OUTPUT_TOKENS, max_tokens(stage)):
             self._stop()
         self.inner.output_limit = affordable
         try:
@@ -196,6 +198,8 @@ class _Budget:
         except LLMError as exc:
             if billed := exc.usage or exc.usage_estimate:
                 self.left -= cost_usd(model, *billed)
+            if exc.usage and affordable < max_tokens(stage):
+                self._stop()  # thinking alone can use up a lowered limit
             raise
         self.left -= cost_usd(model, result.input_tokens, result.output_tokens)
         if result.truncated and affordable < max_tokens(stage):
@@ -353,12 +357,14 @@ def run_eval(
                     not_run = [e["id"] for e in selected[n:]]
                     log(f"ABORTED: {reason}")
                     break
+                if budget is not None:
+                    budget.stopped = None
                 res = _run_one(engine, entry, tracked, settings.review_threshold)
                 if budget is not None and budget.stopped:
                     aborted, reason = True, budget.stopped
-                    not_run = [e["id"] for e in selected[n:]]
-                    log(f"ABORTED during {entry['id']}: {reason}")
-                    break
+                    not_run.append(entry["id"])
+                    log(f"[{n + 1}/{len(selected)}] {entry['id']} NOT RUN: {reason}")
+                    continue
                 results.append(res)
                 spent += Decimal(res["cost_usd"])
                 log(f"[{n + 1}/{len(selected)}] {res['id']} {res['status']} ${res['cost_usd']}")
@@ -372,7 +378,7 @@ def run_eval(
             (Path(recordings_dir) / MODELS_FILE).write_text(json.dumps(models, indent=2) + "\n", encoding="utf-8")
     except BaseException as exc:  # incl. Ctrl-C: keep what was done, marked aborted
         aborted, reason = True, f"interrupted by {type(exc).__name__}: {exc}"
-        not_run = [e["id"] for e in selected[len(results):]]
+        not_run = [e["id"] for e in selected if e["id"] not in {d["id"] for d in results}]
         raise
     finally:
         engine.dispose()

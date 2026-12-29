@@ -33,4 +33,5 @@ docker run --rm --name "$net-run" --network "$net" --user "$(id -u):$(id -g)" -v
   -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/src/backend:/src -e ANTHROPIC_API_KEY \
   -e DATABASE_URL=postgresql+psycopg://docsift:docsift@pg:5432/docsift -e S3_ENDPOINT=http://s3:9000 \
   "$image" sh -c 'python -c "from app import storage; storage.ensure_bucket()" && exec python -m evals.run --mode live --resume "$@"' \
-  eval --max-usd "$max_usd" "$@"
+  eval --max-usd "$max_usd" "$@" &
+wait $! # in the background, so that stopping this script stops the paid container at once

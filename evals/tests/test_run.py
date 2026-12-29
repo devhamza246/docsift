@@ -360,6 +360,20 @@ def test_a_run_stops_at_the_document_that_the_budget_cannot_pay(monkeypatch, tmp
     assert not (tmp_path / "rec" / "models.json").exists()
 
 
+def test_the_run_goes_on_with_documents_that_the_rest_still_pays_for(monkeypatch, tmp_path):
+    """A scan needs the expensive model; the text document after it does not."""
+    class Cheap(Expensive):
+        def complete(self, **kw):
+            scan = any(isinstance(b, ImageBlock) for b in kw["content"])
+            return LLMResult(data={"type": "invoice" if scan else "other", "confidence": 0.9}, input_tokens=500, output_tokens=50, latency_ms=1)
+
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "test")
+    monkeypatch.setattr(run, "AnthropicClient", lambda key: Cheap())
+    data = run.run_eval(mode="live", recordings_dir=tmp_path / "rec", ids={"inv-003", "agr-001"}, first=["inv-003"],
+                        max_usd=0.03, log=lambda *_: None)
+    assert data["aborted"] and data["not_run"] == ["inv-003"] and [d["id"] for d in data["documents"]] == ["agr-001"]
+
+
 def test_first_must_name_selected_documents(tmp_path):
     with pytest.raises(ValueError, match="inv-999"):
         run.run_eval(mode="replay", recordings_dir=tmp_path, ids={"inv-001"}, first=["inv-999"], log=lambda *_: None)

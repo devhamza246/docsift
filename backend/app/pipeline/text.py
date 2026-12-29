@@ -147,10 +147,13 @@ def page_count(data: bytes) -> int:
         doc.close()
 
 
+def _picture_areas(page: pymupdf.Page) -> list[float]:
+    return [abs(pymupdf.Rect(i["bbox"]) & page.rect) for i in page.get_image_info()]
+
+
 def _picture_share(page: pymupdf.Page) -> float:
     """How much of the page its largest picture covers, 0 to 1."""
-    largest = max((abs(pymupdf.Rect(i["bbox"]) & page.rect) for i in page.get_image_info()), default=0)
-    return largest / (abs(page.rect) or 1)
+    return max(_picture_areas(page), default=0) / (abs(page.rect) or 1)
 
 
 def _needs_vision(page: pymupdf.Page, chars: int) -> bool:
@@ -174,7 +177,9 @@ def extract_pages(data: bytes) -> list[PageText]:
         for i, page in enumerate(doc):
             text = page.get_text("text").strip()
             scanned = _needs_vision(page, len(text))
-            pages.append(PageText(i, text, scanned, not scanned and _picture_share(page) >= PICTURE_COVERAGE))
+            # all pictures together: one picture is often stored as many strips
+            pictures = sum(_picture_areas(page)) >= PICTURE_COVERAGE * abs(page.rect)
+            pages.append(PageText(i, text, scanned, not scanned and pictures))
         return pages
     except Exception:
         raise UnreadableDocument("The PDF could not be read.") from None
