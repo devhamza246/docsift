@@ -141,6 +141,7 @@ class AnthropicClient:
     def __init__(self, api_key: str, timeout_s: float | None = None, client=None):
         """`timeout_s` overrides the per-stage, per-model defaults for every call."""
         self._timeout_s = timeout_s
+        self.output_limit: int | None = None  # a lower limit than max_tokens(stage), for a run with a budget
         self._client = client or anthropic.Anthropic(
             api_key=api_key, timeout=timeout_s or SONNET_TIMEOUT_S, max_retries=0
         )
@@ -150,7 +151,7 @@ class AnthropicClient:
         return self._client.messages.create(
             **extra,
             model=model,
-            max_tokens=max_tokens(stage),
+            max_tokens=min(max_tokens(stage), self.output_limit or MAX_TOKENS),
             timeout=self._timeout_s or default_timeout_s(model, stage),
             # Appended here, after the caller computed any recording key, so replay keys stay stable.
             system=system if forced else f"{system}\n\n{AUTO_TOOL_SUFFIX}",

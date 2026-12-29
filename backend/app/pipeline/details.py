@@ -22,17 +22,20 @@ def _numbers_in(value: str, source: set[str]) -> bool:
     return all(run in source for run in re.findall(r"\d+", value) if len(run) >= 3)
 
 
-def parse_details(raw: Any, left_out: Any, pages: list[int], source_text: str | None) -> dict:
+def parse_details(raw: Any, left_out: Any, pages: list[int], source_text: str | None, *, cut: bool = False) -> dict:
     """{"value": entries as {label, value, page, found}, "complete": bool}.
 
     `complete` is False when something may be missing: the model says so or does not say, the list reached the
     limit it was given, or an entry was cut or dropped here. The page then tells the reader.
+    `cut` means that the reply hit its length limit: its last entry may be half a value, so it is dropped.
 
     `pages` are the pages of this document. `found` is False when a number of the value is not in the text of
     the document, and None when there is no text to compare with (`source_text` is None: a scan).
     """
     source = set(re.findall(r"\d+", source_text)) if source_text is not None else None
-    complete = left_out is False and isinstance(raw, list) and len(raw) < ASKED_ENTRIES
+    if cut and isinstance(raw, list):
+        raw = raw[:-1]
+    complete = not cut and left_out is False and isinstance(raw, list) and len(raw) < ASKED_ENTRIES
     out: list[dict] = []
     seen = set()
     for item in raw if isinstance(raw, list) else []:

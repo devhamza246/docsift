@@ -681,6 +681,8 @@ def test_non_blocking_issue_does_not_force_review_fields():
 @pytest.mark.parametrize("value, evidence, ok", [
     (8000, "Less: 1.00 Discount: 7999.00", True),  # several, added up
     (7999, "Less: 1.00 Discount: 7999.00", True),  # one of them
+    (125, "Loyalty -125.00 | Rebate -30.00", False),  # one of the lines is forgotten
+    (155, "Loyalty -125.00 | Rebate -30.00", True),
     (25, "Discount -25.00", True),
     (8001, "Less: 1.00 Discount: 7999.00", False),
     (5, "Discount", False),

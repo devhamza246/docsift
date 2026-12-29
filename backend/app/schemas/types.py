@@ -26,8 +26,8 @@ class InvoiceData(BaseModel):
     discount: Decimal | None = Field(
         None,
         description=(
-            "Total taken off the bill (discounts, coupons, reductions, rounding down), as a positive number. Not amounts "
-            "already paid, and not savings that are only mentioned because the prices already include them. "
+            "Total taken off the bill (discounts, coupons, reductions, rounding down), as a positive number. Not one "
+            "that is already a line item, not amounts already paid, and not savings that are only mentioned because the prices already include them. "
             "If there are several, their sum; evidence then quotes each printed line, joined with ' | '."
         ),
     )
@@ -51,8 +51,8 @@ class ReceiptData(BaseModel):
     discount: Decimal | None = Field(
         None,
         description=(
-            "Total taken off the bill (discounts, coupons, reductions, rounding down), as a positive number. Not amounts "
-            "already paid, and not savings that are only mentioned because the prices already include them. "
+            "Total taken off the bill (discounts, coupons, reductions, rounding down), as a positive number. Not one "
+            "that is already a line item, not amounts already paid, and not savings that are only mentioned because the prices already include them. "
             "If there are several, their sum; evidence then quotes each printed line, joined with ' | '."
         ),
     )

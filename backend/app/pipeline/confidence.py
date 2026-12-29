@@ -309,7 +309,7 @@ def _printed_amounts(text: str) -> list[Decimal]:
 
 
 def _sum_ok(value: Any, evidence: str) -> bool:
-    """The value is one amount of the quote, or the amounts of its lines added up (signs ignored)."""
+    """The value is the amounts of the quoted lines added up, or one amount of a single line (signs ignored)."""
     if isinstance(value, bool):
         return False
     try:
@@ -321,7 +321,7 @@ def _sum_ok(value: Any, evidence: str) -> bool:
     parts = [found for part in evidence.split(SUM_SEPARATOR) if (found := _printed_amounts(part))]
     amounts = [a for part in parts for a in part]
     sums = [sum((part[-1] for part in parts), Decimal(0)), sum(amounts, Decimal(0))]
-    return bool(amounts) and any(abs(a - want) <= AMOUNT_TOLERANCE for a in [*amounts, *sums])
+    return bool(amounts) and any(abs(a - want) <= AMOUNT_TOLERANCE for a in (sums if len(parts) > 1 else [*amounts, *sums]))
 
 
 def _value_in_evidence(kind: str, value: Any, evidence: str) -> bool:

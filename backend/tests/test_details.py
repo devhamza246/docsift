@@ -50,6 +50,11 @@ def test_a_number_that_is_not_in_the_text_is_marked():
     assert (good["found"], wrong["found"], words["found"]) == (True, False, True)
 
 
+def test_the_last_entry_of_a_cut_reply_may_be_half_a_value():
+    out = parse_details([entry(), entry("IBAN", "DE89 3704 00")], False, [1], "PO-7781 DE89 3704 0044", cut=True)
+    assert [e["value"] for e in out["value"]] == ["PO-7781"] and out["complete"] is False
+
+
 def test_short_numbers_and_added_labels_are_no_reason_for_doubt():
     text = "Tel. 042 111 222 333\nBatch B-0456"
     phone, row, other = entries([entry("Phone", "042-111-222-333"), entry("Row 1", "Row 1: B-0456"), entry("b", "B-04567")], [1], text)

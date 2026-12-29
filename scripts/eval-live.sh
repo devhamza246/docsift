@@ -12,10 +12,11 @@ key=$(sed -n 's/^ANTHROPIC_API_KEY=//p' "$env_file" | tail -n 1 | tr -d "\"'\r")
 minio=$(sed -n 's/^ *image: \(bitnamilegacy\/minio@sha256:[0-9a-f]*\).*/\1/p' docker-compose.yml)
 net="docsift-eval-$$"
 cleanup() {
-  docker rm -fv "$net-pg" "$net-s3" >/dev/null 2>&1 || true
+  docker rm -fv "$net-run" "$net-pg" "$net-s3" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
+trap "exit 129" HUP INT TERM
 docker network create "$net" >/dev/null
 docker run -d --name "$net-pg" --network "$net" --network-alias pg --tmpfs /var/lib/postgresql/data \
   -e POSTGRES_USER=docsift -e POSTGRES_PASSWORD=docsift -e POSTGRES_DB=docsift postgres:16-alpine >/dev/null
@@ -28,7 +29,7 @@ for _ in $(seq 60); do
 done
 [ "${ready:-}" ] || { echo "the test database or storage did not start" >&2; exit 1; }
 export ANTHROPIC_API_KEY=$key # passed by name below, so the value is on no command line
-docker run --rm --network "$net" --user "$(id -u):$(id -g)" -v "$PWD:/src" -w /src/backend \
+docker run --rm --name "$net-run" --network "$net" --user "$(id -u):$(id -g)" -v "$PWD:/src" -w /src/backend \
   -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/src/backend:/src -e ANTHROPIC_API_KEY \
   -e DATABASE_URL=postgresql+psycopg://docsift:docsift@pg:5432/docsift -e S3_ENDPOINT=http://s3:9000 \
   "$image" sh -c 'python -c "from app import storage; storage.ensure_bucket()" && exec python -m evals.run --mode live --resume "$@"' \

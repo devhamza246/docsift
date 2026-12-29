@@ -47,8 +47,8 @@ EXTRACT_SYSTEM = (
     "- Never repeat what a field above holds. Shorten a long paragraph or clause to its key facts, at most 200 characters.\n"
     "- If the item table has columns without a field, give them too, one entry per row, but only up to 10 rows.\n"
     "- Leave out slogans, decoration and page numbers. At most 40 entries; if there are more, the most useful ones.\n"
-    "- details_left_out: true if anything printed was left out of the list or shortened, other than slogans, decoration "
-    "and page numbers."
+    "- details_left_out: true if printed information was left out of the list or shortened in it, also when these rules ask "
+    "for that. Slogans, decoration and page numbers do not count."
 )
 
 ESCALATE_SYSTEM = EXTRACT_SYSTEM + "\nA faster model was unsure about this document: read it carefully."

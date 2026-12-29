@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 from app import storage
 from app.config import get_settings
 from app.db import Base
-from app.llm.client import AnthropicClient, LLMClient, LLMError, RecordingClient, ReplayClient
+from app.llm.client import AnthropicClient, LLMClient, LLMError, RecordingClient, ReplayClient, estimate_tokens, max_tokens
 from app.llm.pricing import cost_usd
 from app.models import Document, Extraction, Usage
 from app.pipeline.run import process_document
@@ -172,6 +172,41 @@ class _Tracking:
             raise
 
 
+class _Budget:
+    """Makes `max_usd` a hard limit: a reply is never allowed to be longer than what is left can pay for.
+
+    When too little is left for a useful reply, `stopped` says so and every further call is refused.
+    """
+
+    MIN_OUTPUT_TOKENS = 3000  # the longest replies in the last live run were about this long
+
+    def __init__(self, inner: AnthropicClient, max_usd: float):
+        self.inner, self.left, self.stopped = inner, Decimal(str(max_usd)), None
+
+    def complete(self, **kw):
+        model, stage = kw["model"], kw["stage"]
+        tokens = estimate_tokens(kw["system"], kw["content"], kw["tool"])
+        before = cost_usd(model, tokens, 0)
+        affordable = int((self.left - before) * 1_000_000 / (cost_usd(model, tokens, 1_000_000) - before))
+        if self.stopped or affordable < min(self.MIN_OUTPUT_TOKENS, max_tokens(stage)):
+            self._stop()
+        self.inner.output_limit = affordable
+        try:
+            result = self.inner.complete(**kw)
+        except LLMError as exc:
+            if billed := exc.usage or exc.usage_estimate:
+                self.left -= cost_usd(model, *billed)
+            raise
+        self.left -= cost_usd(model, result.input_tokens, result.output_tokens)
+        if result.truncated and affordable < max_tokens(stage):
+            self._stop()  # cut by the budget, not by the model's own limit: not a result to keep
+        return result
+
+    def _stop(self):
+        self.stopped = f"${self.left} left of --max-usd is too little for the next reply"
+        raise LLMError(self.stopped, retryable=False)
+
+
 class _Reuse:
     """Answers from the recordings that still match; only a call without one goes to the paid client."""
 
@@ -251,7 +286,8 @@ def run_eval(
     log: Callable[..., None] = print, resume: bool = False, first: list[str] | None = None,
 ) -> dict:
     """Run the dataset through the pipeline. With `resume`, a live run reuses recordings that still match;
-    only new calls count towards `max_usd`. `first` names documents to run before the others. `client` overrides the mode's default client (tests)."""
+    only new calls count towards `max_usd`. `first` names documents to run before the others.
+    `client` overrides the mode's default client (tests)."""
     if mode not in ("live", "replay"):
         raise ValueError(f"unknown mode {mode!r}")
     if limit is not None and limit < 1:
@@ -259,13 +295,17 @@ def run_eval(
     settings = get_settings()
     entries, manifest_hash = load_dataset(dataset_dir, real_dir)
     selected = _select(entries, limit, types, ids)
+    if unknown := set(first or []) - {e["id"] for e in selected}:
+        raise ValueError(f"not among the selected documents: {', '.join(sorted(unknown))}")
     order = {doc_id: n for n, doc_id in enumerate(first or [])}
     selected.sort(key=lambda e: order.get(e["id"], len(order)))
+    budget: _Budget | None = None
     if client is None:
         if mode == "live":
             if not settings.anthropic_api_key:
                 raise SystemExit(_no_key())
-            client = RecordingClient(AnthropicClient(settings.anthropic_api_key), recordings_dir)
+            budget = _Budget(AnthropicClient(settings.anthropic_api_key), max_usd)
+            client = RecordingClient(budget, recordings_dir)
         else:
             client = ReplayClient(recordings_dir)
     if mode == "live":
@@ -308,17 +348,22 @@ def run_eval(
             for n, entry in enumerate(selected):
                 paid = spent - (client.reused_usd if isinstance(client, _Reuse) else 0)
                 next_usd = Decimal(str(EST_USD["vision" if entry.get("scanned") else "text"]))
-                if mode == "live" and n and paid + next_usd > Decimal(str(max_usd)):
+                if mode == "live" and budget is None and n and paid + next_usd > Decimal(str(max_usd)):
                     aborted, reason = True, f"${paid} paid; the next document could exceed --max-usd ${max_usd}"
                     not_run = [e["id"] for e in selected[n:]]
                     log(f"ABORTED: {reason}")
                     break
                 res = _run_one(engine, entry, tracked, settings.review_threshold)
+                if budget is not None and budget.stopped:
+                    aborted, reason = True, budget.stopped
+                    not_run = [e["id"] for e in selected[n:]]
+                    log(f"ABORTED during {entry['id']}: {reason}")
+                    break
                 results.append(res)
                 spent += Decimal(res["cost_usd"])
                 log(f"[{n + 1}/{len(selected)}] {res['id']} {res['status']} ${res['cost_usd']}")
-        if isinstance(client, _Reuse):
-            log(f"paid in this run: ${spent - client.reused_usd}; reused recordings: ${client.reused_usd}")
+        if budget is not None:
+            log(f"paid in this run: ${Decimal(str(max_usd)) - budget.left} of at most ${max_usd}")
         failed_calls = [d["id"] for d in results if d["error"]]
         if failed_calls and mode == "live":
             log(f"WARNING: calls failed for {', '.join(failed_calls)}; run again with --resume")

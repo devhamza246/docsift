@@ -10,7 +10,7 @@ import pytest
 from rapidfuzz import fuzz
 
 from app.config import get_settings
-from app.llm.client import ImageBlock, LLMResult, RecordingClient, TextBlock
+from app.llm.client import ImageBlock, LLMError, LLMResult, RecordingClient, TextBlock, ToolSpec
 from app.pipeline.text import extract_pages, render_page
 from app.pipeline.validators import DATE_PATTERNS, parse_amount, parse_date
 from app.schemas.registry import FIELD_KINDS
@@ -312,6 +312,57 @@ def test_resume_counts_only_new_calls_towards_the_cap_and_first_goes_first(recor
     )
     assert Decimal(data["cost_usd_total"]) > Decimal("0.0002") and data["aborted"] is False  # reused cost would stop it
     assert data["documents"][0]["id"] == last and len(data["documents"]) == len(recorded["ids"])
+
+
+class Expensive:
+    """Answers with as many tokens as it is allowed to."""
+
+    output_limit = None
+
+    def __init__(self, error=None):
+        self.limits, self.error = [], error
+
+    def complete(self, **kw):
+        n = min(12_000, self.output_limit)
+        self.limits.append(self.output_limit)
+        if self.error:
+            raise LLMError("timeout", retryable=True, usage_estimate=(1000, n))
+        return LLMResult(data={}, input_tokens=1000, output_tokens=n, latency_ms=1, truncated=True)
+
+
+@pytest.mark.parametrize("error", [False, True])
+def test_the_budget_is_never_exceeded_whatever_the_replies_cost(error):
+    inner = Expensive(error)
+    budget = run._Budget(inner, 0.35)
+    call = dict(model="claude-sonnet-5-6", system="s" * 6000, content=[TextBlock("t")], tool=ToolSpec("t", {}), stage="extract")
+    for _ in range(10):
+        try:
+            budget.complete(**call)
+        except LLMError:
+            pass
+    assert 2 <= len(inner.limits) <= 4 and budget.left >= 0 and budget.stopped
+
+
+def test_a_reply_cut_by_the_budget_is_not_recorded_and_stops_the_run(tmp_path):
+    budget = run._Budget(Expensive(), 0.05)
+    call = dict(model="claude-sonnet-5-6", system="s", content=[TextBlock("t")], tool=ToolSpec("t", {}), stage="extract")
+    with pytest.raises(LLMError):
+        RecordingClient(budget, tmp_path).complete(**call)
+    assert budget.stopped and not list(tmp_path.iterdir())
+
+
+def test_a_run_stops_at_the_document_that_the_budget_cannot_pay(monkeypatch, tmp_path):
+    monkeypatch.setattr(get_settings(), "anthropic_api_key", "test")
+    monkeypatch.setattr(run, "AnthropicClient", lambda key: Expensive())
+    data = run.run_eval(mode="live", recordings_dir=tmp_path / "rec", out=tmp_path / "r.json",
+                        ids={"inv-001", "agr-001"}, max_usd=0.0001, log=lambda *_: None)
+    assert data["aborted"] and data["documents"] == [] and data["not_run"] == ["agr-001", "inv-001"]
+    assert not (tmp_path / "rec" / "models.json").exists()
+
+
+def test_first_must_name_selected_documents(tmp_path):
+    with pytest.raises(ValueError, match="inv-999"):
+        run.run_eval(mode="replay", recordings_dir=tmp_path, ids={"inv-001"}, first=["inv-999"], log=lambda *_: None)
 
 
 def test_max_usd_aborts_the_run(recorded, tmp_path):

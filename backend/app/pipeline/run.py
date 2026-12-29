@@ -315,6 +315,12 @@ class Reading:
     routing: Routing
 
 
+def _only_details_cut(doc_type: DocType, data: dict) -> bool:
+    """A cut reply is usable when every field was finished before the list of details began."""
+    names = list(data)
+    return OTHER_DETAILS in names and set(FIELD_KINDS[doc_type]) <= set(names[:names.index(OTHER_DETAILS)])
+
+
 def _read_document(
     llm: LLMClient, session: Session, doc_id: UUID, data: bytes, group: Group, all_pages: list[PageText]
 ) -> Reading:
@@ -334,13 +340,15 @@ def _read_document(
         nonlocal details
         result = _call_llm(
             llm, session, doc_id, model=model, system=prompt, content=content, tool=tool, stage=stage,
-            usable_if_cut=lambda data: OTHER_DETAILS in data and set(FIELD_KINDS[doc_type]) <= set(data),
+            usable_if_cut=lambda data: _only_details_cut(doc_type, data),
         )
         evaluated = _evaluate(doc_type, result.data, source_text, is_vision)
         details = parse_details(
-            result.data.get(OTHER_DETAILS), None if result.truncated else result.data.get(DETAILS_LEFT_OUT),
-            group.pages, None if is_vision else source_text,
+            result.data.get(OTHER_DETAILS), result.data.get(DETAILS_LEFT_OUT), group.pages,
+            None if is_vision else source_text, cut=result.truncated,
         )
+        if any(p.has_picture and not p.is_scanned for p in pages):
+            details["complete"] = False  # the model got the text of the page, not what the picture says
         return evaluated
 
     escalated = False

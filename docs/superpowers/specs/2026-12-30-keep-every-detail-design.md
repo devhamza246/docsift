@@ -46,7 +46,8 @@ paid for twice. Two synthetic documents with discounts, fees and extra details j
 
 - **Nothing is lost silently.** The model also answers `details_left_out`. The list is stored with `complete`, which is false when the
   model says something was left out or shortened (or does not say), when the list has reached 40 entries, when an entry was cut or
-  dropped, or when the reply hit its length limit. The page then says "There may be more details on the page than Docsift shows here."
+  dropped, when the reply hit its length limit, or when a text page has a
+  picture on it (at least 5% of the page), whose words the model never gets. The page then says "There may be more details on the page than Docsift shows here."
 - A reply cut inside the list keeps the fields above it, because the list comes last. A reply cut earlier still fails.
 - Several discounts or fees are quoted as separate lines joined with ` | `, and each line is looked up on its own.
 - When the lines add up to the subtotal, a printed discount or fee must be in the total. Tips and rounding up count as fees,
