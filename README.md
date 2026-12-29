@@ -317,6 +317,7 @@ Change these in `deploy.env`, which wins over `.env`, then run `./deploy.sh`. Sk
 | `STALE_AFTER_MIN` | 30 | A document stuck for this long is marked as failed |
 | `CORRECTIONS_ARCHIVE_PATH` | empty | File that keeps reviewers' corrections when documents are deleted. Needs an extra volume ([details](docs/deploy.md#6-operate)) |
 | `S3_BUCKET` | `docsift` | Bucket name. Created at the first start |
+| `POSTGRES_DATA_DIR` | Docker volume | Full path of the folder for the database files, for a faster disk. Stop the app and copy the files there first, otherwise it starts with an empty database |
 
 `DATABASE_URL`, `REDIS_URL`, `S3_ENDPOINT` and `API_URL` are fixed in `docker-compose.yml`, and `deploy.sh` sets
 `DOCSIFT_IMAGE_TAG`; setting them yourself does nothing.
